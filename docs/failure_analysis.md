@@ -20,7 +20,10 @@ pipeline order:
 | 5 | No search, or none / only part of the expected passages retrieved | Retrieval returned the wrong passage |
 | 6 | All expected passages retrieved, answer still wrong | Retrieval returned the right passage, and the model did not use it |
 
-The judge confirms or changes each suggestion (column `category` of the scores file). The expected passages
+Where the judge has scored refusal behaviour, that score decides whether a refusal is a failure (the control
+run has no fixed refusal sentence, so its record cannot tell a refusal from an answer), and numbers named in a
+refusal are not treated as a calculation. The judge confirms or changes each suggestion (column `category` of
+the scores file, filled from the workbook by `scripts/scores_from_workbook.py`). The expected passages
 are the ground-truth source locations of the test set.
 
 ## Development run v1 (27/11/2026, Gemini 3.5 Flash-Lite, 8 development questions that use the documents)
@@ -114,7 +117,95 @@ article an English title for the search, evaluated on its own after v2. Minor, n
 reworded the citation ("Ministerial Order 14/2008" instead of "MO 14/2008"); in Q6 it said the consumer's
 consent must be in writing, which the sources do not say.
 
-## Final evaluation
+## Final evaluation: v1 and v2 on all 31 questions (runs of 28/11/2026)
+
+Runs by Eman with `scripts/run_evaluation.py`, scored in the results workbook. The held-out questions were run
+once, after v2 was frozen. Every v1 record shows `search_question_too: false` and every v2 record `true`, so the
+two runs differ in that setting only. **The marks are those of 28/11, drafted with AI assistance and under
+review by the group; if the group changes a mark, re-run the commands under "Reproducing" and update this
+section.**
+
+### Failures per category (brief 7.4)
+
+| Category | v1 development | v1 held-out | v2 development | v2 held-out |
+|---|---|---|---|---|
+| Retrieval returned the wrong passage | 1 (Q25) | 3 (Q03, Q05, Q07) | 1 (Q25) | 2 (Q01, Q03) |
+| Retrieval returned the right passage, and the model did not use it | 1 (Q12) | – | 1 (Q02) | – |
+| Ambiguous, sources do not contain, calculation wrong, other | – | – | – | – |
+| **Total** | **2** | **3** | **2** | **2** |
+
+The largest category in v1 on the full test set is the one v2 was chosen to reduce on the development set:
+retrieval returned the wrong passage (4 of 5 failures). For comparison, the control run fails 25 questions in the workbook, 26 if
+Control Q25 (correct but uncited) is counted (all "other": answers from general knowledge, never from our
+sources), and the baseline 8 (7 where the needed text was
+in the prompt and not used, 1 calculation wrong).
+
+### Each failure traced through the pipeline
+
+| Run | Q | Set | What the answer lacked | Where it went wrong |
+|---|---|---|---|---|
+| v1, v2 | Q03 | held-out | The 15-day minimum length of a general sale | **Search ranking.** MO 51/2007 Art. 2 and Exec. Regulation Art. 4 (Arabic) were not returned by any of the 2 (v1) or 3 (v2) searches. |
+| v1 | Q05 | held-out | The 2012 text of the sanctions article | **Search ranking.** All 3 searches asked for Article 23 of Law 35/2012, but the 2026 text and other articles ranked above the 2012 text, so it never reached the model. |
+| v1 | Q07 | held-out | The index formulas | **Minimum score.** The model's second query ("formula Jevons Dutot Laspeyres ...") returned no passage above 0.40. |
+| v1 | Q12 | development | Part of the price-collection method | **The model.** Both needed pages (CPI Sep 2023, pp. 7-8) were retrieved. |
+| v1 | Q25 | development | The whole answer (declined) | **Minimum score.** The only search returned no passage above 0.40, so the tool declined. |
+| v2 | Q01 | held-out | The 15-day limit for an exchange or refund | **The model stopped searching.** After 2 searches it answered without Exec. Regulation Art. 13, 14 and 17. In v1 its 4th search had found Art. 14. |
+| v2 | Q02 | development | The whole answer (declined) | **The model.** Exec. Regulation Art. 4 was among the 8 passages supplied (score 0.485), and the model still declined. |
+| v2 | Q25 | development | Exec. Regulation Art. 14 | **Search ranking.** The question search supplied the Know Your Right pages; Art. 14 scores 0.30 to 0.35 for English queries (development diagnosis). |
+
+### v1 and v2 on every metric (brief 7.5)
+
+From the *Summary* sheet of the results workbook.
+
+| Metric | Held-out v1 | Held-out v2 | Development v1 | Development v2 |
+|---|---|---|---|---|
+| Accuracy (correct) | 80% | 87% | 88% | 88% |
+| Groundedness | 100% | 100% | 100% | 100% |
+| Refusal behaviour | 100% | 100% | 94% | 94% |
+| Completeness | 80% | 87% | 88% | 88% |
+| Cost per 1,000 questions | $4.55 | $4.33 | $4.40 | $4.08 |
+| Mean latency | 5.6 s | 4.8 s | 2.9 s | 5.3 s |
+
+Latency includes the waits after "model busy" retries (v1: 8 retries, v2: 14, over 31 questions; v2 Q03 alone
+had 3 and took 22.3 s), so the latency differences are not a reliable effect of v2.
+
+### Expected and observed effect
+
+**Expected** (stated on 27/11, before the final runs): v2 supplies the passage that the user's own words match
+when the model's keyword query misses it. It should fix wrong-passage failures where the question ranks the
+needed passage above 0.40 (Q6 on the development set), not those where neither does (Q25), and add about 7.6% to
+the prompt tokens.
+
+**Observed**, for every question whose result changed:
+
+| Q | Set | v1 → v2 | Cause | Evidence in the run records |
+|---|---|---|---|---|
+| Q05 | held-out | partial → correct | **v2** | The question search added the 2012 text of Art. 23 (score 0.605), which no v1 search returned. |
+| Q25 | development | incorrect → partial | **v2** | v1's only search returned nothing; the question search supplied Know Your Right pp. 7-8. Art. 14 is still missing, as predicted. |
+| Q07 | held-out | partial → correct | **Run-to-run variation** | The formula page came from the model's own query in v2 (reason "retrieved", 0.575), not from the question search. |
+| Q12 | development | partial → correct | **Run-to-run variation** | Both runs retrieved the same two pages; only the model's answer differed. |
+| Q01 | held-out | correct → partial | **Side effect of v2** | The first search already held relevant passages, and the model stopped after 2 searches instead of 4. |
+| Q02 | development | correct → declined | **v2 or model variation** | The question search supplied Art. 4 in the first search, among 8 passages; the model declined. In v1 it found Art. 4 at the 4th search, among 4. |
+
+**Cost.** The prompt tokens fell instead of rising: 12,566 per question in v2 against 13,065 in v1 (all 31
+questions, -3.8%). v2 makes fewer searches (0.48 against 0.68 per question) and fewer model calls (2.45 against
+2.61), because the first search more often already holds the passage. Each search returns more passages, but
+the model searches less.
+
+**Conclusion.** v2 is the highest-scoring run, but by one held-out question (13 against 12 correct; one question
+is 6.7 points), and the traces do not attribute that gain to the intervention alone: Q05 was gained through v2,
+Q01 was lost through its side effect, and Q07 was gained through run-to-run variation. On the development set v2
+improved Q25 (partly) and lost Q02, and Q12 changed through variation. The intervention works as designed when the model's
+query misses a passage that the question matches (Q05, Q25), but supplying more passages earlier can make the
+model stop searching too soon (Q01) or overlook a passage it was given (Q02). The brief accepts an intervention
+without a clear improvement when it is reported accurately (7.5); this is that case.
+
+**Next candidate (v3), not part of this evaluation.** The remaining wrong-passage failures (Q01, Q03, Q25) all
+miss an Arabic article for an English question. Giving each Arabic article an English title for the search is
+the next single change to test, on its own and on new runs.
+
+### Reproducing
+
 
 **What Member 3 provides for the four runs (Eman's evaluation script):**
 - **Baseline document text:** `from src.documents.baseline import baseline_text`; `baseline_text()` returns Docs
@@ -122,12 +213,20 @@ consent must be in writing, which the sources do not say.
   with the datasets a question needs. `python -m src.documents.baseline --count` gives the exact token count.
   The text is built on each computer and never committed.
 - **v1 and v2 settings:** `src.documents.settings.use_version("v1" | "v2")`; v2 differs in `SEARCH_QUESTION_TOO` only.
-- **Failure analysis on the full test set:** export the test-set spreadsheet as CSV with the columns
-  `question, split, type, question text, ground truth, source location`, save each run's answers as
-  `results/<run>.jsonl` and its scores as `results/<run>_scores.csv` (format of `scripts/run_dev_documents.py`), then
-  `python -m scripts.failure_analysis v1 --testset results/test_set.csv`. The expected passages are read from
-  the source locations (`src/evaluation/testset.py`), and failures are counted separately for development and
-  held-out questions.
+- **Failure analysis on the full test set:** `scripts/run_evaluation.py` writes each run's answers to
+  `results/<run>.jsonl` and `results/<run>_scores.csv` with empty score columns, because the group scores the
+  answers in the workbook's *Results* sheet. After the group has agreed the marks, copy them across and run the
+  analysis:
+
+  ```bash
+  python -m scripts.scores_from_workbook v1        # agreed workbook scores -> results/v1_scores.csv
+  python -m scripts.failure_analysis v1 --testset results/test_set.csv
+  python -m scripts.diagnose_retrieval v1 --testset results/test_set.csv --only 1,2   # where the needed passages ranked
+  ```
+
+  The expected passages are read from the source locations in `results/test_set.csv`
+  (`src/evaluation/testset.py`), and failures are counted separately for development and held-out questions.
+  A label that is not in the workbook's *Lists* sheet stops the copy, so a typing error cannot change a count.
 
 v2 was designed on the development set only. In the final evaluation all four configurations (control,
 baseline, v1, v2) run on the full test set, with development and held-out results reported separately (brief

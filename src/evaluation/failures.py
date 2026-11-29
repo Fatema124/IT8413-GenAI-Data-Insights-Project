@@ -62,11 +62,13 @@ def failure_reasons(item: Item, record: dict, s: Scores) -> list[str]:
     """Why this answer counts as a failure (empty list: not a failure)."""
     declined = record.get("status") == "declined"
     why = []
+    # The judge's refusal score decides when there is one: the control run has no fixed refusal
+    # sentence, so its record cannot tell a refusal from an answer.
     if item.must_decline:
-        if not declined:
+        if (s.refusal == "wrong_answer") if s.refusal else not declined:
             why.append("answered a question that must be declined")
         return why
-    if declined or s.refusal == "wrong_refusal":
+    if (s.refusal == "wrong_refusal") if s.refusal else declined:
         why.append("declined a question that should have been answered")
     if s.accuracy in ("incorrect", "partial"):
         why.append(f"accuracy: {s.accuracy}")
@@ -112,7 +114,7 @@ def suggest(item: Item, record: dict, s: Scores, t: dict) -> tuple[str, str]:
         return NOT_IN_SOURCES, "The question must be declined and the tool answered it."
     if s.ambiguous:
         return AMBIGUOUS, "Marked ambiguous by the judge: check which reading the tool answered."
-    if t["unsupported_numbers"]:
+    if t["unsupported_numbers"] and record.get("status") != "declined":   # a refusal may name a law (No. 35 of 2012)
         return CALCULATION, f"The answer has numbers no tool returned: {t['unsupported_numbers']}."
     if t["calc_errors"]:
         return CALCULATION, "A calculation tool was called with bad input or failed."
@@ -151,6 +153,20 @@ class Failure:
                 **{f"trace: {k}": v for k, v in self.trace.items()}}
 
 
+def confirmed_category(text: str) -> str:
+    """The judge's category as one of CATEGORIES ("" if none is given or it is not recognised).
+
+    The whole wording is compared, because the first two categories share their first words
+    ("Retrieval returned the ..."). The workbook's "Other cause (described in Reasoning)" is OTHER."""
+    t = " ".join((text or "").split()).lower().rstrip(".")
+    if not t:
+        return ""
+    for c in CATEGORIES[:-1]:
+        if t == c.lower() or t.startswith(c.lower() + " "):
+            return c
+    return OTHER if t.startswith("other") else ""
+
+
 def analyse(run: str, results: list[tuple[Item, dict, Scores]]) -> list[Failure]:
     out = []
     for item, record, s in results:
@@ -159,7 +175,7 @@ def analyse(run: str, results: list[tuple[Item, dict, Scores]]) -> list[Failure]
             continue
         t = trace(item, record)
         cat, reason = suggest(item, record, s, t)
-        confirmed = next((c for c in CATEGORIES if s.category and s.category.lower().startswith(c.lower()[:20])), "")
+        confirmed = confirmed_category(s.category)
         out.append(Failure(run, item.qid, item.split, item.kind, "; ".join(why), cat, reason, confirmed, trace=t))
     return out
 

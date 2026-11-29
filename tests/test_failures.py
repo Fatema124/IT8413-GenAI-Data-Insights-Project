@@ -92,3 +92,29 @@ def test_confirmed_category_overrides_suggestion(tmp_path):
 def test_only_development_questions_are_listed():
     assert {i.split for i in ITEMS} == {"development"}
     assert {i.qid for i in ITEMS} == {"2", "4", "6", "12", "25", "16", "19", "20"}
+
+
+def test_judge_categories_with_the_same_first_words_are_kept_apart():
+    assert F.confirmed_category("Retrieval returned the right passage, and the model did not use it") == F.NOT_USED
+    assert F.confirmed_category("Retrieval returned the wrong passage") == F.WRONG_PASSAGE
+    assert F.confirmed_category("Other cause (described in Reasoning)") == F.OTHER
+    assert F.confirmed_category("  the calculation was WRONG ") == F.CALCULATION
+    assert F.confirmed_category("") == "" and F.confirmed_category("not sure") == ""
+
+
+def test_law_numbers_in_a_wrong_refusal_are_not_a_calculation():
+    # v1 Q25 (final run): no passage passed the minimum score, and the refusal named Law No. 35 of 2012.
+    rec = record(status="declined", unsupported=["35", "2012"],
+                 calls=[{"name": "search_documents", "result": {"status": "ok"}}])
+    rec["retrieval"] = [{"query": "q", "hits": []}]
+    [f] = run(BY_ID["25"], rec, accuracy="incorrect", refusal="wrong_refusal")
+    assert f.suggested == F.WRONG_PASSAGE
+
+
+def test_the_judges_refusal_score_decides_when_given():
+    # Control run: a refusal in the model's own words is recorded as "answered".
+    assert run(DECLINE_Q, record(status="answered"), refusal="correct_refusal") == []
+    [f] = run(DECLINE_Q, record(status="declined"), refusal="wrong_answer")
+    assert f.suggested == F.NOT_IN_SOURCES
+    [f] = run(DOC_Q, record(status="answered", hits=["D6-A16", "D4-A9"]), refusal="wrong_refusal")
+    assert "declined a question that should have been answered" in f.reasons
