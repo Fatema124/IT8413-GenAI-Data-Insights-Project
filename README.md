@@ -13,8 +13,8 @@
 
 [![Python](https://img.shields.io/badge/Python-3.12-1f5fae?style=flat-square&logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-dashboard-1f5fae?style=flat-square&logo=streamlit&logoColor=white)](https://streamlit.io)
-[![Tests](https://img.shields.io/badge/tests-221%20passing-0f7a5c?style=flat-square)](tests/test_pipeline.py)
-[![Development checks](https://img.shields.io/badge/development%20checks-31%2F31-0f7a5c?style=flat-square)](scripts/check_dev_answers.py)
+[![Tests](https://img.shields.io/badge/tests-231%20passing-0f7a5c?style=flat-square)](tests/test_pipeline.py)
+[![Development checks](https://img.shields.io/badge/development%20checks-33%2F33-0f7a5c?style=flat-square)](scripts/check_dev_answers.py)
 [![Data](https://img.shields.io/badge/data-iGA%2C%20Kingdom%20of%20Bahrain-c9a227?style=flat-square)](https://www.data.gov.bh)
 
 **IT8413 Generative AI for Data Insights · Group G2 · Bahrain Polytechnic** 🇧🇭
@@ -32,7 +32,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/stats-dark.svg">
-  <img src="docs/images/stats.svg" alt="At a glance: 10,376 monthly records prepared; 3 official iGA datasets; 68 spending categories plus the overall index; prices from 2010 to 2026; 100% match with iGA's own table (5,574 values); 221 automated tests" width="100%">
+  <img src="docs/images/stats.svg" alt="At a glance: 10,376 monthly records prepared; 3 official iGA datasets; 68 spending categories plus the overall index; prices from 2010 to 2026; 100% match with iGA's own table (5,574 values); 231 automated tests" width="100%">
 </picture>
 
 <br><br>
@@ -103,13 +103,13 @@ The data pipeline and analytics dashboard (F1 – F3) are complete and live. Que
 
 | Check | Result |
 |---|---|
-| Development questions that use the data | **31 / 31** checks pass (12 questions; for 3 of them the checks confirm the data cannot answer, so the tool must decline) |
+| Development questions that use the data | **33 / 33** checks pass (12 questions; for 3 of them the checks confirm the data cannot answer, so the tool must decline) |
 | Dataset 1 vs iGA's own Table 2.01 | **5,574 / 5,574** values match |
 | Our month-on-month and year-on-year % vs iGA's published % | **4,744 / 4,746** and **4,777 / 4,779** (the exceptions are typos in iGA's tables) |
 | Dataset 2 vs iGA's Table 3 | **179** inconsistent values found in 2022, kept as published and flagged in the dashboard |
 | 2010 headline, derived from iGA's 12-month changes | December 2010 computed two ways agrees to **0.000** points |
 | Dataset 3 version | SHA-256 fingerprint matches the group's copy on every build |
-| Automated tests | **221** (all pass; 8 of them need the prepared documents and are skipped without them) |
+| Automated tests | **231** (all pass; 8 of them need the prepared documents and are skipped without them) |
 
 The 15 held-out test questions were run once, in the final evaluation, after v2 was frozen.
 
@@ -221,7 +221,7 @@ temperature 0). Held-out questions were run once, after v2 was frozen. Full plan
 |---|---|---|---|---|---|
 | Control | the question only | 20% | 53% | $0.68 | 3.5 s |
 | Baseline | all sources pasted into the prompt | 80% | 80% | $71.28 | 43.7 s |
-| v1 | the app: data tools + document search | 80% | 100% | $4.55 | 5.6 s |
+| v1 | the app: data tools + document search | 73% | 100% | $4.55 | 5.6 s |
 | **v2** | v1 + search with the user's own question too | **87%** | **100%** | **$4.33** | **4.8 s** |
 
 Cost uses Gemini 3.5 Flash-Lite paid-tier prices ($0.30 input / $2.50 output per 1M tokens, checked 28 Nov 2026).
@@ -278,7 +278,7 @@ dataset **and of the seven documents** used for questions over documents are in 
 <summary><b>🧪 Checking the results</b></summary>
 
 ```bash
-python -m scripts.check_dev_answers   # development questions that use the data (31 checks)
+python -m scripts.check_dev_answers   # development questions that use the data (33 checks)
 python -m scripts.run_evaluation all  # final evaluation, all 31 test questions (see Evaluation)
 python -m scripts.check_against_iga   # our % changes vs iGA's own published % changes
 python -m pytest -q                   # automated tests
