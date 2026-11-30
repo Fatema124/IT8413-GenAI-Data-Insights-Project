@@ -118,7 +118,7 @@ reproducible. From Dataset 3, Table 2.01 (weights), the 2011-2016 rows of Table 
 | Our MoM / YoY vs iGA's published percentages (Tables 2.02, 2.03) | 4,744/4,746 and 4,777/4,779 reproduced within 0.1 pt; the 4 exceptions are errors in iGA's tables (e.g. 904.46% printed for a move from 99.0 to 99.4) |
 | 2010 headline (derived) | 12 months from Table 1's 12-month changes; December 2010 computed two ways (12-month and 1-month change) agrees to 0.000 points |
 | Dataset 3 version | SHA-256 matches the group's copy (checked on every build; a different file is flagged in the app) |
-| Development-set data answers | **31/31 checks pass**: every development question that uses the datasets. 8, 10, 12, 13, 21, 23, 26, 28, 30: the values match. 16, 19, 20: the data cannot answer them, and for 16 the model's tool layer returns `not_available`. Whether the model's final answer declines is tested in the evaluation runs (F7), not here |
+| Development-set data answers | **33/33 checks pass**: every development question that uses the datasets. 8, 10, 12, 13, 21, 23, 26, 28, 30: the values match. 16, 19, 20: the data cannot answer them, and for 16 the model's tool layer returns `not_available`. Whether the model's final answer declines is tested in the evaluation runs (F7), not here |
 
 The full log is in `docs/quality_report.md`.
 

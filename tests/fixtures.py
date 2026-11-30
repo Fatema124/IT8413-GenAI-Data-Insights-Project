@@ -16,8 +16,8 @@ is reproduced on purpose, so a test fails if the pipeline stops handling it:
   * Dataset 3 laid out like iGA's file: sheet '1' (year row, then month rows)
     and sheet '2.01' (code, level, name, weights, one column per month)
 
-A few values are planted to equal the proposal's development-set answers
-(questions 8, 13, 23, 26, 28) so the answer checker can be tested.
+A few values are planted to equal the development-set answers (questions 8, 12,
+13, 23, 26, 28; revised test set of 30/11/2026) so the answer checker can be tested.
 Numbers are otherwise invented.
 """
 from __future__ import annotations
@@ -46,8 +46,18 @@ PLANTED = {  # (code, 'YYYY-MM') -> value, matching proposal ground truth
     ("03", "2026-08"): "64.5", ("0", "2026-03"): "102.4", ("01.1.2", "2026-08"): "137.5",
     ("11", "2026-08"): "115.0", ("04", "2025-08"): "89.93", ("04", "2026-08"): "88.9",
     ("10", "2025-08"): "108.41",
+    # test set as revised on 30/11/2026 (questions 8, 12, 13, 26, 28)
+    ("03", "2019-07"): "95.3", ("03", "2019-08"): "102.9", ("03", "2018-08"): "105.2",
+    ("10", "2023-08"): "105.9", ("10", "2023-09"): "107.7",
+    ("11", "2019-06"): "100.3", ("11", "2020-06"): "89.9",
+    ("0", "2020-03"): "98.5", ("01.1.2", "2023-07"): "114.0",
 }
-PLANTED_D2 = {("11", "2026-08", "Bahraini"): "119.6", ("11", "2026-08", "Non-Bahraini"): "101.6"}
+PLANTED_D2 = {("11", "2026-08", "Bahraini"): "119.6", ("11", "2026-08", "Non-Bahraini"): "101.6",
+              # question 23 as revised on 30/11/2026
+              ("01", "2019-05", "Bahraini"): "98.4", ("01", "2025-12", "Bahraini"): "121.8",
+              ("01", "2019-05", "Non-Bahraini"): "98.7", ("01", "2025-12", "Non-Bahraini"): "124.9",
+              ("07", "2019-05", "Bahraini"): "100.0", ("07", "2025-12", "Bahraini"): "116.6",
+              ("07", "2019-05", "Non-Bahraini"): "100.0", ("07", "2025-12", "Non-Bahraini"): "109.9"}
 
 
 def _series(code: str, months: pd.DatetimeIndex, seed: int) -> np.ndarray:

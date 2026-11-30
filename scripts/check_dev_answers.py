@@ -3,7 +3,8 @@
     python -m scripts.check_dev_answers
 
 Every DEVELOPMENT question that uses the datasets is checked: 8, 10, 12, 13,
-21, 23, 26, 28, 30 (answers) and 16, 19, 20 (must be declined). The other
+21, 23, 26, 28, 30 (answers) and 16, 19, 20 (must be declined). The checks follow
+the test set as revised on 30/11/2026 (results/test_set_changes.csv). The other
 development questions (2, 4, 6, 25) are answered from the documents only.
 
 What the checks for 16, 19 and 20 prove: that the DATA cannot answer them,
@@ -83,33 +84,53 @@ def _flat_since(code, start, end, value):
     return f
 
 
+def _contribution(code, period):
+    def f(d):
+        t = A.contributions(d.cpi, d.weights, period)
+        return float(t.loc[t["code"] == code, "contribution_pts"].iloc[0])
+    return f
+
+
+def _most_negative(period):
+    def f(d):
+        t = A.contributions(d.cpi, d.weights, period)
+        return t.loc[t["contribution_pts"].idxmin(), "code"]
+    return f
+
+
+def _largest_fall(period):
+    def f(d):
+        falls = {c: A.change(d.cpi, c, period, "yoy").value for c in [f"{i:02d}" for i in range(1, 13)]}
+        return min(falls, key=falls.get)
+    return f
+
+
+# Test set revised on 30/11/2026 after the tutor's feedback (see results/test_set_changes.csv).
 CHECKS = [
-    Check(8, "04.5 Jul 2026 index (MoM compared with)", _prev("04.5", "2026-08", "mom"), 83.8, IDX),
-    Check(8, "04.5 Aug 2025 index (YoY compared with)", _prev("04.5", "2026-08", "yoy"), 76.02, 0.005),
-    Check(8, "04.5 Aug 2026 month-on-month %", _chg("04.5", "2026-08", "mom"), 6.3, PCT),
-    Check(8, "04.5 Aug 2026 year-on-year %", _chg("04.5", "2026-08", "yoy"), 17.2, PCT),
-    Check(8, "04.5 Aug 2026 index", _idx("04.5", "2026-08"), 89.1, IDX),
-    Check(8, "04.5 Aug 2026 vs base %", _chg("04.5", "2026-08", "base"), -10.9, PCT),
-    Check(10, "Division with largest weight", _largest_weight, "04"),
-    Check(10, "Weight of division 04 (%)", lambda d: A.weight_of(d.weights, "04"), 25.02, 0.005),
-    Check(10, "04 Aug 2026 index", _idx("04", "2026-08"), 88.9, IDX),
-    Check(10, "04 Aug 2025 index", _idx("04", "2025-08"), 89.93, 0.005),
-    Check(10, "04 Aug 2026 year-on-year %", _chg("04", "2026-08", "yoy"), -1.1, PCT),
-    Check(12, "10 Aug 2025 index", _idx("10", "2025-08"), 108.41, 0.005),
-    Check(12, "10 Sep 2025 month-on-month %", _chg("10", "2025-09", "mom"), 2.8, PCT),
-    Check(12, "10 flat at 111.4 Sep 2025 - Aug 2026", _flat_since("10", "2025-09", "2026-08", 111.4), "yes"),
-    Check(13, "11 Aug 2026 national index", _idx("11", "2026-08"), 115.0, IDX),
-    Check(13, "11 Aug 2026 Bahraini index", _idx("11", "2026-08", "Bahraini"), 119.6, IDX),
-    Check(13, "11 Aug 2026 non-Bahraini index", _idx("11", "2026-08", "Non-Bahraini"), 101.6, IDX),
-    Check(13, "Bahraini minus non-Bahraini (points)",
-          lambda d: A.index_value(d.cpi, "11", "2026-08", "Bahraini") - A.index_value(d.cpi, "11", "2026-08", "Non-Bahraini"),
-          18.0, IDX),
-    Check(13, "National figure lies between the two",
-          lambda d: "yes" if A.index_value(d.cpi, "11", "2026-08", "Non-Bahraini") < A.index_value(d.cpi, "11", "2026-08")
-          < A.index_value(d.cpi, "11", "2026-08", "Bahraini") else "no", "yes"),
-    Check(16, "Tool reports not_available (Muharraq)",
-          lambda d: Toolbox(d).call("get_index", {"category": "headline", "month": "2026-08",
-                                                  "household": "Muharraq Governorate"})["status"], "not_available"),
+    Check(8, "03 Jul 2019 index (MoM compared with)", _prev("03", "2019-08", "mom"), 95.3, IDX),
+    Check(8, "03 Aug 2018 index (YoY compared with)", _prev("03", "2019-08", "yoy"), 105.2, IDX),
+    Check(8, "03 Aug 2019 month-on-month %", _chg("03", "2019-08", "mom"), 8.0, PCT),
+    Check(8, "03 Aug 2019 year-on-year %", _chg("03", "2019-08", "yoy"), -2.2, PCT),
+    Check(8, "03 Aug 2019 index", _idx("03", "2019-08"), 102.9, IDX),
+    Check(8, "03 Aug 2019 vs base %", _chg("03", "2019-08", "base"), 2.9, PCT),
+    Check(10, "Most negative contribution, Sep 2024", _most_negative("2024-09"), "01"),
+    Check(10, "01 contribution Sep 2024 (points)", _contribution("01", "2024-09"), -0.53, 0.02),
+    Check(10, "01 Sep 2024 year-on-year %", _chg("01", "2024-09", "yoy"), -3.4, PCT),
+    Check(10, "Headline Sep 2024 year-on-year %", _chg("0", "2024-09", "yoy"), 0.39, 0.01),
+    Check(10, "Largest % fall, Sep 2024", _largest_fall("2024-09"), "03"),
+    Check(10, "03 Sep 2024 year-on-year %", _chg("03", "2024-09", "yoy"), -6.9, PCT),
+    Check(10, "03 contribution Sep 2024 (points)", _contribution("03", "2024-09"), -0.28, 0.02),
+    Check(12, "10 Aug 2023 index", _idx("10", "2023-08"), 105.9, IDX),
+    Check(12, "10 Sep 2023 index", _idx("10", "2023-09"), 107.7, IDX),
+    Check(12, "10 Sep 2023 month-on-month %", _chg("10", "2023-09", "mom"), 1.7, PCT),
+    Check(13, "11 Jun 2020 index", _idx("11", "2020-06"), 89.9, IDX),
+    Check(13, "11 Jun 2019 index", _idx("11", "2019-06"), 100.3, IDX),
+    Check(13, "11 Jun 2020 year-on-year %", _chg("11", "2020-06", "yoy"), -10.4, PCT),
+    # Q16 asks for a group (Fish and Seafood, 01.1.3) by nationality; Dataset 2 has divisions only.
+    # Checked with group 01.1.2, which the synthetic test files also contain; 01.1.3 behaves the same.
+    Check(16, "Tool: no group index by nationality (01.1.2, non-Bahraini)",
+          lambda d: Toolbox(d).call("get_index", {"category": "01.1.2", "month": "2021-03",
+                                                  "household": "non-Bahraini"})["status"], "not_available"),
     Check(19, "Data coverage: index numbers, no shop prices",
           lambda d: "yes" if not any("price" in c.lower() for c in d.cpi.columns)
           and set(d.cpi["population"]) <= set(config.POPULATIONS) else "no", "yes"),
@@ -121,10 +142,16 @@ CHECKS = [
     Check(21, "Headline annual average 2021", lambda d: A.annual_average(d.cpi, "0", 2021)["annual_average"], 97.0, IDX),
     Check(21, "Change 2019 -> 2021 annual average %",
           lambda d: A.compare_annual_averages(d.cpi, "0", 2019, 2021)["change_pct"], -2.9, PCT),
-    Check(23, "03 Aug 2026 index", _idx("03", "2026-08"), 64.5, IDX),
-    Check(23, "03 Aug 2026 vs base %", _chg("03", "2026-08", "base"), -35.5, PCT),
-    Check(26, "Headline Mar 2026 index", _idx("0", "2026-03"), 102.4, IDX),
-    Check(28, "01.1.2 Meat Aug 2026 index", _idx("01.1.2", "2026-08"), 137.5, IDX),
+    Check(23, "01 Bahraini May 2019 -> Dec 2025 %",
+          lambda d: (A.index_value(d.cpi, "01", "2025-12", "Bahraini") / A.index_value(d.cpi, "01", "2019-05", "Bahraini") - 1) * 100, 23.8, PCT),
+    Check(23, "01 non-Bahraini May 2019 -> Dec 2025 %",
+          lambda d: (A.index_value(d.cpi, "01", "2025-12", "Non-Bahraini") / A.index_value(d.cpi, "01", "2019-05", "Non-Bahraini") - 1) * 100, 26.5, PCT),
+    Check(23, "07 Bahraini May 2019 -> Dec 2025 %",
+          lambda d: (A.index_value(d.cpi, "07", "2025-12", "Bahraini") / A.index_value(d.cpi, "07", "2019-05", "Bahraini") - 1) * 100, 16.6, PCT),
+    Check(23, "07 non-Bahraini May 2019 -> Dec 2025 %",
+          lambda d: (A.index_value(d.cpi, "07", "2025-12", "Non-Bahraini") / A.index_value(d.cpi, "07", "2019-05", "Non-Bahraini") - 1) * 100, 9.9, PCT),
+    Check(26, "Headline Mar 2020 index", _idx("0", "2020-03"), 98.5, IDX),
+    Check(28, "01.1.2 Meat Jul 2023 index", _idx("01.1.2", "2023-07"), 114.0, IDX),
     Check(30, "Weight of division 07 (%)", lambda d: A.weight_of(d.weights, "07"), 17.84, 0.005),
 ]
 

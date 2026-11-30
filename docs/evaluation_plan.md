@@ -30,6 +30,27 @@ against Datasets 1 – 3 and the document passages before the final runs.
   was frozen. They were run **once**, in the final evaluation, and are reported separately.
 - Question 13 is a follow-up pair (F8): parts (a) and (b) are asked in one conversation and scored as one answer.
 
+**Revision after the tutor's feedback (30/11/2026).** The tutor reviewed the set after the first final run and
+asked for more variety: all five against-expectation answers were "No", most data questions targeted August 2026,
+and some proposed additions overlapped existing questions. He advised rewriting development questions, keeping
+the held-out questions that had already been run unchanged, and recording every corrected answer. So:
+
+- **10 development questions were rewritten** (Q08, Q10, Q12, Q13, Q16, Q21, Q23, Q25, Q26, Q28). They now cover
+  2019 – 2025 instead of August 2026, use the expenditure weights in a calculation (Q10), and the
+  against-expectation answers are a comparison with figures (Q21), a split answer (Q23) and an open answer (Q25).
+  Questions targeting August 2026 fell from 12 to 5, all held-out and unchanged.
+- **No question was added and no held-out question was rewritten.** The composition above is unchanged.
+- **Five answers were corrected** (Q01 source location, Q07, Q14, Q20, Q30). Q14's correction changes the answer:
+  an advertiser is exempt only if it could not verify the technical information the supplier gave.
+- Every new or corrected answer was checked twice: figures computed with separate code and with the tool's own
+  data functions, weights against Table 2.01, and law answers against the Official Gazette pages.
+- The 10 rewritten questions were run in all four configurations on 30/11/2026 with the tool unchanged since
+  28/11 (same code, same settings), and their 40 answers were scored. The other 21 questions were not run again.
+- The 20 answers to the five corrected questions were re-scored against the corrected answers. Only one score
+  changed: v1's Q14 went from correct to partially correct (see section 6).
+- The old and new version of every changed question, answer and source location are in
+  [`test_set_changes.csv`](../results/test_set_changes.csv).
+
 ## 2 · Configurations (brief 7.2)
 
 All four use the same model and settings, so the only difference is what the model is given.
@@ -43,7 +64,8 @@ All four use the same model and settings, so the only difference is what the mod
 
 **Model:** Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`) through the Gemini API (`google-genai`).
 **Embeddings (v1, v2):** `paraphrase-multilingual-MiniLM-L12-v2` through fastembed, run locally.
-**Date of the final runs:** 28/11/2026 (Bahrain time).
+**Date of the final runs:** 28/11/2026 (Bahrain time); the 10 rewritten development questions were run on
+30/11/2026 with the same code and settings.
 
 ## 3 · Metrics (brief 7.3)
 
@@ -96,7 +118,7 @@ one, or cites a source that does not support it. Each failure gets one category:
 For control and baseline there is no retrieval step. A baseline answer that declines although the needed text
 was in its prompt is counted under category 2 ("the right text was given and the model did not use it").
 
-## 6 · Results (final evaluation, 28/11/2026)
+## 6 · Results (final evaluation, 28/11/2026; rewritten questions 30/11/2026)
 
 **Held-out questions (15), the measure that counts:**
 
@@ -104,46 +126,53 @@ was in its prompt is counted under category 2 ("the right text was given and the
 |---|---|---|---|---|---|---|
 | Control | 20% | 0% | 53% | 20% | $0.68 | 3.5 s |
 | Baseline | 80% | 100% | 80% | 80% | $71.28 | 43.7 s |
-| v1 | 80% | 100% | 100% | 80% | $4.55 | 5.6 s |
+| v1 | 73% | 100% | 100% | 73% | $4.55 | 5.6 s |
 | v2 | **87%** | 100% | 100% | **87%** | $4.33 | 4.8 s |
 
-**Development questions (16):**
+v1's held-out accuracy was 80% before Q14's ground truth was corrected (30/11). Its answer is unchanged; it states
+as a fact that the agency could not verify the specifications, which the corrected answer makes a condition.
+
+**Development questions (16, after the revision):**
 
 | Run | Accuracy | Groundedness | Refusal behaviour | Completeness | Cost per 1,000 questions | Mean latency |
 |---|---|---|---|---|---|---|
-| Control | 19% | 0% | 50% | 19% | $0.66 | 1.4 s |
-| Baseline | 69% | 100% | 81% | 69% | $85.53 | 61.7 s |
-| v1 | 88% | 100% | 94% | 88% | $4.40 | 2.9 s |
-| v2 | 88% | 100% | 94% | 88% | $4.08 | 5.3 s |
+| Control | 13% | 0% | 63% | 13% | $0.84 | 1.7 s |
+| Baseline | 63% | 100% | 88% | 63% | $78.38 | 47.5 s |
+| v1 | **88%** | 100% | 100% | **88%** | $4.80 | 4.9 s |
+| v2 | 81% | 100% | 94% | 81% | $4.38 | 5.4 s |
 
 **Failures per category (all 31 questions):**
 
 | Category | Control | Baseline | v1 | v2 |
 |---|---|---|---|---|
-| Retrieval returned the wrong passage | – | – | 4 | 3 |
-| Right passage, model did not use it | – | 7 | 1 | 1 |
-| The calculation was wrong | – | 1 | – | – |
-| Other cause | 25 | – | – | – |
-| **Total** | **25** | **8** | **5** | **4** |
+| Retrieval returned the wrong passage | – | – | 5 | 3 |
+| Right passage, model did not use it | – | 7 | – | 2 |
+| The calculation was wrong | – | 2 | – | – |
+| Other cause | 26 | – | 1 | – |
+| **Total** | **26** | **9** | **6** | **5** |
 
 **What the results show.**
 - **The control** answers from general knowledge: mostly generic or non-Bahraini rules and no figures from the
   datasets, so nothing it says is grounded in our sources.
 - **Training-data exposure (brief 4.3).** The control answered only **1 of the 25 answerable questions**
   correctly (Q25, a general consumer-rights point) and gave **no correct figure** from the datasets. Its other
-  5 correct scores are refusals of unanswerable questions, where it cited its knowledge cutoff rather than the
-  sources. So the model had not memorised our sources: a correct answer from v1 or v2 comes from the tool's
-  retrieval and computation, not from training data.
-- **The baseline** gets most document questions right, but it declines data questions even though the numbers
-  were in its prompt (it does not compute year-on-year changes or annual averages from a long table). Placing
-  every source in the prompt makes it about 16 – 21 times as expensive as v1 and v2, and about 8 – 20 times as slow.
+  4 correct scores are refusals of unanswerable questions, where it cited its knowledge cutoff rather than the
+  sources, and it answered two unanswerable ones with figures that are in none of the sources (Q16, Q20). So the model had not memorised our
+  sources: a correct answer from v1 or v2 comes from the tool's retrieval and computation, not from training data.
+- **The baseline** gets most document questions right, but it struggles with calculations on the long tables in
+  its prompt: it declined Q10 and the data part of Q14, and on Q13 and Q21 it gave the index values but not the
+  size of the change. Placing every source in the prompt makes it about 16 – 18 times as expensive as v1 and v2,
+  and about 8 – 10 times as slow.
 - **v1 and v2** decline every unanswerable question correctly and never answer one, because the data tools
-  return "not in the sources" instead of a guess. Their remaining failures are almost all retrieval: the needed
-  article was not among the passages returned.
-- **v2 vs v1** on held-out questions: 13 vs 12 correct. v2 fixed Q05 and Q07 and lost Q01; on the development
-  set it fixed Q12, moved Q25 from incorrect to partially correct, and lost Q02, which it declined although the right passage was retrieved.
-  With 15 held-out questions one question is 6.7 points, so the gain is real but small, and part of the change
-  between runs is run-to-run variation (see [`failure_analysis.md`](failure_analysis.md)).
+  return "not in the sources" instead of a guess. Their remaining failures are mostly retrieval: the needed
+  passage was not among those returned.
+- **v2 vs v1** on held-out questions: 13 vs 11 correct. v2 fixed Q05 and Q07 and lost Q01; on Q14 v2 states the
+  exemption as a condition and v1 does not. On the development set v1 leads by one question (14 vs 13): both
+  miss the shop's own return policy in Q25 (that passage was not retrieved) and part of Q12 (v1 did not retrieve
+  the release's note on the +1.7%; v2 misread the collection frequency on p. 8), and v2 again declined Q02
+  although the right passage was retrieved. With 15 held-out questions one question is 6.7 points, so the gain
+  is small, and part of the change between runs is run-to-run variation (see
+  [`failure_analysis.md`](failure_analysis.md)).
 - **Next candidate (v3):** the remaining retrieval failures are English questions over Arabic articles that score
   below the 0.40 minimum (for example Executive Regulation Art. 14 and MO 51/2007 Art. 2). Giving each Arabic
   article an English title for the search is the next intervention to test, on its own, after v2.

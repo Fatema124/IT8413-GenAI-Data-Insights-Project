@@ -125,7 +125,46 @@ two runs differ in that setting only. **The marks are those of 28/11, drafted wi
 review by the group; if the group changes a mark, re-run the commands under "Reproducing" and update this
 section.**
 
-### Failures per category (brief 7.4)
+### Update after the test-set revision (30/11/2026)
+
+After the tutor's feedback, 10 development questions were rewritten (among them Q12 and Q25) and rerun in all
+four configurations on 30/11 with the tool unchanged, and five ground truths were corrected (Q01, Q07, Q14,
+Q20, Q30; see [`evaluation_plan.md`](evaluation_plan.md), section 1). The tables in this subsection are the
+current results; the subsections below it describe the runs of 28/11 on the questions as they were then, so
+their Q12 and Q25 rows refer to the old wording.
+
+| Category | v1 development | v1 held-out | v2 development | v2 held-out |
+|---|---|---|---|---|
+| Retrieval returned the wrong passage | 2 (Q12, Q25) | 3 (Q03, Q05, Q07) | 1 (Q25) | 2 (Q01, Q03) |
+| Retrieval returned the right passage, and the model did not use it | – | – | 2 (Q02, Q12) | – |
+| Other cause | – | 1 (Q14) | – | – |
+| **Total** | **2** | **4** | **3** | **2** |
+
+| Run | Q | Set | What the answer lacked | Where it went wrong |
+|---|---|---|---|---|
+| v1 | Q12 | development | iGA's note that education rose 1.7%, one of the month's most notable changes | **Search ranking.** The one search returned pp. 3, 6, 7 and 8, not the p. 4 passage with the note. |
+| v2 | Q12 | development | The annual collection of education prices, and the p. 4 note | **The model.** The p. 8 passage listing education under annual collection was supplied, and the model said no frequency was given. The p. 4 passage supplied was the other half of the page, without the note. |
+| v1, v2 | Q25 | development | That a shop must keep to its own return policy | **Search ranking.** Know Your Right p. 7 ("non-compliance with shops selling policy") was not returned; v2 received the other half of p. 7. |
+| v1 | Q14 | held-out | The condition on the advertiser's exemption | **The model.** Law 35/2012 Art. 6 was retrieved and cited, but the answer states as a fact that the agency could not verify the specifications, which the question does not say. Counted as "other" because the passage was used. |
+
+| Metric | Held-out v1 | Held-out v2 | Development v1 | Development v2 |
+|---|---|---|---|---|
+| Accuracy (correct) | 73% | 87% | 88% | 81% |
+| Groundedness | 100% | 100% | 100% | 100% |
+| Refusal behaviour | 100% | 100% | 100% | 94% |
+| Completeness | 73% | 87% | 88% | 81% |
+| Cost per 1,000 questions | $4.55 | $4.33 | $4.80 | $4.38 |
+| Mean latency | 5.6 s | 4.8 s | 4.9 s | 5.4 s |
+
+**What changed since 28/11.** On the held-out set v2 now leads by two questions (13 against 11): v1's Q14 answer
+is unchanged, but it no longer matches the corrected ground truth, while v2's answer states the exemption as a
+condition. On the development set v1 leads by one (14 against 13); the difference is Q02, which v2 declined
+on 28/11 although the right passage was supplied. The largest category for v1 and v2 is still "retrieval returned
+the wrong passage" (5 of 6 failures in v1, 3 of 5 in v2), so the conclusion below and the v3 candidate are
+unchanged. The control fails 26 questions (all "other") and the baseline 9 (7 where the needed text was in the
+prompt and not used, 2 where it gave the values but did not compute the change).
+
+### Failures per category (brief 7.4), runs of 28/11 before the revision
 
 | Category | v1 development | v1 held-out | v2 development | v2 held-out |
 |---|---|---|---|---|
@@ -153,9 +192,9 @@ in the prompt and not used, 1 calculation wrong).
 | v2 | Q02 | development | The whole answer (declined) | **The model.** Exec. Regulation Art. 4 was among the 8 passages supplied (score 0.485), and the model still declined. |
 | v2 | Q25 | development | Exec. Regulation Art. 14 | **Search ranking.** The question search supplied the Know Your Right pages; Art. 14 scores 0.30 to 0.35 for English queries (development diagnosis). |
 
-### v1 and v2 on every metric (brief 7.5)
+### v1 and v2 on every metric (brief 7.5), runs of 28/11 before the revision
 
-From the *Summary* sheet of the results workbook.
+From the *Summary* sheet of the results workbook as it was on 28/11.
 
 | Metric | Held-out v1 | Held-out v2 | Development v1 | Development v2 |
 |---|---|---|---|---|

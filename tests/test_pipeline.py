@@ -155,7 +155,8 @@ def test_contributions_cover_divisions(data):
 
 
 # ---------------------------------------------------------------- answer checker
-PLANTED_QUESTIONS = {8, 10, 12, 13, 16, 19, 20, 23, 26, 28, 30}
+# Q10 (weighted contributions) needs iGA's full weight table; it is checked on the real data only.
+PLANTED_QUESTIONS = {8, 12, 13, 16, 19, 20, 23, 26, 28, 30}
 
 
 def test_dev_checker_passes_on_planted_values(data):

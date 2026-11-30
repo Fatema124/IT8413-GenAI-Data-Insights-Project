@@ -9,6 +9,11 @@ to set the minimum similarity. Only the retriever runs: no model call, no quota.
 
 The held-out questions are deliberately left out (brief 7.1): they are not run
 or used to tune retrieval before the final evaluation.
+
+These are the development questions as they stood for the failure analysis and the v2
+intervention (7.4, 7.5, before 28/11/2026). Questions 12, 16 and 25 were rewritten on
+30/11/2026 after the tutor's feedback (results/test_set_changes.csv); they are kept here
+unchanged so that the earlier development runs can be reproduced.
 """
 from __future__ import annotations
 
