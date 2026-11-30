@@ -34,3 +34,6 @@ results/v2_scores.csv
 
 # Query log (F10): every question and answer asked in the app; it quotes MOIC document text
 logs/
+
+# Office lock files (created while a file is open in Excel or Word)
+~$*
