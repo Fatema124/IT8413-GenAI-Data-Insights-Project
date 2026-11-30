@@ -8,7 +8,10 @@ the app shows:
   * the answer, with a warning if it holds a number no tool returned;
   * "How this answer was worked out": every tool call, its arguments and the
     figures it returned, so every number can be checked;
-  * the model, the time taken and the tokens used (F10).
+  * the model, the time taken and the tokens used (F10);
+  * "Model and settings": every setting, and the one that differs between v1 and v2 (F10).
+
+Every answer is also appended to the query log, logs/queries.jsonl (F10, src/dashboard/query_log.py).
 
 Earlier questions stay on screen and are sent with the next question, so a
 follow-up such as "and for Bahraini households?" works (F8). "Start a new
@@ -21,14 +24,18 @@ to add the key.
 from __future__ import annotations
 
 import os
+import uuid
 
 import streamlit as st
 
+from src.dashboard import query_log
+from src.dashboard import settings_view as SV
 from src.qa import settings
 from src.documents.display import load_document_tools, show_sources
 from src.qa.engine import DECLINED, ERROR, Answer, DataQA, make_client
 
 TURNS_KEY = "qa_turns"
+SESSION_KEY = "qa_session"             # random id for this browser session, stored with each log line
 EXAMPLES = [                       # not taken from the test set (proposal Section 3)
     "What was the headline CPI in June 2024?",
     "How did transport prices change year on year in July 2026?",
@@ -119,8 +126,7 @@ def render_ask(data) -> None:
                 "<p class='pl-section-sub'>Ask in plain English about Bahrain's CPI. Every number in the "
                 "answer is computed by the app from iGA's published data; the model only writes the words.</p>",
                 unsafe_allow_html=True)
-    st.caption(f"Model: {settings.MODEL_LABEL} (`{settings.MODEL}`) · temperature {settings.TEMPERATURE} · "
-               f"settings {settings.VERSION}")
+    version = SV.render(SV.documents_available())        # F10: model name, settings, v1/v2
     key = api_key()
     if not key:
         st.info("To ask questions, add your free Gemini API key. Create the file `.streamlit/secrets.toml` with "
@@ -141,11 +147,23 @@ def render_ask(data) -> None:
         question = st.text_input("Your question", max_chars=settings.MAX_QUESTION_CHARS,
                                  placeholder="For example: How much did food prices rise in the year to August 2026?")
         asked = st.form_submit_button("Ask", type="primary")
-    if turns and st.button("Start a new conversation"):
-        st.session_state[TURNS_KEY] = []
-        st.rerun()
+    session = st.session_state.setdefault(SESSION_KEY, uuid.uuid4().hex[:12])
+    if turns:
+        left, right = st.columns([1, 1])
+        if left.button("Start a new conversation"):
+            st.session_state[TURNS_KEY] = []
+            st.rerun()
+        right.download_button("Download this conversation's log (JSONL)",
+                              query_log.conversation_jsonl(turns, session),
+                              file_name=f"pricelens_questions_{session}.jsonl", mime="application/json",
+                              key="dl_qa_log")
+        st.caption("Each answer is saved to the query log (logs/queries.jsonl) with its citations, response "
+                   "time, tokens and settings. To save it with the dashboard figures, use **Download the "
+                   "summary report** in the sidebar.")
     if asked and question.strip():
         with st.spinner("Working out the answer..."):
-            ans = DataQA(data, make_client(key), documents=load_document_tools()).ask(question, history=turns)
+            with SV.using(version):                     # this visitor's v1/v2 choice, for this question only
+                ans = DataQA(data, make_client(key), documents=load_document_tools()).ask(question, history=turns)
+        query_log.write(ans, session=session, turn=len(turns) + 1)
         turns.append(ans)
         st.rerun()

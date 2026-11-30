@@ -183,9 +183,12 @@ as a fact that the agency could not verify the specifications, which the correct
 - Answers were scored by the group with AI assistance, not by independent judges.
 - Even at temperature 0 the model does not always give the same answer twice (for example the way it cites).
 - Costs use the published paid price on 28 Nov 2026; prices change.
-- v1 and v2 were run on the answering features (F4 – F8). The report export (F9) and the query log file (F10)
-  were not finished at the time of the runs; they do not change how an answer is produced, but the brief
-  defines v1 as the tool with all 10 features, so this is recorded here.
+- v1 and v2 were run on the answering features (F4 – F8) on 28/11/2026 (rewritten development questions on
+  30/11/2026). The report export (F9) and the query log and settings display (F10) were added afterwards. They
+  record, show and export answers and do not change how an answer is produced (the answer path in
+  `src/qa/engine.py` and `src/documents/` is untouched, and `tests/test_report_and_log.py` checks that choosing v2
+  changes one question only), so the v1 and v2 results stand. The brief defines v1 as the tool with all 10
+  features, so this is recorded here.
 
 ## 8 · Reproducing the runs
 

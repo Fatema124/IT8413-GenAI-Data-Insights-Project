@@ -31,3 +31,6 @@ results/control_scores.csv
 results/baseline_scores.csv
 results/v1_scores.csv
 results/v2_scores.csv
+
+# Query log (F10): every question and answer asked in the app; it quotes MOIC document text
+logs/

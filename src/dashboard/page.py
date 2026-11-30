@@ -37,6 +37,8 @@ import streamlit as st
 
 from src.dashboard import ask
 from src.dashboard import chart_data as cd
+from src.dashboard import report as R
+from src.dashboard import settings_view as SV
 from src.dashboard import explain as E
 from src.dashboard import visuals as V
 from src.pipeline import analytics as A
@@ -583,23 +585,9 @@ def findings(data: PreparedData, f: A.Filters) -> None:
 
 
 def summary_table(data: PreparedData, f: A.Filters) -> None:
-    summary = cd.selection_summary(data.cpi, f)
-    if summary.empty:
+    show = R.summary_frame(data, f)          # the same figures as the CSV and the summary report (F9)
+    if show.empty:
         return
-    marked = cd.summary_flagged_codes(data.discrepancies, f, summary)
-    show = pd.DataFrame({
-        "Category": summary["code"] + "  " + summary["name"].map(E.display_name),
-        "Price level": summary["index"],
-        "vs previous month (%)": summary["mom"],
-        "vs a year earlier (%)": summary["yoy"],
-        "vs April 2019 (%)": summary["base"],
-        "Over your period (%)": summary["over_range"],
-        "Period from": summary["range_start"].map(lambda p: pd.Timestamp(p).strftime("%b %Y") if p else "–"),
-        "Note": summary["code"].map(lambda c: "⚠ uses 2022 values that differ from iGA's table"
-                                    if c in marked else ""),
-    })
-    if not show["Note"].any():
-        show = show.drop(columns=["Note"])
     _html("<div class='pl-chart-h'><span class='t'>Your categories in numbers</span>"
           f"<span class='pl-when'>{pd.Timestamp(f.end):%B %Y}</span></div>")
     pct = "%.1f%%"
@@ -962,6 +950,42 @@ def sources_section(data: PreparedData) -> None:
 
 
 # --------------------------------------------------------------------------
+# F9 - summary report
+# --------------------------------------------------------------------------
+def series_colours(codes: list[str]) -> dict[str, str]:
+    """The colour each selected category has on the dashboard's charts (headline in neutral ink)."""
+    out, k = {}, 0
+    for code in codes:
+        if code == config.HEADLINE_CODE:
+            out[code] = HEADLINE_COLOUR
+        else:
+            out[code] = SERIES[k % len(SERIES)]
+            k += 1
+    return out
+
+
+def report_step(data: PreparedData, f: A.Filters, by_nat: bool) -> None:
+    """Sidebar step 5: download a summary report of what is on screen, with the last answer."""
+    turns = st.session_state.get(ask.TURNS_KEY) or []
+    last = turns[-1] if turns else None
+    version = st.session_state.get(SV.STATE_KEY, SV.DEFAULT_VERSION)
+    codes, _ = cd.usable_codes(data.cpi, f)
+    _html("<p class='pl-step'>5 · Report</p>")
+    st.caption("Key figures, charts and plain-words findings for your current filters"
+               + (", with your last question, its answer and the document passages it cites."
+                  if last else ". Ask a question first to add its answer and cited passages."))
+    try:
+        page = R.build(data, f, by_nat, answer=last, colours=series_colours(codes),
+                       settings_rows=SV.rows(version, SV.documents_available()))
+    except Exception as exc:              # a report problem must never break the dashboard
+        st.caption(f"The report could not be built for this selection ({exc.__class__.__name__}).")
+        return
+    _show(st.download_button, "Download the summary report", data=page.encode("utf-8"),
+          file_name=R.file_name(f), mime="text/html", key="dl_report", type="primary")
+    st.caption("Opens in any browser; print it to save a PDF.")
+
+
+# --------------------------------------------------------------------------
 # The page
 # --------------------------------------------------------------------------
 def render_dashboard(data: PreparedData | None = None, show_header: bool = True) -> A.Filters:
@@ -999,6 +1023,9 @@ def render_dashboard(data: PreparedData | None = None, show_header: bool = True)
         priority_section(data, f)
     with sources, _panel("sources"):
         sources_section(data)
+
+    with st.sidebar:                     # after the tabs, so the report includes the newest answer
+        report_step(data, f, by_nat)
 
     st.divider()
     st.caption(config.ATTRIBUTION)

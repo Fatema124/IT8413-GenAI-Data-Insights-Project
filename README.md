@@ -13,7 +13,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.12-1f5fae?style=flat-square&logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-dashboard-1f5fae?style=flat-square&logo=streamlit&logoColor=white)](https://streamlit.io)
-[![Tests](https://img.shields.io/badge/tests-231%20passing-0f7a5c?style=flat-square)](tests/test_pipeline.py)
+[![Tests](https://img.shields.io/badge/tests-242%20passing-0f7a5c?style=flat-square)](tests/test_pipeline.py)
 [![Development checks](https://img.shields.io/badge/development%20checks-33%2F33-0f7a5c?style=flat-square)](scripts/check_dev_answers.py)
 [![Data](https://img.shields.io/badge/data-iGA%2C%20Kingdom%20of%20Bahrain-c9a227?style=flat-square)](https://www.data.gov.bh)
 
@@ -32,7 +32,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/stats-dark.svg">
-  <img src="docs/images/stats.svg" alt="At a glance: 10,376 monthly records prepared; 3 official iGA datasets; 68 spending categories plus the overall index; prices from 2010 to 2026; 100% match with iGA's own table (5,574 values); 231 automated tests" width="100%">
+  <img src="docs/images/stats.svg" alt="At a glance: 10,376 monthly records prepared; 3 official iGA datasets; 68 spending categories plus the overall index; prices from 2010 to 2026; 100% match with iGA's own table (5,574 values); 242 automated tests" width="100%">
 </picture>
 
 <br><br>
@@ -95,7 +95,7 @@ The data pipeline and analytics dashboard (F1 – F3) are complete and live. Que
 | Data pipeline and analytics dashboard | F1 · F2 · F3 | ✅ Done |
 | Question answering over data, combined questions and follow-ups | F4 · F6 · F8 | ✅ Done ([`src/qa/`](src/qa/)) |
 | Document retrieval, citations and refusal | F5 · F7 | ✅ Done ([`src/documents/`](src/documents/)) |
-| Query log, configuration display and report export | F9 · F10 | ⏳ Coming next |
+| Query log, configuration display and report export | F9 · F10 | ✅ Done ([how they work](docs/query_log_and_report.md)) |
 | Evaluation runs (control, baseline, v1, v2) | – | ✅ Done ([evaluation plan and results](docs/evaluation_plan.md)) |
 | Vendor benchmark and enhancements | – | ⏳ Coming next |
 
@@ -109,7 +109,7 @@ The data pipeline and analytics dashboard (F1 – F3) are complete and live. Que
 | Dataset 2 vs iGA's Table 3 | **179** inconsistent values found in 2022, kept as published and flagged in the dashboard |
 | 2010 headline, derived from iGA's 12-month changes | December 2010 computed two ways agrees to **0.000** points |
 | Dataset 3 version | SHA-256 fingerprint matches the group's copy on every build |
-| Automated tests | **231** (all pass; 8 of them need the prepared documents and are skipped without them) |
+| Automated tests | **242** (all pass; 8 of them need the prepared documents and are skipped without them) |
 
 The 15 held-out test questions were run once, in the final evaluation, after v2 was frozen.
 
@@ -202,7 +202,9 @@ year in July 2026?"*.
 | **Checked** | Every number in an answer is matched against the tool results. A number that no tool returned is shown with a warning. |
 | **Traceable** | Under each answer, *How this answer was worked out* lists every tool call, its arguments and the figures it returned. |
 | **Declines** | When the data does not hold the answer (forecasts, causes, shop prices, governorates, before 2010) it says *"This is not available in the sources."* |
-| **Recorded** | Each answer keeps its tool calls, tokens, response time and settings (`Answer.to_record()`), ready for the query log (F10). |
+| **Recorded** | Every question is saved to `logs/queries.jsonl` (one JSON line each) with the answer, citations, tool calls, response time, tokens and settings (F10). *Download this conversation's log* gives the same records for your own questions. |
+| **Reproducible** | *Model and settings* in the Ask tab shows the model's name and every setting, and the one setting that differs between v1 and v2; a visitor can choose v2 for their own questions (F10). |
+| **Report** | *Download the summary report* (sidebar, step 5): key figures for the current filters, two charts, the findings in plain words, and the last question with its answer and the document passages it cites. One HTML file; print it to save a PDF (F9). |
 
 Design decisions and the settings that v2 may change: [`docs/question_answering.md`](docs/question_answering.md).
 Questions over the documents (F5, F7) and combined questions (F6) use the document search tool: see
