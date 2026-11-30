@@ -426,6 +426,7 @@ def test_numbers_in_tool_results_include_numbers_inside_text():
 # --------------------------------------------------------------------------
 def test_api_key_from_environment(monkeypatch):
     from src.dashboard import ask
+    monkeypatch.setattr(ask.st, "secrets", {})      # ignore a local .streamlit/secrets.toml
     monkeypatch.setenv(settings.API_KEY_NAME, "  test-key  ")
     assert ask.api_key() == "test-key"
     monkeypatch.setenv(settings.API_KEY_NAME, "")

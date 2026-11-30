@@ -161,7 +161,7 @@ is unchanged, but it no longer matches the corrected ground truth, while v2's an
 condition. On the development set v1 leads by one (14 against 13); the difference is Q02, which v2 declined
 on 28/11 although the right passage was supplied. The largest category for v1 and v2 is still "retrieval returned
 the wrong passage" (5 of 6 failures in v1, 3 of 5 in v2), so the conclusion below and the v3 candidate are
-unchanged. The control fails 26 questions (all "other") and the baseline 9 (7 where the needed text was in the
+unchanged. The control fails 27 questions (all "other") and the baseline 9 (7 where the needed text was in the
 prompt and not used, 2 where it gave the values but did not compute the change).
 
 ### Failures per category (brief 7.4), runs of 28/11 before the revision

@@ -82,6 +82,10 @@ rates per run, separately for development and held-out questions.
 | **Latency** | seconds from sending the question to the final answer, all tool rounds included | mean per question |
 | **Cost** | (input tokens × input price + output tokens × output price) / 1,000,000 | USD per 1,000 questions |
 
+**Partly declined answers.** An answer that declines one part of an answerable question and answers the rest
+is scored *Declined an answerable question*, because the sources answer the part it refused (Control Q14,
+Baseline Q04, Baseline Q14). Its accuracy and completeness are scored on the whole question as usual.
+
 **Prices used:** USD 0.30 per 1M input tokens and USD 2.50 per 1M output tokens (Gemini 3.5 Flash-Lite, paid
 tier, Standard requests), from Google's Gemini API pricing page, checked on 28 Nov 2026. The runs themselves
 used the free tier; the paid price is used so that cost can be compared between configurations.
@@ -106,7 +110,8 @@ used the free tier; the paid price is used so that cost can be compared between 
 ## 5 · Failure categories (brief 7.4)
 
 A failure is any answer that is incorrect or partial, declines an answerable question, answers an unanswerable
-one, or cites a source that does not support it. Each failure gets one category:
+one, or cites a source that does not support it. An answer that cites no source is ungrounded, so a correct
+but uncited answer is also a failure (Control Q25). Each failure gets one category:
 
 1. Retrieval returned the wrong passage
 2. Retrieval returned the right passage, and the model did not use it
@@ -148,8 +153,8 @@ as a fact that the agency could not verify the specifications, which the correct
 | Retrieval returned the wrong passage | – | – | 5 | 3 |
 | Right passage, model did not use it | – | 7 | – | 2 |
 | The calculation was wrong | – | 2 | – | – |
-| Other cause | 26 | – | 1 | – |
-| **Total** | **26** | **9** | **6** | **5** |
+| Other cause | 27 | – | 1 | – |
+| **Total** | **27** | **9** | **6** | **5** |
 
 **What the results show.**
 - **The control** answers from general knowledge: mostly generic or non-Bahraini rules and no figures from the
