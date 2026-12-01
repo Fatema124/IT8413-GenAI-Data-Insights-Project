@@ -223,7 +223,7 @@ temperature 0). Held-out questions were run once, after v2 was frozen. Full plan
 |---|---|---|---|---|---|
 | Control | the question only | 20% | 53% | $0.68 | 3.5 s |
 | Baseline | all sources pasted into the prompt | 80% | 80% | $71.28 | 43.7 s |
-| v1 | the app: data tools + document search | 73% | 100% | $4.55 | 5.6 s |
+| v1 | the app: data tools + document search | 73% | 80% | $4.55 | 5.6 s |
 | **v2** | v1 + search with the user's own question too | **87%** | **100%** | **$4.33** | **4.8 s** |
 
 Cost uses Gemini 3.5 Flash-Lite paid-tier prices ($0.30 input / $2.50 output per 1M tokens, checked 28 Nov 2026).

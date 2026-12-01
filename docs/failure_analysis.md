@@ -151,7 +151,7 @@ their Q12 and Q25 rows refer to the old wording.
 |---|---|---|---|---|
 | Accuracy (correct) | 73% | 87% | 88% | 81% |
 | Groundedness | 100% | 100% | 100% | 100% |
-| Refusal behaviour | 100% | 100% | 100% | 94% |
+| Refusal behaviour | 80% | 100% | 94% | 88% |
 | Completeness | 73% | 87% | 88% | 81% |
 | Cost per 1,000 questions | $4.55 | $4.33 | $4.80 | $4.38 |
 | Mean latency | 5.6 s | 4.8 s | 4.9 s | 5.4 s |
