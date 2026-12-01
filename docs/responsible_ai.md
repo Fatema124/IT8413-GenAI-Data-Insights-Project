@@ -3,8 +3,9 @@
 Lead: Member 3 (Abrar Alawadhi); support: Fatema Alashiri (revised proposal, allocation table).
 This assessment is about PriceLens BH **as built**: Gemini 3.5 Flash-Lite calling 13 data tools and a document
 search over Docs 4-10, used by a consumer affairs department that answers ministers, journalists and members of
-the public. Evidence comes from the development runs of 27/11/2026 (`docs/failure_analysis.md`). Figures marked
-**[final]** are to be filled in from the final evaluation on the full test set.
+the public. Evidence comes from the development runs of 27/11/2026 and from the final evaluation on all 31 test
+questions (runs of 28/11 and 30/11/2026, scored in the results workbook; see `docs/evaluation_plan.md` and
+`docs/failure_analysis.md`).
 
 ## 1. Potential harm
 
@@ -22,8 +23,12 @@ the public. Evidence comes from the development runs of 27/11/2026 (`docs/failur
 - **Every document statement carries a citation** in the form "Executive Regulation (MD 66/2014), Article 16
   (p. 18)", and the app shows the full passages used under each answer, so the reader can check the source.
 - **Fixed refusal.** When the sources do not hold the answer, the tool says "This is not available in the sources."
-  All 3 development questions that must be declined (governorate CPI, milk price in a shop, CPI in 2009) were
-  declined in both v1 and v2; **[final]** held-out refusals.
+  In the final evaluation v1 and v2 declined all 6 questions that must be declined (a CPI forecast, the cause of a
+  2026 price rise, complaint numbers, a food group by nationality, a shop's milk price, the CPI in 2009). Refusal
+  behaviour on the 15 held-out questions was 100% for v2 and 80% for v1, against 53% for the control (the model
+  alone) and 80% for the baseline. v1's three misses were answers that said part of what was asked is not in the
+  sources when it is (Q03, Q05, Q07); the group scores these as declining an answerable question. The control
+  answered two unanswerable questions with figures found in none of the sources.
 - **Amendments are linked.** A 2012 article changed by Law 28/2026 is always delivered with the 2026 text, and
   the prompt tells the model to use the text in force. The 2016 guidance carries a note that it predates the law.
 - **Computed figures are labelled** as the group's own calculation from iGA's index numbers, not official
@@ -32,9 +37,16 @@ the public. Evidence comes from the development runs of 27/11/2026 (`docs/failur
   answer can be traced (`scripts/failure_analysis.py`). This is how the missing 15-working-day rule was found
   and fixed in v2.
 
-**Remaining exposure.** On the development set, v2 still left out a qualification in 1 of 5 document answers
-(Q25), and in another answer it slightly overstated a rule (it said the consumer's consent must be in writing).
-**[final]** accuracy and groundedness on the held-out questions.
+**Remaining exposure.** On the 15 held-out questions v2 answered 87% correctly and v1 73%, and every answer
+either version gave was supported by its cited passage (groundedness 100% for both). The errors that remain are
+omissions, not invented facts, and they are the kind that cost a consumer a deadline: the two held-out answers v2
+got only partly right both left out a time limit, the 15 days to return a faulty product (Q01) and the 15-day
+minimum length of a sale (Q03), because the Arabic article holding it was not retrieved. On the development
+questions v2 also left out a shop's duty to keep to its own return policy (Q25), said the sources give no
+collection frequency for education prices although the retrieved passage gives it (Q12), declined one answerable question although the right passage was supplied (Q02), and
+once slightly overstated a rule (it said the consumer's consent must be in writing, Q06). An answer that looks
+complete can therefore still miss a condition, which is why limits 1 and 2 below ask users to check the cited
+article.
 
 ## 2. Bias in the sources
 
@@ -55,7 +67,9 @@ What the published data does not record, and how it shows in answers:
 - **Language.** Four of the seven documents are only in Arabic, and the English law is an unofficial translation
   (the Arabic text prevails). The search model matches English questions to Arabic articles less well: in the
   development runs, the Arabic article holding the answer ranked 9th for Q6 and scored below the cut-off for
-  Q25, while English passages ranked first. Rules that exist only in Arabic are therefore more likely to be
+  Q25, while English passages ranked first. In the final evaluation both held-out wrong-passage failures of v2
+  (Q01, Q03) were Arabic articles that the search did not return (Executive Regulation Art. 4, 13, 14 and 17,
+  and Ministerial Order 51/2007 Art. 2). Rules that exist only in Arabic are therefore more likely to be
   missed. The tool also answers in English only, which disadvantages Arabic-speaking members of the public.
 - **What is not recorded at all.** There are no prices of individual products or shops, no forecasts, and no
   complaint statistics. The tool declines these questions rather than estimate.
@@ -66,9 +80,9 @@ What the published data does not record, and how it shows in answers:
 |---|---|---|---|
 | Data preparation (Datasets 1-3) | Locally, on the user's computer (pandas) | Datasets 1-2: Bahrain Open Government Data License v1.0; Dataset 3: iGA website Terms of Use | Public statistics. The licence allows use in applications with the set statement, the extraction date and a label on our own analysis, which the app shows. |
 | Document preparation and search (Docs 4-10) | Locally: OCR, passages and the multilingual search model (fastembed, about 0.22 GB, no API) | MOIC and iGA website Terms of Use: no republishing without permission | The files and their text are used only inside the tool, are not committed to the public repository (`data/documents/` and `results/*.jsonl` are git-ignored) and are submitted on Moodle, as the tutor advised. |
-| Answering (Gemini) | Google's servers, outside Bahrain, through the Gemini API with free-tier keys from Google AI Studio | Gemini API Additional Terms of Service | What is sent: the user's question, the tool results (published aggregate index numbers) and the retrieved passages of public laws and releases (4 per search in v1, up to 8 in v2, plus linked 2026 amendments). None of this is personal data. Under the free tier, Google may use submitted content to improve its products and human reviewers may read it, so users must not type personal information into the question box (see Limits of use). A paid tier would be required before handling any non-public material. Check the current terms at ai.google.dev before submission. |
+| Answering (Gemini) | Google's servers, outside Bahrain, through the Gemini API with free-tier keys from Google AI Studio | Gemini API Additional Terms of Service (effective 23 March 2026, checked 1 December 2026) | What is sent: the user's question, the tool results (published aggregate index numbers) and the retrieved passages of public laws and releases (4 per search in v1, up to 8 in v2, plus linked 2026 amendments). None of this is personal data. Under the free tier ("Unpaid Services"), Google uses the content submitted and the responses to provide, improve and develop its products and machine-learning technologies, and human reviewers may read, annotate and process the input and output after it is disconnected from the account and API key. The terms say not to submit sensitive, confidential or personal information, so users must not type personal information into the question box (see Limits of use). The stricter rules for the European Economic Area, Switzerland and the UK do not apply in Bahrain. A paid tier would be required before handling any non-public material. |
 | Credentials | `.streamlit/secrets.toml` on each computer | | Git-ignored; no key in the repository or its history. |
-| Query log (F10) and evaluation runs | Locally, as files | | Hold questions, answers and the passages used; because they contain document text, the raw run files (`results/*.jsonl`) stay out of the repository and only the scores are committed. |
+| Query log (F10) and evaluation runs | Locally, as files | | Hold questions, answers and the passages used. Because they contain document text, the raw run files (`results/*.jsonl`, `results/final/`) stay out of the repository and only the scores are committed; the query log folder (`logs/`) is kept out in the same way. |
 
 ## 4. Societal and environmental impact
 
@@ -80,14 +94,19 @@ repeated in every answer until it is found. The query log and the failure analys
 but only if someone reviews them regularly. The tool supports analysts; it does not replace a legal opinion or
 the Consumer Protection Directorate's own decisions.
 
-**Computational resources (measured).** Mean tokens per question in the development runs: about 4,400 for a
-question that is declined, 10,000 for a document question and 23,000 to 27,000 for the combined data and document
-question. The v2 change added about 7.6% to the prompt tokens. At 1,000 questions a day, that is roughly 10
-million tokens a day processed in Google's data centres, plus a small local embedding model that runs on a normal
-CPU. Each question also makes 1 to 4 model calls. The free tier's limit of 500 requests a day per project would not
-cover the department's volume, so a paid tier would be needed, with its cost (**[final]** cost per 1,000
-questions from the evaluation). Ways to reduce the footprint: answer repeated questions from the log, keep
-top_k small, and use the smallest model that keeps accuracy, which is why Flash-Lite was chosen.
+**Computational resources (measured).** In the final evaluation a question used on average about 13,200 tokens
+with v2 and 13,900 with v1, against about 248,500 for the baseline, which pastes every source into the prompt (all
+31 questions, results workbook). In the development runs a declined question used about 4,400 tokens, a document
+question 10,000 and a combined data and document question 23,000 to 27,000. The v2 change added about 7.6% to the
+prompt tokens in the development runs, while in the final evaluation v2 used about 5% fewer input tokens than v1
+(13,007 against 13,719 per question). At 1,000 questions a day, that is roughly 13 million tokens a day processed
+in Google's data centres, plus a small local embedding model that runs on a normal CPU. Each question also makes
+1 to 4 model calls. The free tier's limit of 500 requests a day per project would not cover the department's
+volume, so a paid tier would be needed. At the paid price ($0.30 input and $2.50 output per 1M tokens, checked
+28/11/2026), 1,000 held-out questions cost $4.33 with v2 and $4.55 with v1, against $71.28 with the baseline,
+about 16 times more. At 1,000 questions a day, v2 would cost about $1,580 a year. Ways to reduce the footprint:
+answer repeated questions from the log, keep top_k small, and use the smallest model that keeps accuracy, which
+is why Flash-Lite was chosen.
 
 ## 5. Limits of use: instructions for users
 
@@ -108,4 +127,6 @@ top_k small, and use the smallest model that keeps accuracy, which is why Flash-
 8. **The data end in August 2026** (CPI) and the documents are the versions listed in `docs/sources.md`. Later
    changes to prices or laws are not covered.
 9. **If the answer says "This is not available in the sources", do not rephrase the question to force an
-   answer.** The refusal is the correct result.
+   answer.** Usually the refusal is the correct result. If you believe the documents do cover the question (the
+   tool once declined a question whose answer it had been given, Q02, and in five answers said that one part of
+   the question was not covered when it was), look up the article yourself or ask an analyst.
