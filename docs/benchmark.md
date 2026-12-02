@@ -133,6 +133,38 @@ not recorded. When Q16 ran for 7 minutes without an answer, nothing on screen sh
 model's reasoning: NotebookLM has no view of it, and PriceLens BH counts the model's thinking tokens but does not
 display the thoughts.
 
+## Our choice: PriceLens BH v2
+
+The group chose PriceLens BH v2. On the held-out questions the two are equally accurate, so the choice rests on the
+other criteria, and v2 is ahead on four of them.
+
+| Criterion | Ahead | In short |
+|---|---|---|
+| Quality | Level | Held-out accuracy 86.7% for both; refusal behaviour 100% for v2 and 93.3% for NotebookLM |
+| Speed | PriceLens BH | 4.8 s against 39.8 s per held-out answer, about eight times faster |
+| Control | PriceLens BH | The group sets the model, temperature, tools and search, and can trace, fix and repeat a run |
+| Transparency | PriceLens BH | Every tool call, retrieved passage and setting is shown and logged |
+| Governance | PriceLens BH | Only extracts leave the computer, and the group's data rules are applied |
+| Cost | NotebookLM at low volume | Free, but a free account stopped after 12 questions; the department's volume needs paid accounts |
+
+**Answers the department can stand behind.** The department answers the public, so every figure must be traceable
+to iGA's data and every legal point to the law. v2 computes each figure in code, labels it as its own calculation
+and shows the passages and tool calls behind it. NotebookLM's figures were correct, but it does not show how it
+reached them, and three of its four failures came from the model itself: a cause no source gives (Q13), a condition
+of the law treated as a fact (Q14) and causes it did not have (Q17). The group could not have seen these coming or
+fixed them.
+
+**A system the group can fix.** When v2 failed, the group traced each failure to retrieval and changed one setting,
+which raised held-out accuracy from 73% to 87%. With NotebookLM the only things the group can change are the files
+and the chat style, and Google can change the model at any time.
+
+**Fast enough to use, and no daily cap.** v2 answers in seconds and has no limit of its own; NotebookLM took about
+40 seconds an answer, and a free account stopped after 12 questions.
+
+**What NotebookLM does better.** It costs nothing at low volume, it read iGA's ready-made tables directly (Q08, Q21,
+Q26), and it answered all three parts of Q12, which v2 answered only in part. That points to v2's remaining
+weakness, retrieval, as the place to improve PriceLens BH next.
+
 ## Evidence for Governance and Transparency
 
 Terms pages were checked on 1 December 2026.
