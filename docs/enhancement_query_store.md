@@ -14,7 +14,8 @@ conversations, days and app versions.
 ## What was built
 
 **Storage** ([`src/dashboard/query_store.py`](../src/dashboard/query_store.py)). After each answer, the app writes
-the JSONL line as before and then stores the same record in a database:
+the JSONL line as before and then hands the same record to a background writer, which stores it in a database
+while the answer is already on screen (see [Results](#results) for why):
 
 - **Online**, and whenever `QUERY_DB_URL` is set: PostgreSQL on the Neon free plan. The database is not on the
   app's disk, so it survives restarts.
@@ -76,6 +77,7 @@ column of its own (for example the retrieval ranks and scores).
 
 | Risk | What the code does |
 |---|---|
+| The database is slow or far away | The save runs in the background (`save_later()`), so the answer is shown without waiting for it. One writer stores the answers one at a time, in the order they were asked. |
 | The database is down or unreachable | `save()` never raises: it returns False, and the answer is shown as usual. The JSONL line is written first, so nothing is lost on a member's computer. Connecting times out after 5 seconds. |
 | Half an answer stored | Each answer is one transaction: the question, its tool calls and its citations are stored together, or not at all. |
 | The same answer stored twice | `(session_id, turn)` is unique, so a second save changes nothing. |
@@ -112,16 +114,34 @@ visitors' questions (the same rule as the F10 conversation download).
    test set and note the Usage tab's two counts: questions in the database and lines in the server's log file.
    Reboot the app from Streamlit Cloud (⋮ → Reboot app) and read the two counts again. Without the database the 10
    questions are lost (0% kept); with it they remain (100% kept).
-2. **Time added to each answer.** `python -m scripts.measure_query_store` stores 50 test answers in Neon and times
-   each save; `--sqlite` does the same locally. Each run adds a row to
-   `results/query_store_measurements.csv`. The test answers are deleted
-   afterwards. The time is compared with the app's median response time.
+2. **Time added to each answer.** `python -m scripts.measure_query_store` stores 50 test answers in Neon the way
+   the app does and times two things: the write itself (from the call to the committed transaction) and how long
+   the answer waits for it. `--sqlite` does the same locally. Each run adds a row to
+   [`results/query_store_measurements.csv`](../results/query_store_measurements.csv); the test answers are deleted
+   afterwards. The online app's Usage tab also shows the median write time of the saves made on the server.
 3. **The analysis of the accumulated record.** After the group has used the app for a few days,
    `python -m scripts.analyse_query_log` writes `docs/query_log_analysis.md`.
 
 ## Results
 
-This section is completed after the three measurements above.
+### Time added to each answer
+
+The first version saved the answer before showing it. Measured on 2 December 2026 from a member's computer in
+Bahrain (50 saves each; the median and 95th percentile leave out the first save, which also opens the connection):
+
+| Database | Median write | 95th percentile | First save (opens the connection) | Failed |
+|---|---|---|---|---|
+| PostgreSQL on Neon (AWS US East) | 1,608 ms | 1,623 ms | 4,661 ms | 0 of 50 |
+| SQLite on the same computer | 8 ms | 12 ms | 57 ms | 0 of 50 |
+
+A save to Neon took about 1.6 s, almost all of it network round trips between Bahrain and the United States, so
+every answer appeared 1.6 s later: a third on top of v2's 4.8 s mean response time on the held-out set. The save was
+therefore moved to a background writer (`save_later()`). The write takes as long as before, but the answer no
+longer waits for it, and an unreachable database (up to two 5-second connection attempts) no longer delays it
+either.
+
+The remaining results (the timings of the background save, persistence across a restart and the analysis of the
+accumulated record) are added once they are measured.
 
 ## Setting it up
 
@@ -142,7 +162,7 @@ To run the database tests against PostgreSQL too, set `QUERY_DB_URL_TEST` to a c
 |---|---|
 | [`src/dashboard/query_store.py`](../src/dashboard/query_store.py) | The tables, saving and loading |
 | [`src/dashboard/usage.py`](../src/dashboard/usage.py) | The analysis and the Usage tab |
-| [`src/dashboard/ask.py`](../src/dashboard/ask.py) | Saves each answer to the database after the JSONL line |
-| [`scripts/measure_query_store.py`](../scripts/measure_query_store.py) | Measures the time added to each answer |
+| [`src/dashboard/ask.py`](../src/dashboard/ask.py) | Saves each answer to the database, in the background, after the JSONL line |
+| [`scripts/measure_query_store.py`](../scripts/measure_query_store.py) | Measures the write time and how long the answer waits |
 | [`scripts/analyse_query_log.py`](../scripts/analyse_query_log.py) | Writes the analysis page for the report |
-| [`tests/test_query_store.py`](../tests/test_query_store.py) | 21 tests: storing, safeguards, analysis and both scripts |
+| [`tests/test_query_store.py`](../tests/test_query_store.py) | 24 tests: storing, saving in the background, safeguards, analysis and both scripts |

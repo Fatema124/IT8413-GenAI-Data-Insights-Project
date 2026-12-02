@@ -170,6 +170,7 @@ def render_ask(data) -> None:
                 ans = DataQA(data, make_client(key), documents=load_document_tools()).ask(question, history=turns)
         turn = len(turns) + 1
         query_log.write(ans, session=session, turn=turn)                        # F10: JSONL, written first
-        query_store.save(query_log.record(ans, session=session, turn=turn))     # enhancement 1: the database
+        # Enhancement 1: the database. Saved in the background, so the answer is shown without waiting for it.
+        query_store.save_later(query_log.record(ans, session=session, turn=turn))
         turns.append(ans)
         st.rerun()

@@ -8,6 +8,7 @@ psycopg is installed (see docs/enhancement_query_store.md).
 from __future__ import annotations
 
 import os
+import threading
 import uuid
 
 import pandas as pd
@@ -161,6 +162,29 @@ def test_where_it_runs_is_recorded(monkeypatch):
     assert S.environment_name() in ("local", "online")
 
 
+def test_the_answer_does_not_wait_for_the_database(db, monkeypatch):
+    real_insert, release = S._insert, threading.Event()
+
+    def slow_insert(*args):                                 # a database that takes as long as we like
+        release.wait(5)
+        return real_insert(*args)
+
+    monkeypatch.setattr(S, "_insert", slow_insert)
+    future = S.save_later(rec(), url=db, environment="local")
+    assert not future.done()                                # save_later returned while the write is pending
+    release.set()
+    assert future.result(timeout=5) is True
+    assert S.counts(db)["questions"] == 1 and len(S.write_times()) >= 1
+
+
+def test_the_background_writer_reads_the_address_in_the_app_and_keeps_the_order(db, monkeypatch):
+    monkeypatch.setattr(S, "database_url", lambda: db)      # read once, in the app's thread
+    futures = [S.save_later(rec(turn=n)) for n in (1, 2, 3)]
+    assert [f.result(timeout=5) for f in futures] == [True, True, True]
+    t = S.load(db)
+    assert list(t["questions"].sort_values("question_id")["turn"]) == [1, 2, 3]
+
+
 def test_the_local_database_file_is_never_committed():
     ignored = (config.REPO_ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
     assert "logs/" in ignored and S.SQLITE_PATH.parent.name == "logs"
@@ -168,8 +192,9 @@ def test_the_local_database_file_is_never_committed():
 
 def test_the_app_stores_every_answer_and_a_new_conversation_gets_a_new_id():
     ask = (SRC / "ask.py").read_text(encoding="utf-8")
-    assert "query_store.save(query_log.record(ans, session=session, turn=turn))" in ask
-    assert ask.index("query_log.write(ans") < ask.index("query_store.save(")      # JSONL first
+    assert "query_store.save_later(query_log.record(ans, session=session, turn=turn))" in ask
+    assert "query_store.save(" not in ask                                          # never in the answer's path
+    assert ask.index("query_log.write(ans") < ask.index("query_store.save_later(")  # JSONL first
     assert "st.session_state.pop(SESSION_KEY, None)" in ask
     page = (SRC / "page.py").read_text(encoding="utf-8")
     assert '"Usage"' in page and "usage.render(_chart" in page
@@ -256,11 +281,27 @@ def test_the_measurement_times_each_save_and_removes_its_test_answers(db, tmp_pa
     row = M.measure(db, n=10)
     assert row["saves"] == 10 and row["failed"] == 0 and row["_deleted"] == 2 and row["database"] == "SQLite"
     assert 0 < row["median_ms"] <= row["max_ms"] and row["first_save_ms"] > 0
+    assert row["save_runs"] == M.BACKGROUND and 0 <= row["answer_waits_median_ms"] < row["median_ms"]
     M.write_row(row)
     M.write_row(row)
     lines = (tmp_path / "query_store_measurements.csv").read_text(encoding="utf-8").splitlines()
-    assert lines[0].startswith("measured_at,database,saves") and len(lines) == 3
+    assert lines[0] == ",".join(M.FIELDS) and len(lines) == 3
     assert S.counts(db)["questions"] == 1                           # only the real answer is left
+
+
+def test_earlier_measurements_keep_their_values_when_columns_are_added(tmp_path, monkeypatch):
+    from scripts import measure_query_store as M
+    out = tmp_path / "query_store_measurements.csv"
+    monkeypatch.setattr(M, "RESULTS", out)
+    out.write_text("measured_at,database,saves,first_save_ms,mean_ms,median_ms,p95_ms,max_ms,failed\n"
+                   "2026-12-02 22:45,PostgreSQL,50,4661.4,1609.0,1608.2,1622.9,1646.4,0\n", encoding="utf-8")
+    M.write_row({"measured_at": "2026-12-02 23:10", "database": "PostgreSQL", "saves": 50, "median_ms": 1600.0,
+                 "failed": 0, "save_runs": M.BACKGROUND, "answer_waits_median_ms": 0.05})
+    lines = out.read_text(encoding="utf-8").splitlines()
+    assert lines[0] == ",".join(M.FIELDS) and len(lines) == 3
+    assert lines[1] == ("2026-12-02 22:45,PostgreSQL,50,4661.4,1609.0,1608.2,1622.9,1646.4,0,"
+                        "before the answer,1608.2")
+    assert lines[2].endswith(",in the background,0.05")
 
 
 def test_the_analysis_page_has_totals_only_never_question_text(stored):

@@ -12,6 +12,8 @@ visitors' questions (the same rule as the F10 conversation download). Times are 
 """
 from __future__ import annotations
 
+import statistics
+
 import pandas as pd
 
 from src.dashboard.report import BAHRAIN
@@ -192,6 +194,11 @@ def render(chart, colour: str = "#2a78d6") -> None:
     st.caption(f"Stored in: {query_store.where(url)} · {s['questions']} questions in the database · "
                f"{log_lines} lines in this server's log file (logs/queries.jsonl), which is emptied when the "
                "online app restarts. Updated every minute.")
+    done = query_store.write_times()
+    if done:
+        st.caption(f"Saves made by this server since it started: {len(done)} · median write time "
+                   f"{statistics.median(done):,.0f} ms. Saving runs in the background, so answers never wait "
+                   "for it.")
     if not s["questions"]:
         st.info("No questions stored yet. Ask one in the **Ask a question** tab and it will appear here.")
         return

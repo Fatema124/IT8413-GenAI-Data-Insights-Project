@@ -4,7 +4,7 @@ Brief Section 10: "Persistent storage of the query log and session history in a 
 analysis of the accumulated record." The analysis is src/dashboard/usage.py.
 
     from src.dashboard import query_log, query_store
-    query_store.save(query_log.record(ans, session, turn))   # after each answer (src/dashboard/ask.py)
+    query_store.save_later(query_log.record(ans, session, turn))   # after each answer (src/dashboard/ask.py)
     tables = query_store.load()                              # DataFrames for the Usage tab and scripts
 
 Where the record is kept
@@ -22,6 +22,13 @@ Design: one row per thing, linked by keys
   tool_calls  each tool call of an answer, in order, with the category it looked up
   citations   each document passage an answer drew on, in order, with its document
 
+Saving in the background
+  * The app calls save_later(), which hands the record to one background writer and returns at once, so
+    the answer never waits for the database. Measured from a member's computer in Bahrain, a save to Neon
+    (AWS US East) took about 1.6 s, mostly network round trips; before this change the answer appeared
+    only after it (results/query_store_measurements.csv).
+  * The writer stores answers one at a time, in the order they were asked.
+
 Safeguards
   * save() never raises. Any database problem returns False and the answer is still shown.
   * One transaction per answer: a question is stored with all its tool calls and citations, or not at all.
@@ -36,6 +43,9 @@ import os
 import re
 import sqlite3
 import threading
+import time
+from collections import deque
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -52,6 +62,8 @@ TABLES = ("sessions", "questions", "tool_calls", "citations")
 
 _LOCK = threading.Lock()                       # one write at a time: two browser tabs must not mix transactions
 _OPEN: dict[str, tuple] = {}                   # database key -> (connection, dialect), reused between answers
+_WRITER = ThreadPoolExecutor(max_workers=1, thread_name_prefix="query-store")   # saves, one at a time, in order
+_WRITE_MS: deque = deque(maxlen=1000)          # write times (ms) of background saves since this server started
 
 
 @dataclass(frozen=True)
@@ -333,6 +345,30 @@ def save(rec: dict, url: str | None = None, environment: str | None = None) -> b
                 if attempt == 2:
                     return False
     return False
+
+
+def save_later(rec: dict, url: str | None = None, environment: str | None = None) -> Future:
+    """Store one answer in the background and return at once, so the answer never waits for the database.
+
+    The database address and the environment are read here, in the app's own thread, and passed to the
+    writer. The returned Future gives save()'s result (True or False); the app does not wait for it.
+    """
+    url = database_url() if url is None else url
+    environment = environment or environment_name()
+    return _WRITER.submit(_timed_save, rec, url or "", environment)   # "" = the local SQLite file
+
+
+def _timed_save(rec: dict, url: str, environment: str) -> bool:
+    start = time.perf_counter()
+    ok = save(rec, url=url, environment=environment)
+    if ok:
+        _WRITE_MS.append(1000 * (time.perf_counter() - start))
+    return ok
+
+
+def write_times() -> list[float]:
+    """Write times (ms) of the background saves made by this server since it started (the Usage tab)."""
+    return list(_WRITE_MS)
 
 
 # --------------------------------------------------------------------------
