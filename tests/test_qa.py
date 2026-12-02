@@ -450,3 +450,15 @@ def test_examples_are_not_test_set_questions():
     from src.dashboard import ask
     banned = ["March 2026", "December 2009", "Restaurants and Hotels", "Meat", "December 2025", "January 2026"]
     assert not any(b in q for q in ask.EXAMPLES for b in banned)
+
+
+def test_a_question_appears_at_once_and_the_examples_go():
+    from pathlib import Path
+
+    from src.dashboard import ask
+    src = Path(ask.__file__).read_text(encoding="utf-8")
+    block = src[src.index("if asked and question.strip():"):]
+    # the examples are removed and the question is shown before the model is called
+    assert block.index("intro.empty()") < block.index("st.markdown(safe_markdown(question))") < block.index(").ask(")
+    assert "with conversation:" in block                          # above the question box, with earlier turns
+    assert ask.FIRST_PLACEHOLDER != ask.FOLLOW_UP_PLACEHOLDER      # the box's hint changes after the first answer

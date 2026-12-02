@@ -42,6 +42,8 @@ EXAMPLES = [                       # not taken from the test set (proposal Secti
     "How did transport prices change year on year in July 2026?",
     "Compare Bahraini and non-Bahraini households for clothing in May 2026.",
 ]
+FIRST_PLACEHOLDER = "For example: How much did food prices rise in the year to August 2026?"
+FOLLOW_UP_PLACEHOLDER = "Ask a follow-up, for example: And for Bahraini households?"
 TOOL_NAMES = {
     "list_categories": "Looked up the spending categories",
     "data_coverage": "Checked what the data covers",
@@ -136,19 +138,23 @@ def render_ask(data) -> None:
         return
 
     turns: list[Answer] = st.session_state.setdefault(TURNS_KEY, [])
-    for ans in turns:
-        with st.chat_message("user"):
-            st.markdown(safe_markdown(ans.question))
-        with st.chat_message("assistant"):
-            _show_answer(ans)
+    conversation = st.container()          # earlier turns, and a new question as soon as it is asked
+    with conversation:
+        for ans in turns:
+            with st.chat_message("user"):
+                st.markdown(safe_markdown(ans.question))
+            with st.chat_message("assistant"):
+                _show_answer(ans)
 
+    intro = st.empty()                     # examples and privacy note, removed as soon as a question is asked
     if not turns:
-        st.caption("Examples: " + " · ".join(f"“{q}”" for q in EXAMPLES))
-        st.caption("Questions and answers are stored to analyse how the tool is used (the **Usage** tab), so "
-                   "please don't type personal information.")
+        with intro.container():
+            st.caption("Examples: " + " · ".join(f"“{q}”" for q in EXAMPLES))
+            st.caption("Questions and answers are stored to analyse how the tool is used (the **Usage** tab), so "
+                       "please don't type personal information.")
     with st.form("qa_form", clear_on_submit=True):
         question = st.text_input("Your question", max_chars=settings.MAX_QUESTION_CHARS,
-                                 placeholder="For example: How much did food prices rise in the year to August 2026?")
+                                 placeholder=FOLLOW_UP_PLACEHOLDER if turns else FIRST_PLACEHOLDER)
         asked = st.form_submit_button("Ask", type="primary")
     session = st.session_state.setdefault(SESSION_KEY, uuid.uuid4().hex[:12])
     if turns:
@@ -165,9 +171,15 @@ def render_ask(data) -> None:
                    "citations, response time, tokens and settings. To save it with the dashboard figures, use "
                    "**Download the summary report** in the sidebar.")
     if asked and question.strip():
-        with st.spinner("Working out the answer..."):
-            with SV.using(version):                     # this visitor's v1/v2 choice, for this question only
-                ans = DataQA(data, make_client(key), documents=load_document_tools()).ask(question, history=turns)
+        intro.empty()
+        with conversation:                 # the question appears at once, with the answer being worked out below it
+            with st.chat_message("user"):
+                st.markdown(safe_markdown(question))
+            with st.chat_message("assistant"):
+                with st.spinner("Working out the answer..."):
+                    with SV.using(version):             # this visitor's v1/v2 choice, for this question only
+                        ans = DataQA(data, make_client(key), documents=load_document_tools()).ask(
+                            question, history=turns)
         turn = len(turns) + 1
         query_log.write(ans, session=session, turn=turn)                        # F10: JSONL, written first
         # Enhancement 1: the database. Saved in the background, so the answer is shown without waiting for it.
