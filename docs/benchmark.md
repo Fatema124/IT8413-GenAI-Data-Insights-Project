@@ -40,7 +40,7 @@ question. NotebookLM shows no token counts, so the Summary sheet has no cost for
 costs nothing.
 
 **Limits.** Google lists 50 chat queries a day on the free plan, but Fatema's account warned it was almost at its
-limit at Q23 and stopped at the re-run of Q14, after 12 benchmark queries in one evening. Her 17 questions therefore took two
+limit at Q23 and stopped one query later, after 12 benchmark queries in one evening. Her 17 questions therefore took two
 days, and Abrar ran her 14 in her own account. PriceLens BH has no limit of its own: the Gemini API free tier allows
 500 requests a day per project, and the paid tier charges per token with no daily cap.
 
@@ -171,7 +171,7 @@ Prices and plan pages were checked on 2 December 2026.
 | Paid Gemini price and v2 cost per 1,000 questions | [evaluation_plan.md](evaluation_plan.md), section 3 (Prices used); Summary sheet, column H |
 | v2 cost at 1,000 questions a day; Gemini API free tier of 500 requests a day | [responsible_ai.md](responsible_ai.md) (At the department's scale) |
 | Free plan: 50 chat queries a day | [NotebookLM FAQ](https://support.google.com/notebooklm/answer/16269187) |
-| Usage limit reached after 12 benchmark queries | Fatema's NotebookLM session, 1 December 2026 (warning at Q23, limit at the re-run of Q14) |
+| Usage limit reached after 12 benchmark queries | Fatema's NotebookLM session, 1 December 2026 (warning at Q23, limit one query later) |
 | Google AI Pro at USD 19.99 a month (US) | [9to5Google: Google AI Pro and Ultra features](https://9to5google.com/2026/01/16/google-ai-pro-ultra-features/) |
 | About 500 chats a day on Google AI Pro (third-party) | [fast.io: NotebookLM message limits](https://fast.io/resources/notebooklm-message-limit/) |
 | Accuracy, groundedness, refusal, completeness and times | Summary sheet, rows 10-26; Results rows 95-125 (v2) and 126-156 (NotebookLM) |
