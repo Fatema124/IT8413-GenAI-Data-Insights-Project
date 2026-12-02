@@ -7,9 +7,82 @@ Each answer and its scores are in the Results sheet of the
 [group workbook](../results/IT8413%20-%20Group%20Project%20Test%20Set%20and%20Results%20%28G2%29.xlsx),
 rows 126-156. "Results row" below means a row of that sheet.
 
-## Control, Cost, Quality and Speed
+## Control
 
-Fatema Alashiri adds these four criteria here.
+PriceLens BH lets the group decide how every answer is produced and repeat it. With NotebookLM the group decides
+little more than which files go in.
+
+**What the group can set.** In PriceLens BH the group chose the model (Gemini 3.5 Flash-Lite), the temperature (0),
+the instructions, the tools that compute every number in code, and the search settings. v1 and v2 differ in one
+search setting, and the settings are recorded with every answer in the query log. NotebookLM offers a chat style
+and a response length (Configure Chat), which we left at their defaults, but not the model or its version, the
+temperature, the search settings or tools for calculations.
+
+**Fitting the data to the tool.** PriceLens BH reads the original files. NotebookLM did not take them as they were:
+Dataset 1 was over its size limit as one file, so it went in as two files split by year (2017-2021 and 2022-2026,
+the same rows), and Dataset 3 had to be converted from .xlsx to a Google Sheet. The usage limit (see Cost) also
+meant each member ran her questions in her own account, in an identical notebook of the same 11 sources.
+
+**Fixing and repeating.** When PriceLens BH failed, the group traced the cause and changed one setting: v2 raised
+held-out accuracy from 73% to 87%, and its results were then frozen so the runs can be repeated. With NotebookLM the
+group can change only the files and the chat style, Google can change the model without notice, and the same
+question can behave differently: the first attempt at Q16 gave no answer after 7 minutes, and the second answered
+it correctly.
+
+## Cost
+
+PriceLens BH costs a little per question. NotebookLM is free but capped, and its cost per question cannot be
+measured.
+
+**Per question.** At the paid Gemini 3.5 Flash-Lite price (USD 0.30 per million input tokens, USD 2.50 per million
+output tokens), 1,000 held-out questions cost USD 4.33 with v2, about 13,000 input and 180 output tokens per
+question. NotebookLM shows no token counts, so the Summary sheet has no cost for it. On the free plan each question
+costs nothing.
+
+**Limits.** Google lists 50 chat queries a day on the free plan, but Fatema's account warned it was almost at its
+limit at Q23 and stopped at the re-run of Q14, after 12 benchmark queries in one evening. Her 17 questions therefore took two
+days, and Abrar ran her 14 in her own account. PriceLens BH has no limit of its own: the Gemini API free tier allows
+500 requests a day per project, and the paid tier charges per token with no daily cap.
+
+**At the department's scale.** At 1,000 questions a day, v2 would cost about USD 1,580 a year
+([responsible_ai.md](responsible_ai.md)). The free NotebookLM plan could not serve that. Google's paid plans give
+"5x or more" queries; Google AI Pro costs USD 19.99 a month per user (US price), and third-party guides put its chat
+limit at about 500 a day, so the department would need at least two paid accounts, about USD 480 a year. That is
+cheaper in money, but staff would type each question into NotebookLM's own page, apart from the dashboard, and
+Google does not publish the limits as fixed numbers.
+
+## Quality
+
+On the held-out questions the two are level on accuracy, but they fail in different ways.
+
+**Held-out (15 questions).** Accuracy, groundedness and completeness are the same for both: 86.7%, 100% and 86.7%.
+Refusal behaviour is 100% for v2 and 93.3% for NotebookLM, which answered Q17 although the sources give no causes,
+presenting the sub-groups that rose most as what drove the rise.
+
+**Development (16 questions).** NotebookLM scores higher on accuracy and completeness (93.8% against 81.3%) and on
+refusal behaviour (100% against 87.5%), but lower on groundedness (92.3% against 100%). PriceLens BH was developed
+on these questions, so the held-out set is the fairer comparison.
+
+**How each fails.** All five of v2's failures are retrieval: the search missed the passage (Q01, Q03, Q25) or the
+model did not use it (Q02, Q12). Only one of NotebookLM's four is retrieval (Q04). The other three come from the
+model itself: it added a cause that no source gives (lockdowns, Q13), treated a condition of the law as a fact (Q14,
+the same mistake as v1), and gave causes it did not have (Q17). With figures it was strong: it read iGA's ready-made
+tables in Dataset 3 where they existed (Q08, Q21, Q26), averaged 24 months of Dataset 1 correctly (Q22), and
+answered all three parts of Q12, which the baseline, v1 and v2 each answered only in part.
+
+## Speed
+
+PriceLens BH answers about eight times faster.
+
+**Response time.** On the held-out questions v2 took 4.8 seconds on average (median 2.5 s), measured by the app from
+sending the question to the full answer. NotebookLM took 39.8 seconds (median 29.4 s), timed with a stopwatch over
+the same span. Across all 31 questions the averages were 5.1 s and 41.5 s.
+
+**Slow answers.** Six NotebookLM answers took over a minute, the longest Q10 at 183 seconds, and the first attempt
+at Q16 gave nothing after 7 minutes. v2's slowest answer took 22 seconds.
+
+**How fair the timing is.** A stopwatch adds about a second of error either way, far too little to explain the gap.
+Both times cover the same span, from sending the question to the end of the answer.
 
 ## Governance
 
@@ -80,3 +153,29 @@ Terms pages were checked on 1 December 2026.
 | 12 questions without recorded citations | Results rows 128-132, 140-145 and 150, column F |
 | Q16 ran 7 minutes without an answer | Results row 141, column O |
 | Thinking tokens counted, thoughts not shown | [src/qa/engine.py](../src/qa/engine.py), lines 274 and 367 |
+
+## Evidence for Control, Cost, Quality and Speed
+
+Prices and plan pages were checked on 2 December 2026.
+
+| Claim | Evidence |
+|---|---|
+| Model, temperature and settings recorded with each answer | [src/qa/settings.py](../src/qa/settings.py); [query_log_and_report.md](query_log_and_report.md) |
+| v1 and v2 differ in one search setting | [src/documents/settings.py](../src/documents/settings.py) (`SEARCH_QUESTION_TOO`); [evaluation_plan.md](evaluation_plan.md) |
+| NotebookLM offers only a chat style and a response length | [Use chat in NotebookLM](https://support.google.com/notebooklm/answer/16179559) (Configure Chat) |
+| Google updates NotebookLM's model on its own schedule | [Notebookcheck: update brings the latest Gemini models to NotebookLM](https://www.notebookcheck.net/Update-makes-Google-s-NotebookLM-significantly-more-powerful-and-enables-role-playing-games.1153548.0.html) |
+| Dataset 1 split by year; Dataset 3 converted to a Google Sheet | The group's NotebookLM setup; [Add sources](https://support.google.com/gemininotebook/answer/16215270) (supported types; Google Sheets up to 100k tokens) |
+| Each member's own account; sharing does not change limits | [Upgrade NotebookLM](https://support.google.com/notebooklm/answer/16213268) ("Sharing a notebook does not change limits for any collaborator"; paid plans "5x or more" queries) |
+| v2 held-out accuracy 73% to 87% | Summary sheet, held-out rows; [failure_analysis.md](failure_analysis.md) |
+| Q16: no answer after 7 minutes on the first attempt | Results row 141, column O |
+| Paid Gemini price and v2 cost per 1,000 questions | [evaluation_plan.md](evaluation_plan.md), section 3 (Prices used); Summary sheet, column H |
+| v2 cost at 1,000 questions a day; Gemini API free tier of 500 requests a day | [responsible_ai.md](responsible_ai.md) (At the department's scale) |
+| Free plan: 50 chat queries a day | [NotebookLM FAQ](https://support.google.com/notebooklm/answer/16269187) |
+| Usage limit reached after 12 benchmark queries | Fatema's NotebookLM session, 1 December 2026 (warning at Q23, limit at the re-run of Q14) |
+| Google AI Pro at USD 19.99 a month (US) | [9to5Google: Google AI Pro and Ultra features](https://9to5google.com/2026/01/16/google-ai-pro-ultra-features/) |
+| About 500 chats a day on Google AI Pro (third-party) | [fast.io: NotebookLM message limits](https://fast.io/resources/notebooklm-message-limit/) |
+| Accuracy, groundedness, refusal, completeness and times | Summary sheet, rows 10-26; Results rows 95-125 (v2) and 126-156 (NotebookLM) |
+| v2's five failures and their categories | Results rows 95, 96, 97, 106 and 119, column N; [results/v2_failures.csv](../results/v2_failures.csv) |
+| NotebookLM's four failures (Q04, Q13, Q14, Q17) | Results rows 129, 138, 139 and 142, columns N and O |
+| Ready-made tables (Q08, Q21, Q26), 24-month average (Q22), Q12 in full | Results rows 133, 146, 151, 147 and 137, column O; Q12 for the baseline, v1 and v2 in rows 44, 75 and 106 |
+| Slowest answers (Q10 183 s; v2 at most 22 s) | Results column M |
