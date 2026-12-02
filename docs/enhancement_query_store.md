@@ -124,24 +124,49 @@ visitors' questions (the same rule as the F10 conversation download).
 
 ## Results
 
-### Time added to each answer
+All measured on 2 December 2026.
 
-The first version saved the answer before showing it. Measured on 2 December 2026 from a member's computer in
-Bahrain (50 saves each; the median and 95th percentile leave out the first save, which also opens the connection):
+### 1. Persistence across a restart
 
-| Database | Median write | 95th percentile | First save (opens the connection) | Failed |
-|---|---|---|---|---|
-| PostgreSQL on Neon (AWS US East) | 1,608 ms | 1,623 ms | 4,661 ms | 0 of 50 |
-| SQLite on the same computer | 8 ms | 12 ms | 57 ms | 0 of 50 |
+On the online app, 10 questions that are not in the test set were asked, the Usage tab was read, the app was
+rebooted from Streamlit Cloud, and the tab was read again. The first run had no `QUERY_DB_URL` in the app's Secrets,
+so the app fell back to SQLite on the server's own disk: the condition without the enhancement's database.
 
-A save to Neon took about 1.6 s, almost all of it network round trips between Bahrain and the United States, so
-every answer appeared 1.6 s later: a third on top of v2's 4.8 s mean response time on the held-out set. The save was
-therefore moved to a background writer (`save_later()`). The write takes as long as before, but the answer no
-longer waits for it, and an unreachable database (up to two 5-second connection attempts) no longer delays it
-either.
+| Online app | Before the reboot | After the reboot | Questions kept |
+|---|---|---|---|
+| Without the database (SQLite on the server's disk) | 10 in the database, 10 lines in the log file | 0 and 0 | **0 of 10 (0%)** |
+| With the database (PostgreSQL on Neon) | 10 saves stored by the server, 10 lines in the log file | 12 in the database (the 10, plus 2 asked earlier on a member's computer), 0 lines in the log file | **10 of 10 (100%)** |
 
-The remaining results (the timings of the background save, persistence across a restart and the analysis of the
-accumulated record) are added once they are measured.
+The JSONL log of F10 was emptied by both reboots; only the database kept the record. (In the screenshot taken before
+the second reboot the database count still showed 8, because the tab then read the database once a minute; the
+server's own count of stored saves showed all 10. The tab now reads the database again after each stored answer.)
+
+### 2. Time added to each answer
+
+The first version saved the answer before showing it. Measured from a member's computer in Bahrain with
+`scripts/measure_query_store.py` (50 saves per row; the median and 95th percentile leave out the first save, which
+also opens the connection):
+
+| Version | Database | Median write | 95th percentile | First save | The answer waits (median) | Failed |
+|---|---|---|---|---|---|---|
+| Save before the answer | PostgreSQL on Neon (AWS US East) | 1,608 ms | 1,623 ms | 4,661 ms | 1,608 ms | 0 of 50 |
+| Save before the answer | SQLite on the same computer | 8 ms | 12 ms | 57 ms | 8 ms | 0 of 50 |
+| Save in the background | PostgreSQL on Neon (AWS US East) | 1,552 ms | 1,559 ms | 7,719 ms | **0.07 ms** | 0 of 50 |
+| Save in the background | SQLite on the same computer | 7 ms | 9 ms | 13 ms | **0.02 ms** | 0 of 50 |
+
+A save to Neon took about 1.6 s from Bahrain, almost all of it network round trips to the United States, so in the
+first version every answer appeared 1.6 s later: a third on top of v2's 4.8 s mean response time on the held-out
+set. The save was therefore moved to a background writer (`save_later()`). The write takes as long as before, but
+the answer now waits under a tenth of a millisecond for it, and an unreachable database (up to two 5-second
+connection attempts) no longer delays it either. The first save is slower (4.7 s and 7.7 s) because it opens the
+connection and may wake the database, which the free plan suspends after 5 idle minutes.
+
+On the online app, which runs on Streamlit Community Cloud, the median write time of the 10 online saves was
+**372 ms** (Usage tab), against 17 ms for SQLite on the server's own disk in the run without the database.
+
+### 3. Analysis of the accumulated record
+
+Added after the group has used the app for a few days (`python -m scripts.analyse_query_log`).
 
 ## Setting it up
 

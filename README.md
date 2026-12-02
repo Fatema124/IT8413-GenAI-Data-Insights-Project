@@ -98,7 +98,7 @@ The data pipeline and analytics dashboard (F1 – F3) are complete and live. Que
 | Query log, configuration display and report export | F9 · F10 | ✅ Done ([how they work](docs/query_log_and_report.md)) |
 | Evaluation runs (control, baseline, v1, v2) | – | ✅ Done ([evaluation plan and results](docs/evaluation_plan.md)) |
 | Vendor benchmark (NotebookLM) | – | ✅ Done ([results and our choice](docs/benchmark.md)) |
-| Enhancement 1: query log in a database, with a Usage tab | – | 🔄 Built, measurements in progress ([how it works](docs/enhancement_query_store.md)) |
+| Enhancement 1: query log in a database, with a Usage tab | – | 🔄 Built; persistence and timing measured, usage analysis after a few days of use ([how it works and results](docs/enhancement_query_store.md)) |
 | Enhancement 2: automated refresh of the sources | – | ⏳ Next |
 
 ## ✅ Verified against the source

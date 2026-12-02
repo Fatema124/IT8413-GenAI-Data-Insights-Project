@@ -166,7 +166,8 @@ def _bar(df: pd.DataFrame, x: str, y: str, colour: str, horizontal: bool, x_titl
         **enc, tooltip=tip)
 
 
-def _load(url: str | None) -> dict:
+def _load(url: str | None, saves_made: int = 0) -> dict:
+    """saves_made is only part of the cache key: when this server stores an answer, the tab reads again."""
     from src.dashboard import query_store
     return query_store.load(url)
 
@@ -183,8 +184,9 @@ def render(chart, colour: str = "#2a78d6") -> None:
                 "themselves.</p>", unsafe_allow_html=True)
     url = query_store.database_url()
     try:
-        # Every tab is drawn on each rerun of the page, so the record is read at most once a minute.
-        t = st.cache_data(ttl=60, show_spinner=False)(_load)(url)
+        # Every tab is drawn on each rerun of the page, so the record is read again only when this server
+        # has stored a new answer, and otherwise once a minute (for answers stored by other servers).
+        t = st.cache_data(ttl=60, show_spinner=False)(_load)(url, query_store.saves_made())
     except Exception as exc:
         st.warning(f"The usage database could not be reached ({exc.__class__.__name__}). The app still answers "
                    "questions and writes them to the log file; check QUERY_DB_URL in the app's secrets.")
@@ -193,10 +195,10 @@ def render(chart, colour: str = "#2a78d6") -> None:
     log_lines = len(query_log.read())
     st.caption(f"Stored in: {query_store.where(url)} · {s['questions']} questions in the database · "
                f"{log_lines} lines in this server's log file (logs/queries.jsonl), which is emptied when the "
-               "online app restarts. Updated every minute.")
+               "online app restarts. Updated after each answer, and every minute.")
     done = query_store.write_times()
     if done:
-        st.caption(f"Saves made by this server since it started: {len(done)} · median write time "
+        st.caption(f"Saves made by this server since it started: {query_store.saves_made()} · median write time "
                    f"{statistics.median(done):,.0f} ms. Saving runs in the background, so answers never wait "
                    "for it.")
     if not s["questions"]:

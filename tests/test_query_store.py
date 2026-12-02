@@ -170,11 +170,14 @@ def test_the_answer_does_not_wait_for_the_database(db, monkeypatch):
         return real_insert(*args)
 
     monkeypatch.setattr(S, "_insert", slow_insert)
+    before = S.saves_made()
     future = S.save_later(rec(), url=db, environment="local")
     assert not future.done()                                # save_later returned while the write is pending
+    assert S.saves_made() == before                         # counted only once it is stored
     release.set()
     assert future.result(timeout=5) is True
     assert S.counts(db)["questions"] == 1 and len(S.write_times()) >= 1
+    assert S.saves_made() == before + 1                     # so the Usage tab reads the database again
 
 
 def test_the_background_writer_reads_the_address_in_the_app_and_keeps_the_order(db, monkeypatch):
@@ -198,6 +201,8 @@ def test_the_app_stores_every_answer_and_a_new_conversation_gets_a_new_id():
     assert "st.session_state.pop(SESSION_KEY, None)" in ask
     page = (SRC / "page.py").read_text(encoding="utf-8")
     assert '"Usage"' in page and "usage.render(_chart" in page
+    usage = (SRC / "usage.py").read_text(encoding="utf-8")
+    assert "(_load)(url, query_store.saves_made())" in usage          # the tab updates after each answer
 
 
 # ---------------------------------------------------------------- analysis

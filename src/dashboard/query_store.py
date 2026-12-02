@@ -63,7 +63,8 @@ TABLES = ("sessions", "questions", "tool_calls", "citations")
 _LOCK = threading.Lock()                       # one write at a time: two browser tabs must not mix transactions
 _OPEN: dict[str, tuple] = {}                   # database key -> (connection, dialect), reused between answers
 _WRITER = ThreadPoolExecutor(max_workers=1, thread_name_prefix="query-store")   # saves, one at a time, in order
-_WRITE_MS: deque = deque(maxlen=1000)          # write times (ms) of background saves since this server started
+_WRITE_MS: deque = deque(maxlen=1000)          # write times (ms) of the latest background saves (the Usage tab)
+_SAVED = [0]                                   # background saves stored since this server started
 
 
 @dataclass(frozen=True)
@@ -363,12 +364,18 @@ def _timed_save(rec: dict, url: str, environment: str) -> bool:
     ok = save(rec, url=url, environment=environment)
     if ok:
         _WRITE_MS.append(1000 * (time.perf_counter() - start))
+        _SAVED[0] += 1                         # only the one writer thread changes it
     return ok
 
 
 def write_times() -> list[float]:
-    """Write times (ms) of the background saves made by this server since it started (the Usage tab)."""
+    """Write times (ms) of the latest 1,000 background saves made by this server (the Usage tab)."""
     return list(_WRITE_MS)
+
+
+def saves_made() -> int:
+    """How many answers this server has stored in the background since it started."""
+    return _SAVED[0]
 
 
 # --------------------------------------------------------------------------
