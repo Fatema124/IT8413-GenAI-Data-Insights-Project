@@ -39,6 +39,7 @@ from src.dashboard import ask
 from src.dashboard import chart_data as cd
 from src.dashboard import report as R
 from src.dashboard import settings_view as SV
+from src.dashboard import usage
 from src.dashboard import explain as E
 from src.dashboard import visuals as V
 from src.pipeline import analytics as A
@@ -1009,8 +1010,8 @@ def render_dashboard(data: PreparedData | None = None, show_header: bool = True)
     with _panel("summary"):
         summary_table(data, f)
 
-    asking, spending, monthly, watch, sources = st.tabs(
-        ["Ask a question", "Spending & drivers", "Months & years", "What to watch", "Data & sources"])
+    asking, spending, monthly, watch, sources, using = st.tabs(
+        ["Ask a question", "Spending & drivers", "Months & years", "What to watch", "Data & sources", "Usage"])
     with asking, _panel("ask"):
         ask.render_ask(data)
     with spending, _panel("spending"):
@@ -1023,6 +1024,8 @@ def render_dashboard(data: PreparedData | None = None, show_header: bool = True)
         priority_section(data, f)
     with sources, _panel("sources"):
         sources_section(data)
+    with using, _panel("usage"):                 # enhancement 1: analysis of the stored query log
+        usage.render(_chart, SERIES[0])
 
     with st.sidebar:                     # after the tabs, so the report includes the newest answer
         report_step(data, f, by_nat)

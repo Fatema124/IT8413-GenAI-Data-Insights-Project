@@ -1,0 +1,148 @@
+# Enhancement 1: the query log in a database, with an analysis of the record
+
+Lead: Fatema Alashiri. Brief Section 10 lists this direction: "Persistent storage of the query log and
+session history in a database, with an analysis of the accumulated record."
+
+## Why it is needed
+
+F10 writes every question to `logs/queries.jsonl` ([query_log_and_report.md](query_log_and_report.md)). On
+Streamlit Community Cloud the app's own disk is wiped whenever the app restarts or goes to sleep, so every
+question asked online is lost, and nobody can see how the tool is used: which questions people ask, how often it
+declines, how fast it answers, which documents it relies on. A single file is also awkward to analyse across
+conversations, days and app versions.
+
+## What was built
+
+**Storage** ([`src/dashboard/query_store.py`](../src/dashboard/query_store.py)). After each answer, the app writes
+the JSONL line as before and then stores the same record in a database:
+
+- **Online**, and whenever `QUERY_DB_URL` is set: PostgreSQL on the Neon free plan. The database is not on the
+  app's disk, so it survives restarts.
+- **On a member's computer without `QUERY_DB_URL`**: SQLite, in `logs/queries.db` (git-ignored like the JSONL log).
+
+The record is split into four tables, one row per thing, linked by keys:
+
+```mermaid
+erDiagram
+    sessions ||--o{ questions : "has"
+    questions ||--o{ tool_calls : "made"
+    questions ||--o{ citations : "cited"
+    sessions {
+        text session_id PK
+        timestamptz started_at
+        text environment "local or online"
+    }
+    questions {
+        bigint question_id PK
+        text session_id FK
+        int turn "unique with session_id"
+        timestamptz asked_at
+        text question
+        text answer
+        text status "answered, declined, error"
+        text version "v1 or v2"
+        text model
+        real latency_s
+        int prompt_tokens
+        int output_tokens
+        bool verified
+        jsonb record "the full log record"
+    }
+    tool_calls {
+        bigint question_id PK
+        int position PK
+        text tool
+        text status
+        text category_code
+        text category_name
+        text population
+        jsonb arguments
+    }
+    citations {
+        bigint question_id PK
+        int position PK
+        text passage_id
+        int document
+        text source
+        text citation
+        text language
+    }
+```
+
+`questions` also keeps the full log record as JSON, so no field of the F10 record is lost even if it has no
+column of its own (for example the retrieval ranks and scores).
+
+**Safeguards**
+
+| Risk | What the code does |
+|---|---|
+| The database is down or unreachable | `save()` never raises: it returns False, and the answer is shown as usual. The JSONL line is written first, so nothing is lost on a member's computer. Connecting times out after 5 seconds. |
+| Half an answer stored | Each answer is one transaction: the question, its tool calls and its citations are stored together, or not at all. |
+| The same answer stored twice | `(session_id, turn)` is unique, so a second save changes nothing. |
+| Neon drops idle connections | The free plan scales to zero after 5 minutes. A dropped connection is reopened once, automatically. |
+| The password shown on screen | The Usage tab names only the database host's first part, never the connection string. The string lives only in `.streamlit/secrets.toml` and Streamlit Cloud's Secrets. |
+
+**A small F10 fix.** "Start a new conversation" used to keep the same session id, so turn numbers restarted at 1
+inside one session. Each new conversation now gets a new id, which keeps `(session_id, turn)` unique in both the
+JSONL log and the database.
+
+**Analysis** ([`src/dashboard/usage.py`](../src/dashboard/usage.py)). The same functions feed:
+
+- the **Usage** tab of the app: questions per day, conversations, follow-up share, answered and declined shares,
+  response times and tokens by version, cost at the paid price, most-asked categories, households, documents cited
+  and tools used; and
+- `python -m scripts.analyse_query_log`, which writes `docs/query_log_analysis.md` for the report.
+
+Both show totals only, never the text of a question, because on the shared online app the record holds other
+visitors' questions (the same rule as the F10 conversation download).
+
+## Privacy and governance
+
+- Questions and answers asked online are now stored on Neon's servers (AWS US East), not only on the app's
+  temporary disk. The Ask tab tells users that questions are stored for analysis and asks them not to type personal
+  information.
+- When documents are used (on a member's computer), the stored record includes the passages the answer drew on.
+  The database is private to the group and nothing from it is published; the analysis page shows totals only.
+- Only the group holds the connection string. The free plan gives 1 GB per project; a stored answer takes a few
+  kilobytes.
+
+## How the effect is measured
+
+1. **Persistence (does the record survive a restart?).** On the online app, ask 10 questions that are not in the
+   test set and note the Usage tab's two counts: questions in the database and lines in the server's log file.
+   Reboot the app from Streamlit Cloud (⋮ → Reboot app) and read the two counts again. Without the database the 10
+   questions are lost (0% kept); with it they remain (100% kept).
+2. **Time added to each answer.** `python -m scripts.measure_query_store` stores 50 test answers in Neon and times
+   each save; `--sqlite` does the same locally. Each run adds a row to
+   `results/query_store_measurements.csv`. The test answers are deleted
+   afterwards. The time is compared with the app's median response time.
+3. **The analysis of the accumulated record.** After the group has used the app for a few days,
+   `python -m scripts.analyse_query_log` writes `docs/query_log_analysis.md`.
+
+## Results
+
+This section is completed after the three measurements above.
+
+## Setting it up
+
+1. Create a free project on [Neon](https://neon.com) and copy its connection string (it starts with
+   `postgresql://` and ends with `?sslmode=require`).
+2. Add it to `.streamlit/secrets.toml` as `QUERY_DB_URL = "..."` and to the app's Secrets on Streamlit Community
+   Cloud.
+3. `pip install -r requirements.txt` (adds `psycopg`, the PostgreSQL driver).
+
+Without `QUERY_DB_URL` the app uses `logs/queries.db`, so the enhancement also works with no account at all.
+
+To run the database tests against PostgreSQL too, set `QUERY_DB_URL_TEST` to a connection string before
+`python -m pytest`; the test writes only "measure-test-..." sessions and deletes them.
+
+## Files
+
+| File | What it does |
+|---|---|
+| [`src/dashboard/query_store.py`](../src/dashboard/query_store.py) | The tables, saving and loading |
+| [`src/dashboard/usage.py`](../src/dashboard/usage.py) | The analysis and the Usage tab |
+| [`src/dashboard/ask.py`](../src/dashboard/ask.py) | Saves each answer to the database after the JSONL line |
+| [`scripts/measure_query_store.py`](../scripts/measure_query_store.py) | Measures the time added to each answer |
+| [`scripts/analyse_query_log.py`](../scripts/analyse_query_log.py) | Writes the analysis page for the report |
+| [`tests/test_query_store.py`](../tests/test_query_store.py) | 21 tests: storing, safeguards, analysis and both scripts |

@@ -11,7 +11,8 @@ the app shows:
   * the model, the time taken and the tokens used (F10);
   * "Model and settings": every setting, and the one that differs between v1 and v2 (F10).
 
-Every answer is also appended to the query log, logs/queries.jsonl (F10, src/dashboard/query_log.py).
+Every answer is also appended to the query log, logs/queries.jsonl (F10, src/dashboard/query_log.py),
+and stored in the usage database (enhancement 1, src/dashboard/query_store.py).
 
 Earlier questions stay on screen and are sent with the next question, so a
 follow-up such as "and for Bahraini households?" works (F8). "Start a new
@@ -28,14 +29,14 @@ import uuid
 
 import streamlit as st
 
-from src.dashboard import query_log
+from src.dashboard import query_log, query_store
 from src.dashboard import settings_view as SV
 from src.qa import settings
 from src.documents.display import load_document_tools, show_sources
 from src.qa.engine import DECLINED, ERROR, Answer, DataQA, make_client
 
 TURNS_KEY = "qa_turns"
-SESSION_KEY = "qa_session"             # random id for this browser session, stored with each log line
+SESSION_KEY = "qa_session"             # random id for this conversation, stored with each log line
 EXAMPLES = [                       # not taken from the test set (proposal Section 3)
     "What was the headline CPI in June 2024?",
     "How did transport prices change year on year in July 2026?",
@@ -143,6 +144,8 @@ def render_ask(data) -> None:
 
     if not turns:
         st.caption("Examples: " + " · ".join(f"“{q}”" for q in EXAMPLES))
+        st.caption("Questions and answers are stored to analyse how the tool is used (the **Usage** tab), so "
+                   "please don't type personal information.")
     with st.form("qa_form", clear_on_submit=True):
         question = st.text_input("Your question", max_chars=settings.MAX_QUESTION_CHARS,
                                  placeholder="For example: How much did food prices rise in the year to August 2026?")
@@ -152,18 +155,21 @@ def render_ask(data) -> None:
         left, right = st.columns([1, 1])
         if left.button("Start a new conversation"):
             st.session_state[TURNS_KEY] = []
+            st.session_state.pop(SESSION_KEY, None)    # a new conversation gets a new id, so turns restart at 1
             st.rerun()
         right.download_button("Download this conversation's log (JSONL)",
                               query_log.conversation_jsonl(turns, session),
                               file_name=f"pricelens_questions_{session}.jsonl", mime="application/json",
                               key="dl_qa_log")
-        st.caption("Each answer is saved to the query log (logs/queries.jsonl) with its citations, response "
-                   "time, tokens and settings. To save it with the dashboard figures, use **Download the "
-                   "summary report** in the sidebar.")
+        st.caption("Each answer is saved to the query log (logs/queries.jsonl) and the usage database with its "
+                   "citations, response time, tokens and settings. To save it with the dashboard figures, use "
+                   "**Download the summary report** in the sidebar.")
     if asked and question.strip():
         with st.spinner("Working out the answer..."):
             with SV.using(version):                     # this visitor's v1/v2 choice, for this question only
                 ans = DataQA(data, make_client(key), documents=load_document_tools()).ask(question, history=turns)
-        query_log.write(ans, session=session, turn=len(turns) + 1)
+        turn = len(turns) + 1
+        query_log.write(ans, session=session, turn=turn)                        # F10: JSONL, written first
+        query_store.save(query_log.record(ans, session=session, turn=turn))     # enhancement 1: the database
         turns.append(ans)
         st.rerun()
