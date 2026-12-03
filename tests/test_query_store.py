@@ -319,3 +319,14 @@ def test_the_analysis_page_has_totals_only_never_question_text(stored):
     assert "## By app version" in text and "| v1 | 2 |" in text and "Law 35/2012 (EN)" in text
     assert "Bahraini households?" not in text and "How much did food" not in text
     assert AQ.table(pd.DataFrame(columns=["a"])) == "_None yet._\n"
+
+
+def test_the_analysis_can_leave_out_the_test_questions_asked_before_a_day(stored):
+    from datetime import date
+    from scripts import analyse_query_log as AQ
+    later = AQ.since(stored, date(2026, 12, 3))           # the questions of 2 December were tests
+    assert U.summary(later)["questions"] == 1 and set(later["sessions"]["session_id"]) == {"b"}
+    assert later["tool_calls"].empty and later["citations"].empty   # only the earlier answers had them
+    assert AQ.since(stored, None) is stored
+    text = AQ.report(later, "SQLite (queries.db)", date(2026, 12, 3))
+    assert "--since 2026-12-03" in text and "before 03 December 2026" in text and "**1 question** in **1 conversation** over **1 day**" in text

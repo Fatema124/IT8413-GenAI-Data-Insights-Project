@@ -207,7 +207,7 @@ def compare(source: str, old: pd.DataFrame, new: pd.DataFrame,
     n = new.drop_duplicates(KEYS, keep="last").set_index(KEYS)
     added = n.loc[n.index.difference(o.index)].reset_index()
     removed = o.loc[o.index.difference(n.index)].reset_index()
-    both = o.join(n, how="inner", lsuffix="_old", rsuffix="_new").reset_index()
+    both = o.merge(n, how="inner", left_index=True, right_index=True, suffixes=("_old", "_new")).reset_index()
 
     vo, vn = both["value_old"], both["value_new"]
     missing_changed = vo.isna() != vn.isna()

@@ -132,7 +132,7 @@ consent must be in writing, which the sources do not say.
 Runs by Eman with `scripts/run_evaluation.py`, scored in the results workbook. The held-out questions were run
 once, after v2 was frozen. Every v1 record shows `search_question_too: false` and every v2 record `true`, so the
 two runs differ in that setting only. The marks were drafted with AI assistance and reviewed by the group, as
-described in [`evaluation_plan.md`](evaluation_plan.md), section 5; the final marks are those in the results
+described in [`evaluation_plan.md`](evaluation_plan.md), section 4, step 5; the final marks are those in the results
 workbook.
 
 **How to read this section.** The final results are in the next subsection, *Final results after the test-set
