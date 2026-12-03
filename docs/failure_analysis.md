@@ -3,6 +3,13 @@
 Lead: Member 3 (Abrar Alawadhi). Tools: `src/evaluation/failures.py`, `scripts/failure_analysis.py`,
 `scripts/diagnose_retrieval.py`, `scripts/compare_runs.py`.
 
+**Final result in brief** (all 31 questions, after the test-set revision of 30/11/2026; details in
+[Final results](#final-results-after-the-test-set-revision-30112026)): v1 has 6 failures, 5 of them "retrieval
+returned the wrong passage"; v2, which also searches with the user's own question, has 5 (3 wrong passage, 2 where
+the right passage was supplied and not used). Held-out accuracy rose from 73% (v1) to 87% (v2); on the
+development set it fell from 88% to 81% (one question, Q02). The sections are in the order the work was done: the
+development trial that chose the intervention (27/11), then the final evaluation.
+
 ## How a failure is found and classified
 
 A failure (brief 7.4) is any answer that is incorrect or partial, declines a question that should have been
@@ -29,7 +36,7 @@ are the ground-truth source locations of the test set.
 ## Development run v1 (27/11/2026, Gemini 3.5 Flash-Lite, 8 development questions that use the documents)
 
 Held-out questions were not run (brief 7.1). Scores were drafted against the proposal's ground truth with AI
-assistance (see the AI-use record) and confirmed by Abrar; the reasons are in `results/v1-dev_scores.csv`.
+assistance (see the generative AI statement in the project report) and confirmed by Abrar; the reasons are in `results/v1-dev_scores.csv`.
 
 | Q | Accuracy | Grounded | Refusal | Complete | Failure |
 |---|---|---|---|---|---|
@@ -77,6 +84,9 @@ change. Prompt tokens for document questions should rise, because up to twice as
 
 ## Measured effect: v1 and v2 on the 8 development questions (27/11/2026)
 
+The trial on the development set that chose the intervention, before the final evaluation. Its question numbers
+and results are those of 27/11; the final results are in the next section.
+
 `python -m scripts.compare_runs v1-dev v2-dev`; scores and reasons in `results/v1-dev_scores.csv` and
 `results/v2-dev_scores.csv`.
 
@@ -117,15 +127,20 @@ article an English title for the search, evaluated on its own after v2. Minor, n
 reworded the citation ("Ministerial Order 14/2008" instead of "MO 14/2008"); in Q6 it said the consumer's
 consent must be in writing, which the sources do not say.
 
-## Final evaluation: v1 and v2 on all 31 questions (runs of 28/11/2026)
+## Final evaluation: v1 and v2 on all 31 questions (runs of 28/11/2026; rewritten questions 30/11/2026)
 
 Runs by Eman with `scripts/run_evaluation.py`, scored in the results workbook. The held-out questions were run
 once, after v2 was frozen. Every v1 record shows `search_question_too: false` and every v2 record `true`, so the
-two runs differ in that setting only. **The marks are those of 28/11, drafted with AI assistance and under
-review by the group; if the group changes a mark, re-run the commands under "Reproducing" and update this
-section.**
+two runs differ in that setting only. The marks were drafted with AI assistance and reviewed by the group, as
+described in [`evaluation_plan.md`](evaluation_plan.md), section 5; the final marks are those in the results
+workbook.
 
-### Update after the test-set revision (30/11/2026)
+**How to read this section.** The final results are in the next subsection, *Final results after the test-set
+revision (30/11/2026)*, and in the results workbook. The subsections marked *Record of 28/11* come after it: they
+show the runs on the questions as they were before the revision, and how the results moved. Their numbers are
+not the final ones, and their Q12 and Q25 rows refer to the old wording of those questions.
+
+### Final results after the test-set revision (30/11/2026)
 
 After the tutor's feedback, 10 development questions were rewritten (among them Q12 and Q25) and rerun in all
 four configurations on 30/11 with the tool unchanged, and five ground truths were corrected (Q01, Q07, Q14,
@@ -164,7 +179,7 @@ the wrong passage" (5 of 6 failures in v1, 3 of 5 in v2), so the conclusion belo
 unchanged. The control fails 27 questions (all "other") and the baseline 9 (7 where the needed text was in the
 prompt and not used, 2 where it gave the values but did not compute the change).
 
-### Failures per category (brief 7.4), runs of 28/11 before the revision
+### Record of 28/11: failures per category (brief 7.4), before the revision
 
 | Category | v1 development | v1 held-out | v2 development | v2 held-out |
 |---|---|---|---|---|
@@ -173,13 +188,13 @@ prompt and not used, 2 where it gave the values but did not compute the change).
 | Ambiguous, sources do not contain, calculation wrong, other | – | – | – | – |
 | **Total** | **2** | **3** | **2** | **2** |
 
-The largest category in v1 on the full test set is the one v2 was chosen to reduce on the development set:
-retrieval returned the wrong passage (4 of 5 failures). For comparison, the control run fails 25 questions in the workbook, 26 if
-Control Q25 (correct but uncited) is counted (all "other": answers from general knowledge, never from our
-sources), and the baseline 8 (7 where the needed text was
-in the prompt and not used, 1 calculation wrong).
+On 28/11 the largest category in v1 on the full test set was the one v2 was chosen to reduce on the development
+set: retrieval returned the wrong passage (4 of 5 failures then; 5 of 6 in the final results above). For
+comparison, on 28/11 the control run failed 25 questions, 26 if Control Q25 (correct but uncited) is counted
+(all "other": answers from general knowledge, never from our sources), and the baseline 8 (7 where the needed
+text was in the prompt and not used, 1 calculation wrong). The final counts are 27 and 9 (above).
 
-### Each failure traced through the pipeline
+### Record of 28/11: each failure traced through the pipeline
 
 | Run | Q | Set | What the answer lacked | Where it went wrong |
 |---|---|---|---|---|
@@ -192,7 +207,7 @@ in the prompt and not used, 1 calculation wrong).
 | v2 | Q02 | development | The whole answer (declined) | **The model.** Exec. Regulation Art. 4 was among the 8 passages supplied (score 0.485), and the model still declined. |
 | v2 | Q25 | development | Exec. Regulation Art. 14 | **Search ranking.** The question search supplied the Know Your Right pages; Art. 14 scores 0.30 to 0.35 for English queries (development diagnosis). |
 
-### v1 and v2 on every metric (brief 7.5), runs of 28/11 before the revision
+### Record of 28/11: v1 and v2 on every metric (brief 7.5), before the revision
 
 From the *Summary* sheet of the results workbook as it was on 28/11.
 
@@ -210,12 +225,15 @@ had 3 and took 22.3 s), so the latency differences are not a reliable effect of 
 
 ### Expected and observed effect
 
+The final comparison of v1 and v2 on every metric is in *Final results* above. The traces below are those of the
+28/11 runs, which is where each change from v1 to v2 was followed through the run records.
+
 **Expected** (stated on 27/11, before the final runs): v2 supplies the passage that the user's own words match
 when the model's keyword query misses it. It should fix wrong-passage failures where the question ranks the
 needed passage above 0.40 (Q6 on the development set), not those where neither does (Q25), and add about 7.6% to
 the prompt tokens.
 
-**Observed**, for every question whose result changed:
+**Observed** on 28/11, for every question whose result changed:
 
 | Q | Set | v1 → v2 | Cause | Evidence in the run records |
 |---|---|---|---|---|
@@ -226,15 +244,17 @@ the prompt tokens.
 | Q01 | held-out | correct → partial | **Side effect of v2** | The first search already held relevant passages, and the model stopped after 2 searches instead of 4. |
 | Q02 | development | correct → declined | **v2 or model variation** | The question search supplied Art. 4 in the first search, among 8 passages; the model declined. In v1 it found Art. 4 at the 4th search, among 4. |
 
-**Cost.** The prompt tokens fell instead of rising: 12,566 per question in v2 against 13,065 in v1 (all 31
-questions, -3.8%). v2 makes fewer searches (0.48 against 0.68 per question) and fewer model calls (2.45 against
+**Cost.** The prompt tokens fell instead of rising: 13,007 per question in v2 against 13,719 in v1 in the final
+results (all 31 questions, -5.2%; on 28/11, 12,566 against 13,065, -3.8%). v2 makes fewer searches (0.48 against 0.68 per question) and fewer model calls (2.45 against
 2.61), because the first search more often already holds the passage. Each search returns more passages, but
 the model searches less.
 
-**Conclusion.** v2 is the highest-scoring run, but by one held-out question (13 against 12 correct; one question
-is 6.7 points), and the traces do not attribute that gain to the intervention alone: Q05 was gained through v2,
-Q01 was lost through its side effect, and Q07 was gained through run-to-run variation. On the development set v2
-improved Q25 (partly) and lost Q02, and Q12 changed through variation. The intervention works as designed when the model's
+**Conclusion.** In the final results v2 is the highest-scoring run on the held-out set, by two questions (13
+against 11 correct; one question is 6.7 points), and the traces do not attribute that gain to the intervention
+alone: Q05 was gained through v2, Q01 was lost through its side effect, Q07 was gained through run-to-run
+variation, and Q14 counts for v2 because its answer meets the corrected ground truth and v1's does not. On the
+development set v1 leads by one question, Q02, which v2 declined although the right passage was supplied; the
+rewritten Q12 and Q25 fail in both runs. The intervention works as designed when the model's
 query misses a passage that the question matches (Q05, Q25), but supplying more passages earlier can make the
 model stop searching too soon (Q01) or overlook a passage it was given (Q02). The brief accepts an intervention
 without a clear improvement when it is reported accurately (7.5); this is that case.

@@ -108,8 +108,8 @@ used the free tier; the paid price is used so that cost can be compared between 
    (`python -m scripts.run_evaluation all`). Questions that hit the free tier's per-minute limit were re-run on
    their own (`--only`) so that every row holds a real answer; no question was re-run to get a better score.
 5. **Scoring** of the 124 answers in the *Results* sheet, with a reason for every score and a failure category
-   for every failure. The scores were drafted with AI assistance (recorded in the AI-use log) and reviewed by the
-   group.
+   for every failure. The scores were drafted with AI assistance (described in the generative AI statement in the project report) and
+   reviewed by the group.
 6. **Failure analysis repeated** on the v1 and v2 results of the full test set.
 
 ## 5 · Failure categories (brief 7.4)
@@ -197,8 +197,10 @@ as a fact that the agency could not verify the specifications, which the correct
   30/11/2026). The report export (F9) and the query log and settings display (F10) were added afterwards. They
   record, show and export answers and do not change how an answer is produced (the answer path in
   `src/qa/engine.py` and `src/documents/` is untouched, and `tests/test_report_and_log.py` checks that choosing v2
-  changes one question only), so the v1 and v2 results stand. The brief defines v1 as the tool with all 10
-  features, so this is recorded here.
+  changes one question only), so the v1 and v2 results stand. The runs also kept for every answer the record
+  that F10 now logs: `scripts/run_evaluation.py` saved each answer's full record (question, answer, citations,
+  passages, tool calls, tokens, response time and every setting, including the v1/v2 one) in
+  `results/final/<run>.jsonl`. The brief defines v1 as the tool with all 10 features, so this is recorded here.
 
 ## 8 · Reproducing the runs
 

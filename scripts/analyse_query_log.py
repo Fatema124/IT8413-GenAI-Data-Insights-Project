@@ -47,7 +47,7 @@ def report(t: dict, where: str) -> str:
     if not s["questions"]:
         return "\n".join(lines + ["No questions stored yet.", ""])
     lines += ["## The record", "",
-              f"- **{s['questions']} questions** in **{s['conversations']} conversations** over **{s['days']} days**, "
+              f"- **{s['questions']} questions** in **{s['conversations']} conversations** over **{s['days']} {'day' if s['days'] == 1 else 'days'}**, "
               f"from {s['first']:%d %b %Y %H:%M} to {s['last']:%d %b %Y %H:%M}.",
               f"- Asked online: {s['online']}; on a member's computer: {s['local']}.",
               f"- Follow-up questions: {s['follow_up_share']}% · questions per conversation: "

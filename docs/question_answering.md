@@ -24,7 +24,7 @@ Code: [`src/qa/engine.py`](../src/qa/engine.py) (the loop), [`src/dashboard/ask.
 
 | Decision | Reason |
 |---|---|
-| **Tool use for every number**, not the data placed in the prompt | Brief F4: "Any numeric figure that is given in an answer must be produced by code running over the data." Dataset 1 alone is about 134,800 tokens (proposal Section 5), and a model reading a long table can copy the wrong row. Placing the sources in the prompt is the *baseline* run, so v1 must differ from it. |
+| **Tool use for every number**, not the data placed in the prompt | Brief F4: "Any numeric figure that is given in an answer must be produced by code running over the data." Dataset 1 alone measured about 302,000 tokens in the baseline runs (a prompt with Dataset 1 and the documents used 323,544 input tokens, against about 21,200 for the documents alone; the proposal had estimated 134,800; the largest single baseline prompt, Q09 with both datasets and the documents, used 407,656), and a model reading a long table can copy the wrong row. Placing the sources in the prompt is the *baseline* run, so v1 must differ from it. |
 | **The model never sees the data** | It has no figures of its own to quote, so a figure in an answer either came from a tool or is visibly unsupported. |
 | **The app runs the tools itself** (automatic function calling off) | Every call, its arguments and its result are recorded, shown to the user and kept for the query log (F10). |
 | **A `calculate` tool** for differences, ratios and % changes between figures already returned | Some questions need a gap, e.g. development question 13: the Bahraini index is 18.0 points above the non-Bahraini one. Without this tool the model would subtract in its head. `calculate` refuses any number that no earlier tool result returned. For changes over time the prompt points to `get_change`, which uses the unrounded stored values. |
@@ -52,9 +52,12 @@ From [`src/qa/settings.py`](../src/qa/settings.py), stored with every answer:
 | Retries when busy | 2 (after 3 s and 10 s) |
 | Prompt | v1 (`src/qa/prompts.py`) |
 
-Candidates for the intervention (brief 7.5), depending on what the failure analysis finds: a repair step that
-asks the model to rewrite an answer whose numbers fail the check (this also fits the "self-verification"
-enhancement in brief Section 10), more specific tool descriptions, or a change to the system prompt's rules.
+Candidates considered for the intervention (brief 7.5), before the failure analysis: a repair step that asks the
+model to rewrite an answer whose numbers fail the check (this also fits the "self-verification" enhancement in
+brief Section 10), more specific tool descriptions, or a change to the system prompt's rules. The failure
+analysis found that most failures came from document search, not from these settings, so the intervention (v2)
+was made there: the document search also uses the user's own question
+([`failure_analysis.md`](failure_analysis.md)). The settings above are the same in v1 and v2.
 
 ## How the prompt was refined on the development set
 
@@ -86,5 +89,6 @@ response time, number of model calls, busy-model retries, settings (including th
 
 ## Not covered here
 
-Questions over the documents (F5), combined questions (F6, which needs F5) and the query log file (F10) are
-separate components. Follow-ups (F8) work through the history above; their evidence comes from the evaluation.
+Questions over the documents (F5) and the query log and settings display (F10) are separate components,
+described in [`document_retrieval.md`](document_retrieval.md) and [`query_log_and_report.md`](query_log_and_report.md);
+combined questions (F6) use the data tools above together with the document search. Follow-ups (F8) work through the history above; their evidence comes from the evaluation.

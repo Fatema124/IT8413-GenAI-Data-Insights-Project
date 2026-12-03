@@ -307,9 +307,18 @@ def annual_table(cpi: pd.DataFrame, f: A.Filters, max_years: int = 6) -> pd.Data
     return out
 
 
-def coverage(cpi: pd.DataFrame, weights: pd.DataFrame) -> pd.DataFrame:
-    """What each dataset covers, computed from the prepared data (not typed in), for the Data tab."""
+NOT_LOADED = "not loaded"                  # Dataset 3 missing on this computer and not fetched from iGA
+
+
+def coverage(cpi: pd.DataFrame, weights: pd.DataFrame | None) -> pd.DataFrame:
+    """What each dataset covers, computed from the prepared data (not typed in), for the Data tab.
+
+    Dataset 3 may be missing (not committed; fetched from iGA when possible). Its rows then say "not loaded"
+    instead of the tab failing.
+    """
     def months(rows):
+        if rows.empty or rows["period"].isna().all():
+            return NOT_LOADED
         return f"{rows['period'].min():%b %Y} – {rows['period'].max():%b %Y}"
 
     def cats(rows):
@@ -333,9 +342,12 @@ def coverage(cpi: pd.DataFrame, weights: pd.DataFrame) -> pd.DataFrame:
     out.append({"Dataset": "3 · Table 1", "Households": "All households", "Categories": "overall index",
                 "Months": months(d3) + (f" ({derived['period'].min():%Y} derived)" if len(derived) else ""),
                 "Rows": len(d3), "Missing values (shown as gaps)": int(d3["index"].isna().sum())})
+    have_weights = weights is not None and not weights.empty
     out.append({"Dataset": "3 · Table 2.01", "Households": "All households (one national basket)",
-                "Categories": f"spending weights for {len(weights)} categories", "Months": "fixed",
-                "Rows": len(weights), "Missing values (shown as gaps)": int(weights["weight"].isna().sum())})
+                "Categories": f"spending weights for {len(weights)} categories" if have_weights else NOT_LOADED,
+                "Months": "fixed" if have_weights else NOT_LOADED,
+                "Rows": len(weights) if have_weights else 0,
+                "Missing values (shown as gaps)": int(weights["weight"].isna().sum()) if have_weights else 0})
     return pd.DataFrame(out)
 
 

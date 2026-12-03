@@ -13,7 +13,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.12-1f5fae?style=flat-square&logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-dashboard-1f5fae?style=flat-square&logo=streamlit&logoColor=white)](https://streamlit.io)
-[![Tests](https://img.shields.io/badge/tests-281%20passing-0f7a5c?style=flat-square)](tests/test_pipeline.py)
+[![Tests](https://img.shields.io/badge/tests-283%20passing-0f7a5c?style=flat-square)](tests/test_pipeline.py)
 [![Development checks](https://img.shields.io/badge/development%20checks-33%2F33-0f7a5c?style=flat-square)](scripts/check_dev_answers.py)
 [![Data](https://img.shields.io/badge/data-iGA%2C%20Kingdom%20of%20Bahrain-c9a227?style=flat-square)](https://www.data.gov.bh)
 
@@ -32,7 +32,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/stats-dark.svg">
-  <img src="docs/images/stats.svg" alt="At a glance: 10,376 monthly records prepared; 3 official iGA datasets; 68 spending categories plus the overall index; prices from 2010 to 2026; 100% match with iGA's own table (5,574 values); 281 automated tests" width="100%">
+  <img src="docs/images/stats.svg" alt="At a glance: 10,376 monthly records prepared; 3 official iGA datasets; 68 spending categories plus the overall index; prices from 2010 to 2026; 100% match with iGA's own table (5,574 values); 283 automated tests" width="100%">
 </picture>
 
 <br><br>
@@ -115,14 +115,17 @@ Every question is recorded with the settings that produced its answer (F10) in a
 | Dataset 2 vs iGA's Table 3 | **179** inconsistent values found in 2022, kept as published and flagged in the dashboard |
 | 2010 headline, derived from iGA's 12-month changes | December 2010 computed two ways agrees to **0.000** points |
 | Dataset 3 version | SHA-256 fingerprint matches the group's copy on every build |
-| Automated tests | **281** (all pass; 8 need the prepared documents and 1 needs a test PostgreSQL database, and are skipped without them) |
+| Automated tests | **283** (all pass; 8 need the prepared documents and 1 needs a test PostgreSQL database, and are skipped without them) |
 
 The 15 held-out test questions were run once, in the final evaluation, after v2 was frozen.
 
 ## 🚀 Quick start
 
 > [!TIP]
-> **Online:** just open the [live app](https://pricelens-bh.streamlit.app). The steps below are for running it on your own computer.
+> **Online:** just open the [live app](https://pricelens-bh.streamlit.app). It answers questions over the data. Questions
+> over the documents (F5, F6) need the seven documents, which their publishers do not allow us to republish, so
+> they run on a member's computer (step 1b) and in the live demonstration. The steps below are for running it on
+> your own computer.
 
 **You need:** Python 3.12 ([python.org](https://www.python.org/downloads/); on Windows tick **"Add python.exe to PATH"**).
 Python 3.12 is what the document search and the evaluation script were run with.
@@ -214,7 +217,7 @@ year in July 2026?"*.
 | **Declines** | When the data does not hold the answer (forecasts, causes, shop prices, governorates, before 2010) it says *"This is not available in the sources."* |
 | **Recorded** | Every question is saved to `logs/queries.jsonl` (one JSON line each) with the answer, citations, tool calls, response time, tokens and settings (F10), and stored in a database that survives restarts (enhancement 1). *Download this conversation's log* gives the same records for your own questions; the **Usage** tab analyses the whole record. |
 | **Reproducible** | *Model and settings* in the Ask tab shows the model's name and every setting, and the one setting that differs between v1 and v2; a visitor can choose v2 for their own questions (F10). |
-| **Report** | *Download the summary report* (sidebar, step 5): key figures for the current filters, two charts, the findings in plain words, and the last question with its answer and the document passages it cites. One HTML file; print it to save a PDF (F9). |
+| **Report** | *Download the summary report* (sidebar, step 5): key figures for the current filters, two charts, the findings in plain words, and the last question with its answer and the document passages it cites (ask a question about the documents first, so the report includes passages). One HTML file; print it to save a PDF (F9). |
 
 Design decisions and the settings that v2 may change: [`docs/question_answering.md`](docs/question_answering.md).
 Questions over the documents (F5, F7) and combined questions (F6) use the document search tool: see
@@ -268,8 +271,8 @@ The held-out questions are part of every run, so use this script only for a fina
 
 | # | Source (publisher: iGA) | Used for | Terms |
 |---|---|---|---|
-| 1 | [CPI - Division and Group - Index Number](https://www.data.gov.bh/explore/dataset/01-consumer-price-index-division-and-group-index-number/) | National index: overall + 68 categories | Bahrain Open Government Data License v1.0 |
-| 2 | [CPI, Division - Index Numbers by Nationality](https://www.data.gov.bh/explore/dataset/02-cpi-division-index-number-by-nationality/) | Bahraini vs non-Bahraini index | Bahrain Open Government Data License v1.0 |
+| 1 | [CPI - Division and Group - Index Number](https://www.data.gov.bh/explore/dataset/01-consumer-price-index-division-and-group-index-number/) | National index: overall + 68 categories | [Bahrain Open Government Data License](https://www.nea.gov.bh/Documents/OpenDataLicense.pdf) (v1.1) |
+| 2 | [CPI, Division - Index Numbers by Nationality](https://www.data.gov.bh/explore/dataset/02-cpi-division-index-number-by-nationality/) | Bahraini vs non-Bahraini index | [Bahrain Open Government Data License](https://www.nea.gov.bh/Documents/OpenDataLicense.pdf) (v1.1) |
 | 3 | [CPI Tables, Jan 2020 – Oct 2023](https://www.iga.gov.bh/en/Media/Others/Statistical%20Publications/Economic%20Statistics/CPI/CPI-Tables-%20Jan2020-Oct%202023.xlsx) (XLSX download) | Expenditure weights, headline 2011 – 2016 (2010 derived), cross-checks | iGA website Terms of Use (not redistributed) |
 
 Datasets 1 – 2 cover **January 2017 – August 2026** (nationality figures from May 2019), as in the approved
@@ -279,13 +282,17 @@ check is in [`docs/quality_report.md`](docs/quality_report.md); download dates, 
 dataset **and of the seven documents** used for questions over documents are in [`docs/sources.md`](docs/sources.md).
 
 > [!NOTE]
-> Contains data from the Information & eGovernment Authority (iGA), Kingdom of Bahrain, via www.data.gov.bh,
-> governed by the Bahrain Open Government Data License v1.0 (20 May 2025), available at
-> https://www.nea.gov.bh/Documents/OpenDataLicense.pdf. Data extracted on 13/10/2026 (Datasets 1-2).
-> Provided "as is" without warranty; to the fullest
-> extent permitted by law, the Government of Bahrain is not liable for any loss caused by the use of the data
-> or of analyses derived from it. Percentage changes, averages, rankings and contributions are computed by
-> Group G2 from the published index numbers; they are not official iGA figures.
+> Datasets provided by the Information & eGovernment Authority (iGA) via www.data.gov.bh are governed by the
+> Bahrain Open Government Data License available at www.nea.gov.bh/Documents/OpenDataLicense.pdf. To the fullest
+> extent permitted by law, the government is not liable for any damage or loss of any kind caused directly or
+> indirectly by the use or availability of the datasets or any derived analyses or applications.
+> Source: Information & eGovernment Authority (iGA), www.data.gov.bh; Datasets 1-2 extracted on 13/10/2026.
+>
+> Percentage changes, averages, rankings and contributions are computed by Group G2 from the published index
+> numbers; they are not official iGA figures.
+>
+> The data were extracted under version 1.0 of the licence (20 May 2025); the statement above is the one set by
+> version 1.1 (1 November 2026), checked on 03/12/2026. How each clause is met: [`docs/sources.md`](docs/sources.md).
 
 <details>
 <summary><b>🧪 Checking the results</b></summary>

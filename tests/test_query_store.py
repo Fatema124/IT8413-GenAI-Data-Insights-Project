@@ -148,10 +148,13 @@ def test_measurement_sessions_are_kept_out_and_only_they_can_be_deleted(db):
     assert len(S.load(db, include_measurements=True)["questions"]) == 1
 
 
-def test_the_screen_never_shows_the_database_password():
-    url = "postgresql://neondb_owner:s3cret-Pa55@ep-quiet-sun-a1b2c3.us-east-1.aws.neon.tech/neondb?sslmode=require"
-    shown = S.where(url)
-    assert "s3cret" not in shown and "neondb_owner" not in shown and shown.startswith("PostgreSQL (ep-quiet-sun")
+def test_the_screen_never_shows_the_database_address():
+    # Obviously fake addresses (example.invalid is reserved and never resolves); no real credential.
+    fake = "postgresql://user:password@example.invalid/testdb"
+    assert S.where(fake) == "PostgreSQL (server)"
+    fake_neon = "postgresql://user:password@example-host.example.neon.tech/testdb?sslmode=require"
+    shown = S.where(fake_neon)
+    assert shown == "PostgreSQL (Neon)" and "password" not in shown and "example-host" not in shown
     assert S.where(None) == "SQLite (queries.db)"
 
 

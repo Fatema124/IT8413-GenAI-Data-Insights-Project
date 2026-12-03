@@ -226,9 +226,10 @@ answer them); it is not evidence that the model declines, which comes from the e
 questions are not run before the final evaluation (brief Section 7.1).
 
 ## 7. Licence handling
-Datasets 1-2 (Bahrain Open Government Data License v1.0, 20 May 2025,
-https://www.nea.gov.bh/Documents/OpenDataLicense.pdf) may be committed with attribution. The set statement
-(clause 3.3(c): provider, licence URL, disclaimer), the extraction date (3.3(a)) and the note that computed
+Datasets 1-2 (Bahrain Open Government Data License, https://www.nea.gov.bh/Documents/OpenDataLicense.pdf;
+version 1.0 of 20 May 2025 when extracted, version 1.1 of 1 November 2026 checked on 03/12/2026) may be committed
+with attribution. The set statement (clause 3.3(c), quoted word for word from version 1.1), the source and the
+extraction date (3.3(a)) and the note that computed
 figures are the group's own analysis (3.3(b)) are shown under the dashboard and in the README; the text lives
 in one place, `config.ATTRIBUTION`. Dataset 3 (iGA Terms of Use) is
 not committed: `data/raw/*.xlsx` and `data/processed/` are git-ignored. `python -m scripts.download_sources`

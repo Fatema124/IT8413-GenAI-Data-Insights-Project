@@ -67,9 +67,8 @@ are in `data/documents/text/quality.json`, rebuilt on every run.
 
 The two ministerial orders are short scanned pages. OCR read the words but changed the numbers (for example
 "(18) of 1975" became "(18) of 19176"), so they were transcribed from the page images instead. Eastern Arabic
-digits are written as 0-9. The transcriptions were made with help from Claude (see the AI-use log) and must be
-checked line by line against the page images by a group member before the evaluation; the check is recorded
-below.
+digits are written as 0-9. The transcriptions were made with help from Claude (see the generative AI statement in the project report) and were
+checked line by line against the page images by a group member before the evaluation, as recorded below.
 
 | Transcription | Checked against the image by | Date |
 |---|---|---|
@@ -86,9 +85,11 @@ their articles.
 
 ## Size
 
-The prepared text is 72,502 characters in total (about 18,000 tokens at four characters per token, the rule
-used in the proposal; Arabic usually needs more tokens per character, so the real count should be measured
-with the Gemini API's token counter before the baseline run).
+The prepared text is 72,502 characters in total. Measured in the baseline runs, a prompt holding these documents
+and the answering rules used 21,217 to 21,253 input tokens (the token counts reported by the Gemini API for the
+document-only questions; Results sheet of the workbook), so the documents take about 21,200 tokens. That is
+close to the proposal's estimate of about 21,600, and more than the 18,000 that four characters per token would
+give, because the Arabic text needs more tokens per character.
 
 ## Known limits
 

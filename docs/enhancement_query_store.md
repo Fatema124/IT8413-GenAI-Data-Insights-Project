@@ -82,7 +82,7 @@ column of its own (for example the retrieval ranks and scores).
 | Half an answer stored | Each answer is one transaction: the question, its tool calls and its citations are stored together, or not at all. |
 | The same answer stored twice | `(session_id, turn)` is unique, so a second save changes nothing. |
 | Neon drops idle connections | The free plan scales to zero after 5 minutes. A dropped connection is reopened once, automatically. |
-| The password shown on screen | The Usage tab names only the database host's first part, never the connection string. The string lives only in `.streamlit/secrets.toml` and Streamlit Cloud's Secrets. |
+| The password shown on screen | The Usage tab and the analysis name only the kind of database ("PostgreSQL (Neon)"), never its address, user name or password. The string lives only in `.streamlit/secrets.toml` and Streamlit Cloud's Secrets. |
 
 **A small F10 fix.** "Start a new conversation" used to keep the same session id, so turn numbers restarted at 1
 inside one session. Each new conversation now gets a new id, which keeps `(session_id, turn)` unique in both the
@@ -166,7 +166,19 @@ On the online app, which runs on Streamlit Community Cloud, the median write tim
 
 ### 3. Analysis of the accumulated record
 
-Added after the group has used the app for a few days (`python -m scripts.analyse_query_log`).
+`python -m scripts.analyse_query_log` turns the stored record into
+[`query_log_analysis.md`](query_log_analysis.md), with totals only and never the questions themselves.
+
+**First snapshot (3 December 2026, 00:00).** 17 questions in 5 conversations, all on 2 December: 10 asked online
+and 7 on a member's computer, all with v1. They were the group's own test questions (including the restart test
+above), so they show that the analysis works from end to end rather than how the tool is used: 94.1% answered,
+5.9% declined, no errors, every number checked in all of them, a median response of 1.5 s, and every one of the
+16 tool calls successful.
+
+**Next.** The group uses the live app over several days, with questions of every kind and with both v1 and v2
+(chosen under *Model and settings*), and reruns the script before the report is submitted. This section then
+reports what the record shows: which categories and households are asked about most, how often follow-up
+questions are used, how often the tool declines, and how v1 and v2 compare in real use.
 
 ## Setting it up
 

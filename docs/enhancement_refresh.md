@@ -136,7 +136,9 @@ reported as revisions.
 ### 2. Live check from a member's computer
 
 Run on 3 December 2026 at 14:58 with `python -m scripts.refresh_sources`
-(report: [`results/refresh/refresh_2026-12-03.md`](../results/refresh/refresh_2026-12-03.md)):
+(report: [`results/refresh/refresh_2026-12-03.md`](../results/refresh/refresh_2026-12-03.md); it is kept as
+the run wrote it, so it ends with the earlier wording of the licence statement. Reports from later runs carry
+the version 1.1 statement, `config.ATTRIBUTION`, as in [`sources.md`](sources.md)):
 
 | | Dataset 1 | Dataset 2 |
 |---|---|---|

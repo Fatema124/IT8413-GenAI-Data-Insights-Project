@@ -179,10 +179,11 @@ def environment_name() -> str:
 
 
 def where(url: str | None) -> str:
-    """A safe description of the database for the screen: never the password."""
+    """A safe description of the database for the screen: the kind of database only, never its address,
+    user name or password."""
     if url and url.startswith(("postgres://", "postgresql://")):
-        host = re.sub(r"^postgres(ql)?://[^@]*@", "", url).split("/")[0].split("?")[0]
-        return f"PostgreSQL ({host.split('.')[0]}…)"
+        host = re.sub(r"^postgres(ql)?://[^@]*@", "", url).split("/")[0].split("?")[0].lower()
+        return "PostgreSQL (Neon)" if host.endswith(".neon.tech") else "PostgreSQL (server)"
     return f"SQLite ({_sqlite_path(url).name})"
 
 

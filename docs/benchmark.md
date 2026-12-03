@@ -198,7 +198,7 @@ Terms pages were checked on 1 December 2026.
 | NotebookLM terms, training and feedback | [Learn about NotebookLM](https://support.google.com/notebooklm/answer/16164461) and [What happens when you send feedback](https://support.google.com/notebooklm/answer/17004255) |
 | 10 sources (11 files) uploaded whole; Dataset 3 through Google Drive | The group's NotebookLM setup (benchmark method in the report) |
 | September 2026 rows dropped by our pipeline | [data_pipeline.md](data_pipeline.md), section 3.1 (95 rows: 69 in Dataset 1, 26 in Dataset 2) |
-| Each calculation labelled as the app's own | [src/qa/engine.py](../src/qa/engine.py), line 106; Bahrain Open Government Data License v1.0, clause 3.3(b) |
+| Each calculation labelled as the app's own | [src/qa/engine.py](../src/qa/engine.py), line 106; Bahrain Open Government Data License (v1.0 and v1.1), clause 3.3(b) |
 | NotebookLM quoted September 2026 (Q15) and gave its own changes (Q17) | Results rows 140 and 142, column O |
 | Web search offers | Results row 144, column O (Q19); the first Q01 attempt, made before the sources were added |
 | Citations with passages, tool-call steps, number warning, model, time and tokens | [src/dashboard/ask.py](../src/dashboard/ask.py) (answer display); [query_log_and_report.md](query_log_and_report.md) (query log fields) |

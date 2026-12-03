@@ -656,6 +656,16 @@ def test_coverage_is_counted_from_the_data(data):
     assert "May 2019" in c.loc[c["Dataset"] == "2", "Months"].item()
 
 
+def test_data_tab_coverage_without_dataset_3(data):
+    # Dataset 3 is not committed; when it is missing and cannot be fetched, the Data & sources tab must still draw
+    no_d3 = data.cpi[~data.cpi["source"].isin(["D3", "D3-derived"])]
+    c = cd.coverage(no_d3, None)
+    d3 = c[c["Dataset"].str.startswith("3")]
+    assert (d3["Rows"] == 0).all() and d3["Months"].str.startswith(cd.NOT_LOADED).all()
+    assert d3["Categories"].str.contains("not loaded|overall index").all()
+    assert "Jan 2017" in c.loc[c["Dataset"] == "1", "Months"].item()          # Datasets 1-2 unaffected
+
+
 def test_limits_of_use_cover_what_the_proposal_says_to_decline():
     from src.dashboard import explain as E
     text = " ".join(E.LIMITS).lower()
@@ -670,6 +680,23 @@ def test_sources_record_lists_every_dataset_and_document():
     for doc in config.DOCUMENTS:
         assert doc["publisher"] in out and doc["retrieved"][:4] == "2026"
     assert out.count("| 13/10/2026 |") == 2 and "| 10/11/2026 |" in out
+    assert out.count(config.PORTAL_TERMS_URL) == 3                  # Datasets 1-2 and the terms section
+    assert config.PORTAL_POLICY_URL in out and "uploaded to the MOIC site in 09/2021" in out
+    assert config.LICENCE_SET_STATEMENT in out                       # clause 3.3(c), word for word
+    for clause in ("| 2 |", "| 3.1 |", "| 3.2 |", "| 3.3(a) |", "| 3.3(b) |", "| 3.3(c) |", "| 3.3(d) |",
+                   "| 3.3(e) |", "| 3.4 |", "| 3.5 |", "| 4 |", "| 5 |", "| 6 |"):
+        assert clause in out, clause                                   # every clause of the licence, and how
+    assert "lloc.gov.bh" in out and "As the tutor advised" in out
+
+
+def test_the_set_statement_is_shown_word_for_word():
+    # Licence v1.1 clause 3.3(c), with the provider's name for <entity name>
+    assert config.ATTRIBUTION.startswith(
+        "Datasets provided by the Information & eGovernment Authority (iGA) via www.data.gov.bh are governed by "
+        "the Bahrain Open Government Data License available at www.nea.gov.bh/Documents/OpenDataLicense.pdf. To the "
+        "fullest extent permitted by law, the government is not liable for any damage or loss of any kind caused "
+        "directly or indirectly by the use or availability of the datasets or any derived analyses or applications.")
+    assert "extracted on 13/10/2026" in config.ATTRIBUTION                # clause 3.3(a)
 
 
 def test_official_look_light_panel_and_no_emoji_labels():

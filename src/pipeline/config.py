@@ -34,8 +34,15 @@ RAW_FILES = {
 D12_RETRIEVED = "2026-10-13"
 D3_RETRIEVED = "2026-10-27"
 
-LICENCE_NAME = "Bahrain Open Government Data License v1.0 (20 May 2025)"
+# Datasets 1-2 were extracted under version 1.0 (20 May 2025, read in full on 27/10/2026 for the proposal). iGA
+# published version 1.1 on 1 November 2026; it was checked on 03/12/2026, and its clause 3.3(c) statement is
+# the one quoted in LICENCE_SET_STATEMENT below.
+LICENCE_NAME = "Bahrain Open Government Data License"
+LICENCE_VERSIONS = "v1.0 of 20 May 2025 when extracted; v1.1 of 1 November 2026, checked 03/12/2026"
 LICENCE_URL = "https://www.nea.gov.bh/Documents/OpenDataLicense.pdf"
+LICENCE_CHECKED = "2026-12-03"
+PORTAL_TERMS_URL = "https://data.gov.bh/pages/terms-and-conditions"   # the portal page that links the licence
+PORTAL_POLICY_URL = "https://data.gov.bh/pages/open-data-policy/"      # the portal's open data policy page
 D3_TERMS_URL = "https://www.iga.gov.bh/en/article/terms-of-use"
 
 SOURCES = {
@@ -45,7 +52,7 @@ SOURCES = {
         "url": "https://www.data.gov.bh/explore/dataset/01-consumer-price-index-division-and-group-index-number/",
         "coverage": "Monthly, Jan 2017 - Aug 2026 (working copy)",
         "retrieved": D12_RETRIEVED,
-        "licence": LICENCE_NAME,
+        "licence": f"{LICENCE_NAME} ({LICENCE_VERSIONS})",
         "licence_url": LICENCE_URL,
         "expected_rows": 8004,
     },
@@ -55,7 +62,7 @@ SOURCES = {
         "url": "https://www.data.gov.bh/explore/dataset/02-cpi-division-index-number-by-nationality/",
         "coverage": "Monthly, May 2019 - Aug 2026 (working copy)",
         "retrieved": D12_RETRIEVED,
-        "licence": LICENCE_NAME,
+        "licence": f"{LICENCE_NAME} ({LICENCE_VERSIONS})",
         "licence_url": LICENCE_URL,
         "expected_rows": 2288,
     },
@@ -108,7 +115,9 @@ DOCUMENTS = [
                        "of 2012 and its regulation. Bilingual leaflet, 12 pp., file dated 12/12/2016, issued under "
                        "the Ministry's former name; it predates Law No. 28 of 2026",
      "publisher": "Consumer Protection Directorate, Ministry of Industry, Commerce and Tourism (now MOIC)",
-     "url": "https://moic.gov.bh/sites/default/files/2021-09/Know%20your%20right.pdf",
+     "url": "https://moic.gov.bh/en/publications (section: Consumer Protection, \"Know your right\"; the file "
+            "itself: https://moic.gov.bh/sites/default/files/2021-09/Know%20your%20right.pdf, uploaded to the MOIC "
+            "site in 09/2021)",
      "terms": MOIC_TERMS, "terms_url": MOIC_TERMS_URL, "retrieved": "2026-11-10"},
 ]
 
@@ -126,16 +135,20 @@ def _ddmmyyyy(iso: str) -> str:
     return f"{d}/{m}/{y}"
 
 
-# Licence clause 3.3(c) requires a set statement naming the provider, the licence
-# URL and the government's disclaimer; 3.3(a) the extraction date; 3.3(b) that our
-# own analysis is labelled as ours. All three are shown in the app, the README and
-# the exported report.
+# Licence clause 3.3(c) sets the statement word for word, with the provider's name in place of <entity name>
+# (version 1.1, checked 03/12/2026). Clause 3.3(a) adds the source and the extraction date, and 3.3(b) the
+# label on our own analysis (OWN_ANALYSIS_NOTE). All are shown in the app, the exported report, the README
+# and docs/sources.md.
+LICENCE_SET_STATEMENT = (
+    "Datasets provided by the Information & eGovernment Authority (iGA) via www.data.gov.bh are governed by "
+    "the Bahrain Open Government Data License available at www.nea.gov.bh/Documents/OpenDataLicense.pdf. "
+    "To the fullest extent permitted by law, the government is not liable for any damage or loss of any kind "
+    "caused directly or indirectly by the use or availability of the datasets or any derived analyses or "
+    "applications."
+)
 ATTRIBUTION = (
-    "Contains data from the Information & eGovernment Authority (iGA), Kingdom of Bahrain, "
-    f"via www.data.gov.bh, governed by the {LICENCE_NAME}, available at {LICENCE_URL}. "
-    f"Data extracted on {_ddmmyyyy(D12_RETRIEVED)} (Datasets 1-2). Provided 'as is' without warranty; "
-    "to the fullest extent permitted by law, the Government of Bahrain is not liable for any loss "
-    "caused by the use of the data or of analyses derived from it."
+    f"{LICENCE_SET_STATEMENT} Source: Information & eGovernment Authority (iGA), www.data.gov.bh; "
+    f"Datasets 1-2 extracted on {_ddmmyyyy(D12_RETRIEVED)}."
 )
 OWN_ANALYSIS_NOTE = (
     "Percentage changes, averages, rankings and contributions are computed "

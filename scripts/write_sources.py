@@ -32,6 +32,8 @@ def render() -> str:
                  "D3": "Tables 1 (2011-2016 + 2011 % changes), 2.01; Tables 2.02, 2.03, 3 for checks"}
     for k, v in config.SOURCES.items():
         terms = f"[{v['licence']}]({v['licence_url']})" if v.get("licence_url") else v["licence"]
+        if v.get("licence_url") == config.LICENCE_URL:                  # Datasets 1-2 (data.gov.bh)
+            terms += f", linked from the portal's [Terms and conditions]({config.PORTAL_TERMS_URL})"
         lines.append(f"| {k[1]} | {v['title']} | {v['publisher']} | [link]({v['url']}) | "
                      f"`data/raw/{config.RAW_FILES[k]}` | {_date(v['retrieved'])} | {rows_used[k]} | {terms} |")
     lines += [
@@ -44,8 +46,33 @@ def render() -> str:
         f"- **Dataset 3.** Not stored in the repository (iGA Terms of Use). Direct file: "
         f"[{config.RAW_FILES['D3']}]({config.D3_DOWNLOAD_URL}). SHA-256 of the group's copy: "
         f"`{config.D3_SHA256}`. `python -m scripts.download_sources` downloads it and compares the fingerprint.",
+        f"- **Licence of Datasets 1-2.** Version 1.0 (20 May 2025) applied when the data were extracted and was "
+        f"read in full for the proposal on 27/10/2026. iGA published version 1.1 on 1 November 2026; it was read "
+        f"on {_date(config.LICENCE_CHECKED)}, and the statement and the conditions below follow it. The licence "
+        "asks users to check its terms whenever they access or download the data (clause 2); the weekly data "
+        "check (enhancement 2) downloads the data again under the version in force.",
+        "- **Docs 4-5 (Law No. 35 of 2012 as amended).** Checked on "
+        f"{_date(config.LICENCE_CHECKED)} against the consolidated Arabic text published by the Legislation & "
+        "Legal Opinion Commission (LLOC), https://lloc.gov.bh/FullAr/K3512.docx. Its notes name Law No. 28 of "
+        "2026 as the only amending law: Article 1 (one definition) and Articles 22 and 23 replaced; Article 5(c), "
+        "Article 8(a)(1) and Article 11 bis added. These are the changes Doc 5 makes and the tool links to the "
+        "2012 articles (`docs/document_retrieval.md`), so Docs 4 and 5 together are the text in force.",
+        "- **Doc 9 (the September 2023 release) for 2024-2026.** It is the latest iGA CPI release with a written "
+        "explanation (`docs/responsible_ai.md`, section 2). The tool uses it only for how the index is built "
+        "(base, weights, price collection), never to explain price movements after September 2023 "
+        "(`docs/document_preparation.md`). The method it describes still produces the published figures: the "
+        "base is still April 2019 = 100 (all 66 national series published for that month equal 100), and the "
+        "division weights of Table 2.01 reproduce the published headline within 0.062 index points in every "
+        "month of 2024-2026 (yearly mean gaps 0.022-0.034, against 0.026-0.059 in 2019-2023; the larger gaps of "
+        "2017-2018, 0.24-0.41, come before the April 2019 base). This is the check `weighted_headline_check` in "
+        "`src/pipeline/prepare.py` (one figure for all months in `docs/quality_report.md`), split by year. A new "
+        "base or new weights would show as a larger gap. Every value the tool reports comes from the data.",
         "",
         "## Statement shown with the data (licence clause 3.3)",
+        "",
+        "The statement set by clause 3.3(c), word for word, with the provider's name; then the source and the "
+        "extraction date (3.3(a)) and the label on our own analysis (3.3(b)). It is shown under the dashboard, in "
+        "the exported report, in the README and in every data refresh report.",
         "",
         f"> {config.ATTRIBUTION}",
         ">",
@@ -80,10 +107,60 @@ def render() -> str:
         lines.append(f"| {d.id} | `{d.file}` | {d.version} | PDF {pages} | `{d.sha256}` |")
     lines += [
         "",
-        "**What the terms allow.** Datasets 1-2: copying, adapting and using the data in applications, with the "
-        "statement above and the extraction date (licence clause 3). Dataset 3 and documents 4-10: iGA's and "
-        "MOIC's website terms do not allow republishing without written permission, so these files are used "
-        "only inside the tool, with citation, and are not committed to the repository.",
+        "## What the terms allow, and how we meet them",
+        "",
+        f"### Datasets 1-2: [{config.LICENCE_NAME}]({config.LICENCE_URL}), version 1.1",
+        "",
+        f"The portal links the licence from its [Terms and conditions]({config.PORTAL_TERMS_URL}) page (its footer "
+        "calls it the \"Bahrain Government Open Data License\") and describes how open data are published in its "
+        f"[Open Data Policy]({config.PORTAL_POLICY_URL}).",
+        "",
+        "| Clause | What it says | How we meet it |",
+        "|---|---|---|",
+        "| 2 | Using the data means accepting the terms; they may change, so check them when accessing the data | "
+        f"Version 1.1 read on {_date(config.LICENCE_CHECKED)}; the weekly data check re-downloads under the "
+        "version in force |",
+        "| 3.1 | Free, non-exclusive use: share, copy, distribute, adapt, use in applications, commercialise them | "
+        "Datasets 1-2 are copied into this repository and adapted (cleaned, cut to August 2026) for the app |",
+        "| 3.2 | Follow ethical principles: respect privacy, avoid discrimination, ensure transparency | Aggregate "
+        "index numbers only, no personal data; bias assessed in `docs/responsible_ai.md`; every figure traceable "
+        "to the tool that computed it and every statement to its citation |",
+        "| 3.3(a) | State the source and the extraction date | In the statement above, shown under the "
+        "dashboard, in the exported report, in the README and here |",
+        "| 3.3(b) | Make clear that any analysis or transformation is ours, not iGA's | The second paragraph of "
+        "the statement; every figure the tools compute carries the same note |",
+        "| 3.3(c) | Include the set statement | Quoted word for word above, with iGA as the provider |",
+        "| 3.3(d) | Pass (a)-(c) on in any sub-licence | The repository grants no licence of its own over "
+        "Datasets 1-2: anyone who reuses them is bound by this licence, and the statement travels with them in "
+        "the README and here |",
+        "| 3.3(e) | Stop using the data and remove them if iGA asks, after a breach | The group would remove "
+        "Datasets 1-2 from the app and the repository on such a request |",
+        "| 3.4 | Do not present the data falsely, inaccurately or misleadingly, or for unlawful purposes | "
+        "Published values are kept as published, and every change the pipeline makes is listed in "
+        "`docs/data_pipeline.md`. The 179 Dataset 2 values of 2022 that differ from iGA's own Table 3 are kept, "
+        "listed (the Data & sources tab and `data/processed/source_discrepancies.csv`) and marked in every figure "
+        "that uses them, instead of being shown without warning |",
+        "| 3.5 | A breach cancels the licence | Noted; the measures above are how the group avoids one |",
+        "| 4 | Not covered: personal data and classified data | Neither is in Datasets 1-2 |",
+        "| 5 | Data provided as is, with no guarantee of accuracy, completeness or timeliness, and no liability | "
+        "Carried in the statement; the app's limits of use ask users to check a figure before quoting it |",
+        "| 6 | Bahrain law; the Bahrain courts decide any dispute | Noted |",
+        "",
+        "### Dataset 3 and documents 4-10: iGA's and MOIC's website Terms of Use",
+        "",
+        "Both terms pages (checked 03/12/2026) say that their content may not be reproduced, republished, posted "
+        "or otherwise distributed without the publisher's prior written permission, and that modifying the "
+        "content, or using it for any other purpose, is treated as a violation. So:",
+        "",
+        "- The files are **not committed** to the public repository and are not republished anywhere; "
+        "`data/raw/*.xlsx`, `data/documents/` and the raw run files are git-ignored.",
+        "- The app uses them **only inside the tool**: answers quote short passages, each with its citation, and "
+        "the dashboard shows the weights and the 2011-2016 index computed from Dataset 3.",
+        "- The text extracted for the search (OCR of Doc 4, the repaired text layer of Docs 5-6, the hand "
+        "transcriptions of Docs 7-8) is a **working copy** for reading the files: it changes nothing in the "
+        "publications, stays in the git-ignored `data/documents/`, and is not published.",
+        "- As the tutor advised, Dataset 3 and the seven documents are **submitted on Moodle** for marking, with "
+        "this record of where each one came from.",
         "",
     ]
     return "\n".join(lines)
