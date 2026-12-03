@@ -37,3 +37,5 @@ logs/
 
 # Office lock files (created while a file is open in Excel or Word)
 ~$*
+# Downloaded by python -m scripts.refresh_sources (enhancement 2); data/raw/ stays the working copy
+data/refresh/

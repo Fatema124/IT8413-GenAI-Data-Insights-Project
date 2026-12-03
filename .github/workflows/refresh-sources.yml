@@ -1,0 +1,58 @@
+# Enhancement 2 (brief Section 10, item 7): every week, download Datasets 1-2 from data.gov.bh again,
+# compare them with data/raw/ and report what changed. The workflow only reads the repository; it never
+# changes data/raw/ or any other file. When the published data changed, it opens an issue with the report
+# (or comments on the open one), and GitHub emails the repository's watchers.
+name: Check data.gov.bh for updates
+
+on:
+  schedule:
+    - cron: "41 4 * * 1"        # Mondays 04:41 UTC = 07:41 Bahrain time
+  workflow_dispatch: {}          # the "Run workflow" button on the Actions tab
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: refresh-sources
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install what the check needs
+        run: pip install pandas==3.1.1 openpyxl==3.1.5
+
+      - name: Download Datasets 1-2 and compare them with data/raw
+        id: refresh
+        run: python -m scripts.refresh_sources --github --no-save
+
+      - name: Report a change in an issue (once per published version)
+        if: steps.refresh.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPORT: ${{ steps.refresh.outputs.report }}
+          RESULT: ${{ steps.refresh.outputs.result }}
+          FINGERPRINT: ${{ steps.refresh.outputs.fingerprint }}
+        run: |
+          gh label create data-refresh --color 2A78D6 \
+            --description "Published data changed on data.gov.bh" 2>/dev/null || true
+          open=$(gh issue list --label data-refresh --state open --json number --jq '.[0].number // empty')
+          if [ -z "$open" ]; then
+            gh issue create --title "Data refresh: $RESULT on data.gov.bh" --label data-refresh --body-file "$REPORT"
+            exit 0
+          fi
+          reported=$(gh issue view "$open" --json body,comments --jq '.body, .comments[].body')
+          if grep -qF "refresh-fingerprint: $FINGERPRINT" <<< "$reported"; then
+            echo "Issue #$open already reports these files; nothing new to add."
+          else
+            gh issue comment "$open" --body-file "$REPORT"
+          fi

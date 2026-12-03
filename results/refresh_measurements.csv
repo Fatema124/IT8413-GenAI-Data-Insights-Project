@@ -1,0 +1,33 @@
+measured_at,case,dataset,change,planted,found,missed,false_alarms,result,expected_result,seconds
+2026-12-03 14:58,1 September 2026 release,D1,new_rows,69,69,0,0,new data,new data,0.466
+2026-12-03 14:58,1 September 2026 release,D1,revised,0,0,0,0,new data,new data,0.466
+2026-12-03 14:58,1 September 2026 release,D1,removed_rows,0,0,0,0,new data,new data,0.466
+2026-12-03 14:58,2 Harmless differences only,D1,new_rows,0,0,0,0,no change,no change,0.486
+2026-12-03 14:58,2 Harmless differences only,D1,revised,0,0,0,0,no change,no change,0.486
+2026-12-03 14:58,2 Harmless differences only,D1,removed_rows,0,0,0,0,no change,no change,0.486
+2026-12-03 14:58,3 Planted changes,D1,new_rows,69,69,0,0,check needed,check needed,0.462
+2026-12-03 14:58,3 Planted changes,D1,revised,6,6,0,0,check needed,check needed,0.462
+2026-12-03 14:58,3 Planted changes,D1,revised_in_working_copy,5,5,0,0,check needed,check needed,0.462
+2026-12-03 14:58,3 Planted changes,D1,removed_rows,3,3,0,0,check needed,check needed,0.462
+2026-12-03 14:58,3 Planted changes,D1,relabelled,2,2,0,0,check needed,check needed,0.462
+2026-12-03 14:58,3 Planted changes,D1,columns_added,1,1,0,0,check needed,check needed,0.462
+2026-12-03 14:58,3 Planted changes,D1,duplicates,2,2,0,0,check needed,check needed,0.462
+2026-12-03 14:58,3 Planted changes,D1,revised_shown_changes,5,5,0,0,check needed,check needed,0.462
+2026-12-03 14:58,4a A web page instead of the CSV,D1,result,1,1,0,0,failed,failed,0.199
+2026-12-03 14:58,4b Value column renamed,D1,result,1,1,0,0,failed,failed,0.225
+2026-12-03 14:58,1 September 2026 release,D2,new_rows,26,26,0,0,new data,new data,0.168
+2026-12-03 14:58,1 September 2026 release,D2,revised,0,0,0,0,new data,new data,0.168
+2026-12-03 14:58,1 September 2026 release,D2,removed_rows,0,0,0,0,new data,new data,0.168
+2026-12-03 14:58,2 Harmless differences only,D2,new_rows,0,0,0,0,no change,no change,0.171
+2026-12-03 14:58,2 Harmless differences only,D2,revised,0,0,0,0,no change,no change,0.171
+2026-12-03 14:58,2 Harmless differences only,D2,removed_rows,0,0,0,0,no change,no change,0.171
+2026-12-03 14:58,3 Planted changes,D2,new_rows,26,26,0,0,check needed,check needed,0.175
+2026-12-03 14:58,3 Planted changes,D2,revised,6,6,0,0,check needed,check needed,0.175
+2026-12-03 14:58,3 Planted changes,D2,revised_in_working_copy,5,5,0,0,check needed,check needed,0.175
+2026-12-03 14:58,3 Planted changes,D2,removed_rows,3,3,0,0,check needed,check needed,0.175
+2026-12-03 14:58,3 Planted changes,D2,relabelled,2,2,0,0,check needed,check needed,0.175
+2026-12-03 14:58,3 Planted changes,D2,columns_added,1,1,0,0,check needed,check needed,0.175
+2026-12-03 14:58,3 Planted changes,D2,duplicates,2,2,0,0,check needed,check needed,0.175
+2026-12-03 14:58,3 Planted changes,D2,revised_shown_changes,5,5,0,0,check needed,check needed,0.175
+2026-12-03 14:58,4a A web page instead of the CSV,D2,result,1,1,0,0,failed,failed,0.061
+2026-12-03 14:58,4b Value column renamed,D2,result,1,1,0,0,failed,failed,0.084

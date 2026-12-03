@@ -1,0 +1,467 @@
+{
+  "checked_at": "2026-12-03T14:58:40+03:00",
+  "portal": "https://www.data.gov.bh",
+  "data_end": "2026-08",
+  "mode": "download",
+  "result": "check needed",
+  "seconds": 4.44,
+  "fingerprint": "f32a7b02cd1bef0e",
+  "datasets": [
+    {
+      "dataset": "D1",
+      "title": "Consumer Price Index (CPI) - Division and Group - Index Number",
+      "our_copy": {
+        "rows": 8073,
+        "months": "Jan 2017 – Sep 2026",
+        "last": "2026-09"
+      },
+      "published": {
+        "rows": 8142,
+        "months": "Jan 2017 – Oct 2026",
+        "last": "2026-10"
+      },
+      "new_rows": 69,
+      "new_months": [
+        "2026-10"
+      ],
+      "new_rows_by_month": {
+        "2026-10": 69
+      },
+      "new_rows_in_existing_months": 0,
+      "revised": 0,
+      "revised_in_working_copy": 0,
+      "revised_shown_changes": 0,
+      "removed_rows": 0,
+      "removed_in_working_copy": 0,
+      "relabelled": 0,
+      "columns_added": [
+        "التصنيف الفردي بحسب الغرض الأقسام والمجموعات"
+      ],
+      "columns_removed": [],
+      "duplicates": 0,
+      "lists": {
+        "added": [
+          {
+            "period": "2026-10",
+            "code": "0",
+            "population": "National",
+            "label": "Consumers Price Index - CPI",
+            "raw_value": "105.8"
+          },
+          {
+            "period": "2026-10",
+            "code": "01",
+            "population": "National",
+            "label": "Food And Non-Alcoholic Beverages",
+            "raw_value": "135.5"
+          },
+          {
+            "period": "2026-10",
+            "code": "01.1",
+            "population": "National",
+            "label": "Food",
+            "raw_value": "137.1"
+          },
+          {
+            "period": "2026-10",
+            "code": "01.1.1",
+            "population": "National",
+            "label": "Bread And Cereals (Nd)",
+            "raw_value": "123.7"
+          },
+          {
+            "period": "2026-10",
+            "code": "01.1.2",
+            "population": "National",
+            "label": "Meat (Nd)",
+            "raw_value": "135.7"
+          },
+          {
+            "period": "2026-10",
+            "code": "01.1.3",
+            "population": "National",
+            "label": "Fish And Seafood (Nd)",
+            "raw_value": "165.6"
+          },
+          {
+            "period": "2026-10",
+            "code": "01.1.4",
+            "population": "National",
+            "label": "Milk, Cheese And Eggs (Nd)",
+            "raw_value": "138.0"
+          },
+          {
+            "period": "2026-10",
+            "code": "01.1.5",
+            "population": "National",
+            "label": "Oils And Fats (Nd)",
+            "raw_value": "144.1"
+          },
+          {
+            "period": "2026-10",
+            "code": "01.1.6",
+            "population": "National",
+            "label": "Fruit (Nd)",
+            "raw_value": "131.6"
+          },
+          {
+            "period": "2026-10",
+            "code": "01.1.7",
+            "population": "National",
+            "label": "Vegetables (Nd)",
+            "raw_value": "135.2"
+          },
+          {
+            "period": "2026-10",
+            "code": "01.1.8",
+            "population": "National",
+            "label": "Sugar, Jam, Honey, Chocolate And Confectionery (Nd)",
+            "raw_value": "131.9"
+          },
+          {
+            "period": "2026-10",
+            "code": "01.1.9",
+            "population": "National",
+            "label": "Food Products N.E.C. (Nd)",
+            "raw_value": "135.0"
+          },
+          {
+            "period": "2026-10",
+            "code": "01.2",
+            "population": "National",
+            "label": "Non-Alcoholic Beverages",
+            "raw_value": "123.5"
+          },
+          {
+            "period": "2026-10",
+            "code": "01.2.1",
+            "population": "National",
+            "label": "Coffee, Tea And Cocoa (Nd)",
+            "raw_value": "148.2"
+          },
+          {
+            "period": "2026-10",
+            "code": "01.2.2",
+            "population": "National",
+            "label": "Mineral Waters, Soft Drinks, Fruit And Vegetable Juices (Nd)",
+            "raw_value": "110.5"
+          },
+          {
+            "period": "2026-10",
+            "code": "02",
+            "population": "National",
+            "label": "Alcoholic Beverages And Tobacco",
+            "raw_value": "129.7"
+          },
+          {
+            "period": "2026-10",
+            "code": "02.1",
+            "population": "National",
+            "label": "Alcoholic Beverages",
+            "raw_value": "118.0"
+          },
+          {
+            "period": "2026-10",
+            "code": "02.2",
+            "population": "National",
+            "label": "Tobacco",
+            "raw_value": "132.4"
+          },
+          {
+            "period": "2026-10",
+            "code": "03",
+            "population": "National",
+            "label": "Clothing And Footwear",
+            "raw_value": "63.3"
+          },
+          {
+            "period": "2026-10",
+            "code": "03.1",
+            "population": "National",
+            "label": "Clothing",
+            "raw_value": "74.0"
+          },
+          {
+            "period": "2026-10",
+            "code": "03.2",
+            "population": "National",
+            "label": "Footwear",
+            "raw_value": "28.9"
+          },
+          {
+            "period": "2026-10",
+            "code": "04",
+            "population": "National",
+            "label": "Housing, Water, Electricity, Gas And Other Fuels",
+            "raw_value": "88.8"
+          },
+          {
+            "period": "2026-10",
+            "code": "04.1",
+            "population": "National",
+            "label": "Actual Rentals For Housing",
+            "raw_value": "88.1"
+          },
+          {
+            "period": "2026-10",
+            "code": "04.2",
+            "population": "National",
+            "label": "Imputed Rentals For Housing*",
+            "raw_value": "88.1"
+          },
+          {
+            "period": "2026-10",
+            "code": "04.3",
+            "population": "National",
+            "label": "Maintenance And Repair Of The Dwelling",
+            "raw_value": "111.4"
+          }
+        ],
+        "revised": [],
+        "removed": [],
+        "relabelled": []
+      },
+      "result": "check needed",
+      "pipeline_reads_it": true,
+      "from": "https://www.data.gov.bh/api/explore/v2.1/catalog/datasets/01-consumer-price-index-division-and-group-index-number/exports/csv?delimiter=%2C&use_labels=true",
+      "bytes": 1015794,
+      "sha256": "899c2b496896379b4b9866e56a7ed8efd7c73201d98919227be4be2f791f810d",
+      "download_s": 1.53,
+      "portal": {
+        "records_count": 8142,
+        "modified": "2026-11-30T10:01:23.459000+00:00",
+        "data_processed": "2026-11-30T10:01:23.459000+00:00",
+        "metadata_processed": "2026-11-30T10:01:23.507000+00:00"
+      },
+      "saved_as": "data/refresh/2026-12-03_01-consumer-price-index-division-and-group-index-number.csv"
+    },
+    {
+      "dataset": "D2",
+      "title": "Consumers Price Index (CPI), Division - Index Numbers by Nationality",
+      "our_copy": {
+        "rows": 2314,
+        "months": "May 2019 – Sep 2026",
+        "last": "2026-09"
+      },
+      "published": {
+        "rows": 2340,
+        "months": "May 2019 – Oct 2026",
+        "last": "2026-10"
+      },
+      "new_rows": 26,
+      "new_months": [
+        "2026-10"
+      ],
+      "new_rows_by_month": {
+        "2026-10": 26
+      },
+      "new_rows_in_existing_months": 0,
+      "revised": 0,
+      "revised_in_working_copy": 0,
+      "revised_shown_changes": 0,
+      "removed_rows": 0,
+      "removed_in_working_copy": 0,
+      "relabelled": 0,
+      "columns_added": [
+        "الجنسية"
+      ],
+      "columns_removed": [],
+      "duplicates": 0,
+      "lists": {
+        "added": [
+          {
+            "period": "2026-10",
+            "code": "0",
+            "population": "Bahraini",
+            "label": "Consumer Price Indexs",
+            "raw_value": "105.9"
+          },
+          {
+            "period": "2026-10",
+            "code": "0",
+            "population": "Non-Bahraini",
+            "label": "Consumer Price Indexs",
+            "raw_value": "104.8"
+          },
+          {
+            "period": "2026-10",
+            "code": "01",
+            "population": "Bahraini",
+            "label": "Food And Non-Alcoholic Beverages",
+            "raw_value": "134.0"
+          },
+          {
+            "period": "2026-10",
+            "code": "01",
+            "population": "Non-Bahraini",
+            "label": "Food And Non-Alcoholic Beverages",
+            "raw_value": "137.7"
+          },
+          {
+            "period": "2026-10",
+            "code": "02",
+            "population": "Bahraini",
+            "label": "Alcoholic Beverages And Tobacco",
+            "raw_value": "132.3"
+          },
+          {
+            "period": "2026-10",
+            "code": "02",
+            "population": "Non-Bahraini",
+            "label": "Alcoholic Beverages And Tobacco",
+            "raw_value": "123.8"
+          },
+          {
+            "period": "2026-10",
+            "code": "03",
+            "population": "Bahraini",
+            "label": "Clothing And Footwear",
+            "raw_value": "62.5"
+          },
+          {
+            "period": "2026-10",
+            "code": "03",
+            "population": "Non-Bahraini",
+            "label": "Clothing And Footwear",
+            "raw_value": "65.2"
+          },
+          {
+            "period": "2026-10",
+            "code": "04",
+            "population": "Bahraini",
+            "label": "Housing, Water, Electricity, Gas And Other Fuels",
+            "raw_value": "88.9"
+          },
+          {
+            "period": "2026-10",
+            "code": "04",
+            "population": "Non-Bahraini",
+            "label": "Housing, Water, Electricity, Gas And Other Fuels",
+            "raw_value": "88.2"
+          },
+          {
+            "period": "2026-10",
+            "code": "05",
+            "population": "Bahraini",
+            "label": "Furnishings, Household Equipment And Routine Household Maintenance",
+            "raw_value": "92.5"
+          },
+          {
+            "period": "2026-10",
+            "code": "05",
+            "population": "Non-Bahraini",
+            "label": "Furnishings, Household Equipment And Routine Household Maintenance",
+            "raw_value": "97.6"
+          },
+          {
+            "period": "2026-10",
+            "code": "06",
+            "population": "Bahraini",
+            "label": "Health",
+            "raw_value": "104.7"
+          },
+          {
+            "period": "2026-10",
+            "code": "06",
+            "population": "Non-Bahraini",
+            "label": "Health",
+            "raw_value": "102.9"
+          },
+          {
+            "period": "2026-10",
+            "code": "07",
+            "population": "Bahraini",
+            "label": "Transport",
+            "raw_value": "130.5"
+          },
+          {
+            "period": "2026-10",
+            "code": "07",
+            "population": "Non-Bahraini",
+            "label": "Transport",
+            "raw_value": "121.7"
+          },
+          {
+            "period": "2026-10",
+            "code": "08",
+            "population": "Bahraini",
+            "label": "Communication",
+            "raw_value": "100.2"
+          },
+          {
+            "period": "2026-10",
+            "code": "08",
+            "population": "Non-Bahraini",
+            "label": "Communication",
+            "raw_value": "98.4"
+          },
+          {
+            "period": "2026-10",
+            "code": "09",
+            "population": "Bahraini",
+            "label": "Recreation And Culture",
+            "raw_value": "64.9"
+          },
+          {
+            "period": "2026-10",
+            "code": "09",
+            "population": "Non-Bahraini",
+            "label": "Recreation And Culture",
+            "raw_value": "72.5"
+          },
+          {
+            "period": "2026-10",
+            "code": "10",
+            "population": "Bahraini",
+            "label": "Education",
+            "raw_value": "110.8"
+          },
+          {
+            "period": "2026-10",
+            "code": "10",
+            "population": "Non-Bahraini",
+            "label": "Education",
+            "raw_value": "112.7"
+          },
+          {
+            "period": "2026-10",
+            "code": "11",
+            "population": "Bahraini",
+            "label": "Restaurants And Hotels",
+            "raw_value": "121.5"
+          },
+          {
+            "period": "2026-10",
+            "code": "11",
+            "population": "Non-Bahraini",
+            "label": "Restaurants And Hotels",
+            "raw_value": "103.8"
+          },
+          {
+            "period": "2026-10",
+            "code": "12",
+            "population": "Bahraini",
+            "label": "Miscellaneous Goods And Services",
+            "raw_value": "115.0"
+          }
+        ],
+        "revised": [],
+        "removed": [],
+        "relabelled": []
+      },
+      "result": "check needed",
+      "pipeline_reads_it": true,
+      "from": "https://www.data.gov.bh/api/explore/v2.1/catalog/datasets/02-cpi-division-index-number-by-nationality/exports/csv?delimiter=%2C&use_labels=true",
+      "bytes": 323337,
+      "sha256": "ed314977a0c0849094e8c0c24844a74067271af8193b7094876c6c4c951bc2c8",
+      "download_s": 1.07,
+      "portal": {
+        "records_count": 2340,
+        "modified": "2026-11-30T10:01:19.758000+00:00",
+        "data_processed": "2026-11-30T10:01:19.758000+00:00",
+        "metadata_processed": "2026-11-30T10:01:19.855000+00:00"
+      },
+      "saved_as": "data/refresh/2026-12-03_02-cpi-division-index-number-by-nationality.csv"
+    }
+  ]
+}
