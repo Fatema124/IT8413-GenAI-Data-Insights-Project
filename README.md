@@ -50,7 +50,8 @@
 ## ✨ What it does
 
 PriceLens BH turns Bahrain's official consumer price index into answers analysts can quote with confidence.
-The data pipeline and analytics dashboard (F1 – F3) are complete and live. Questions over the data and the documents (F4 – F8) are answered by Gemini, with every number computed by the app and every document statement cited to its article or page.
+The data pipeline and analytics dashboard (F1 – F3) are live. Questions over the data and the documents (F4 – F8) are answered by Gemini, with every number computed by the app and every document statement cited to its article or page.
+Every question is recorded with the settings that produced its answer (F10) in a database that survives restarts, a summary report can be downloaded (F9), and a weekly check reports when iGA publishes new or revised data.
 
 <table>
   <tr>
@@ -97,9 +98,12 @@ The data pipeline and analytics dashboard (F1 – F3) are complete and live. Que
 | Document retrieval, citations and refusal | F5 · F7 | ✅ Done ([`src/documents/`](src/documents/)) |
 | Query log, configuration display and report export | F9 · F10 | ✅ Done ([how they work](docs/query_log_and_report.md)) |
 | Evaluation runs (control, baseline, v1, v2) | – | ✅ Done ([evaluation plan and results](docs/evaluation_plan.md)) |
+| Responsible AI assessment | – | ✅ Done ([harm, bias, governance and limits of use](docs/responsible_ai.md)) |
 | Vendor benchmark (NotebookLM) | – | ✅ Done ([results and our choice](docs/benchmark.md)) |
-| Enhancement 1: query log in a database, with a Usage tab | – | 🔄 Built; persistence and timing measured, usage analysis after a few days of use ([how it works and results](docs/enhancement_query_store.md)) |
-| Enhancement 2: automated refresh of the sources | – | 🔄 Built; detection measured (every planted change found, no false alarms), live checks in progress ([how it works and results](docs/enhancement_refresh.md)) |
+| Enhancement 1: query log in a database, with a Usage tab | – | 🔄 Built and measured: 10 of 10 questions kept across a restart, and answers no longer wait for the save. The analysis of real use follows after a few days ([how it works and results](docs/enhancement_query_store.md)) |
+| Enhancement 2: automated refresh of the sources | – | ✅ Done: every planted change found with no false alarms; the live check found October 2026 and a new Arabic column ([how it works and results](docs/enhancement_refresh.md)) |
+| Presentation and live demo | – | ⏳ Week 14 |
+| Project report | – | ⏳ Due 31 December 2026 |
 
 ## ✅ Verified against the source
 
@@ -158,6 +162,10 @@ GEMINI_API_KEY = "your-key-here"
 Get a free key at [Google AI Studio](https://aistudio.google.com/apikey). On Streamlit Community Cloud, paste the
 same line under **App settings → Secrets**.
 
+Optional: to store the query log in PostgreSQL (enhancement 1), add a second line, `QUERY_DB_URL`, with your
+database's connection string ([setup](docs/enhancement_query_store.md#setting-it-up)). Without it, the app stores the log in a
+local SQLite file, `logs/queries.db`.
+
 #### 3 · Run
 
 | Windows | macOS / Linux |
@@ -183,7 +191,7 @@ streamlit run src/dashboard/page.py
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/pipeline-dark.svg">
-  <img src="docs/images/pipeline.svg" alt="Three iGA datasets flow through load.py, prepare.py and run.py into analytics.py, which feeds the dashboard (live), the model tools and the report export (coming next)" width="100%">
+  <img src="docs/images/pipeline.svg" alt="Three iGA datasets flow through load.py, prepare.py and run.py into analytics.py, which feeds the dashboard (F2, F3), the model tools (F4, F6, F8) and the report export (F9); every part is built and tested" width="100%">
 </picture>
 
 One set of calculations feeds the dashboard, the model's tools and the report, so a figure is always computed
@@ -230,7 +238,7 @@ temperature 0). Held-out questions were run once, after v2 was frozen. Full plan
 | NotebookLM (vendor benchmark) | its own notebook with the same 11 sources | 87% | 93% | free plan, capped | 39.8 s |
 
 Cost uses Gemini 3.5 Flash-Lite paid-tier prices ($0.30 input / $2.50 output per 1M tokens, checked 28 Nov 2026).
-NotebookLM's latency was timed with a stopwatch, and its token use is not shown, so its cost cannot be measured. The group chose PriceLens BH v2: the six criteria and the reasons are in [`docs/benchmark.md`](docs/benchmark.md). The two enhancements will be added here.
+NotebookLM's latency was timed with a stopwatch, and its token use is not shown, so its cost cannot be measured. The group chose PriceLens BH v2: the six criteria and the reasons are in [`docs/benchmark.md`](docs/benchmark.md). The two enhancements and their measured effects are in [`docs/enhancement_query_store.md`](docs/enhancement_query_store.md) and [`docs/enhancement_refresh.md`](docs/enhancement_refresh.md).
 
 <details>
 <summary><b>Running the evaluation yourself</b></summary>
@@ -286,6 +294,9 @@ dataset **and of the seven documents** used for questions over documents are in 
 python -m scripts.check_dev_answers   # development questions that use the data (33 checks)
 python -m scripts.run_evaluation all  # final evaluation, all 31 test questions (see Evaluation)
 python -m scripts.check_against_iga   # our % changes vs iGA's own published % changes
+python -m scripts.measure_query_store # time each database save takes (enhancement 1)
+python -m scripts.refresh_sources     # compare Datasets 1-2 with what data.gov.bh publishes now (enhancement 2)
+python -m scripts.measure_refresh     # does the refresh check find every change, and only real ones? (enhancement 2)
 python -m pytest -q                   # automated tests
 ```
 </details>

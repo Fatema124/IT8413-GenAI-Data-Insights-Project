@@ -93,7 +93,7 @@ ground truths for those months first.
 
 1. **Detection, offline and reproducible.** `python -m scripts.measure_refresh` runs the comparison on copies of
    the committed files (random seed 2026) and appends every count to
-   `results/refresh_measurements.csv`:
+   [`results/refresh_measurements.csv`](../results/refresh_measurements.csv):
    1. *The September 2026 release, replayed.* Our copy is cut to August 2026, which is exactly the proposal's
       working copy (8,004 + 2,288 rows); the published file is the committed one. Expected: the 69 + 26 rows of
       September 2026 as new data, and nothing else.
@@ -133,9 +133,44 @@ Every change was found: the 95 replayed rows of September 2026 and all 123 plant
 all, with no false alarm, and all 10 cases got the expected result. The harmless differences, which include every value rewritten with fewer digits, were never
 reported as revisions.
 
-### 2-3. Live checks
+### 2. Live check from a member's computer
 
-Added after the first runs on a member's computer and on GitHub.
+Run on 3 December 2026 at 14:58 with `python -m scripts.refresh_sources`
+(report: [`results/refresh/refresh_2026-12-03.md`](../results/refresh/refresh_2026-12-03.md)):
+
+| | Dataset 1 | Dataset 2 |
+|---|---|---|
+| Download | 1.53 s, 992 KB | 1.07 s, 316 KB |
+| Portal: last modified | 30 Nov 2026, 13:01 (Bahrain time) | 30 Nov 2026, 13:01 |
+| Rows: our copy → published | 8,073 → 8,142 | 2,314 → 2,340 |
+| New rows | 69, all October 2026 | 26, all October 2026 |
+| Revised values (inside the working copy) | 0 (0) | 0 (0) |
+| Rows no longer published, renamed, repeated | 0, 0, 0 | 0, 0, 0 |
+| Columns added | 1: the category name in Arabic (التصنيف الفردي بحسب الغرض الأقسام والمجموعات) | 1: the nationality in Arabic (الجنسية) |
+| Result | check needed | check needed |
+
+The whole check took 4.4 s. It found two real changes since the group's copy of 13 October 2026:
+
+* **iGA published October 2026** (69 + 26 rows) and revised nothing earlier, so the app's answers, the test
+  set's ground truths and the evaluation scores all still match what iGA publishes.
+* **Both files gained a column**: the category name (Dataset 1) and the nationality (Dataset 2) in Arabic. The
+  pipeline ignores these columns and reads both files as before, but a change of format is what the check is
+  meant to report, so the result was *check needed* rather than *new data*.
+
+### 3. Live check on GitHub
+
+The workflow was run with **Run workflow** on 3 December 2026 at 15:06. From GitHub's servers it reached the
+portal (downloads of 2.12 s and 1.29 s), reported the same result as the member's computer, and opened issue
+#2, *Data refresh: check needed on data.gov.bh*, with the report.
+
+### Effect
+
+| | Before | With the enhancement |
+|---|---|---|
+| How the group learns of a new release or a revision | Only by opening the portal and comparing by hand | A report every Monday, and an issue when the data changed |
+| Time to know | Until someone looks | At most 7 days: iGA published October 2026 on Monday 30 November at 13:01; the next scheduled run (Monday 7 December, 07:41) would report it |
+| What is compared | – | Every published value (10,482 rows), in 4.4 s |
+| Effect on the app | – | None: the working copy stays at August 2026 until the group decides to update |
 
 ## How to run it
 
