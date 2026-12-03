@@ -7,6 +7,27 @@ Each answer and its scores are in the Results sheet of the
 [group workbook](../results/IT8413%20-%20Group%20Project%20Test%20Set%20and%20Results%20%28G2%29.xlsx),
 rows 126-156. "Results row" below means a row of that sheet.
 
+## Why NotebookLM
+
+The brief asks for a complete application built by a vendor, which every member can use at no cost, run on the
+same questions and scored on the same measures (section 8). The group chose NotebookLM because it meets these
+conditions and does the same job as our tool:
+
+- **It is free for every member.** Each member used the free plan with her own Google account.
+- **It answers from the sources it is given.** It was built for the same task as PriceLens BH: questions over a
+  set of documents and data, with each answer tied to the uploaded files. A general chat assistant also answers
+  from what it already knows, so it would test a different thing.
+- **It cites the passage it used.** Each citation opens the passage, so groundedness can be scored exactly as for
+  our tool, and its refusals can be judged by the same rule.
+- **It takes all 10 of our sources** (3 datasets and 7 documents): the CSV datasets, the CPI tables (as a Google
+  Sheet) and the PDF documents, including the Arabic ones, so both tools answer from the same material. Dataset 1
+  had to go in as two files, so the notebook holds 11 files (see Control).
+- **It comes from the same provider as our model.** Google runs both NotebookLM and the Gemini API, so the
+  governance comparison sets two Google services side by side.
+
+This makes the comparison a fair test of the trade-off the brief asks about: building our own tool against using a
+ready-made one.
+
 ## Control
 
 PriceLens BH lets the group decide how every answer is produced and repeat it. With NotebookLM the group decides
@@ -21,7 +42,8 @@ temperature, the search settings or tools for calculations.
 **Fitting the data to the tool.** PriceLens BH reads the original files. NotebookLM did not take them as they were:
 Dataset 1 was over its size limit as one file, so it went in as two files split by year (2017-2021 and 2022-2026,
 the same rows), and Dataset 3 had to be converted from .xlsx to a Google Sheet. The usage limit (see Cost) also
-meant each member ran her questions in her own account, in an identical notebook of the same 11 sources.
+meant each member ran her questions in her own account, in an identical notebook of the same 10 sources (11 files,
+with Dataset 1 in two parts).
 
 **Fixing and repeating.** When PriceLens BH failed, the group traced the cause and changed one setting: v2 raised
 held-out accuracy from 73% to 87%, and its results were then frozen so the runs can be repeated. With NotebookLM the
@@ -91,7 +113,7 @@ terms that rule out training unless feedback is sent, but the group cannot apply
 
 **Where the data is processed.** PriceLens BH keeps the datasets, the documents and the search index on the user's
 computer. Only the question, the tool results and the retrieved passages (4 per search in v1, up to 8 in v2) go to
-the Gemini API on Google's servers. NotebookLM processes everything on Google's servers: all 11 source files were
+the Gemini API on Google's servers. NotebookLM processes everything on Google's servers: all 10 sources (11 files) were
 uploaded whole to members' personal Google accounts, and Dataset 3 also passed through Google Drive to become a
 Google Sheet.
 
@@ -174,7 +196,7 @@ Terms pages were checked on 1 December 2026.
 | What PriceLens BH sends to Gemini, and what stays local | [responsible_ai.md](responsible_ai.md), section 3 (Data governance) |
 | Gemini API free-tier terms | [Gemini API Additional Terms of Service](https://ai.google.dev/gemini-api/terms), effective 23 March 2026 |
 | NotebookLM terms, training and feedback | [Learn about NotebookLM](https://support.google.com/notebooklm/answer/16164461) and [What happens when you send feedback](https://support.google.com/notebooklm/answer/17004255) |
-| 11 files uploaded whole; Dataset 3 through Google Drive | The group's NotebookLM setup (benchmark method in the report) |
+| 10 sources (11 files) uploaded whole; Dataset 3 through Google Drive | The group's NotebookLM setup (benchmark method in the report) |
 | September 2026 rows dropped by our pipeline | [data_pipeline.md](data_pipeline.md), section 3.1 (95 rows: 69 in Dataset 1, 26 in Dataset 2) |
 | Each calculation labelled as the app's own | [src/qa/engine.py](../src/qa/engine.py), line 106; Bahrain Open Government Data License v1.0, clause 3.3(b) |
 | NotebookLM quoted September 2026 (Q15) and gave its own changes (Q17) | Results rows 140 and 142, column O |

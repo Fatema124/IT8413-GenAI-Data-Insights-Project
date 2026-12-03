@@ -235,7 +235,7 @@ temperature 0). Held-out questions were run once, after v2 was frozen. Full plan
 | Baseline | all sources pasted into the prompt | 80% | 80% | $71.28 | 43.7 s |
 | v1 | the app: data tools + document search | 73% | 80% | $4.55 | 5.6 s |
 | **v2** | v1 + search with the user's own question too | **87%** | **100%** | **$4.33** | **4.8 s** |
-| NotebookLM (vendor benchmark) | its own notebook with the same 11 sources | 87% | 93% | free plan, capped | 39.8 s |
+| NotebookLM (vendor benchmark) | its own notebook with the same 10 sources | 87% | 93% | free plan, capped | 39.8 s |
 
 Cost uses Gemini 3.5 Flash-Lite paid-tier prices ($0.30 input / $2.50 output per 1M tokens, checked 28 Nov 2026).
 NotebookLM's latency was timed with a stopwatch, and its token use is not shown, so its cost cannot be measured. The group chose PriceLens BH v2: the six criteria and the reasons are in [`docs/benchmark.md`](docs/benchmark.md). The two enhancements and their measured effects are in [`docs/enhancement_query_store.md`](docs/enhancement_query_store.md) and [`docs/enhancement_refresh.md`](docs/enhancement_refresh.md).
