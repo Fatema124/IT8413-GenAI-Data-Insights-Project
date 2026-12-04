@@ -192,6 +192,15 @@ as a fact that the agency could not verify the specifications, which the correct
 - 31 questions is a small set: each held-out question moves a rate by 6.7 points.
 - Answers were scored by the group with AI assistance, not by independent judges.
 - Even at temperature 0 the model does not always give the same answer twice (for example the way it cites).
+  Each question was scored on one run. A repeat on 03/12/2026 (development questions only; 5 fresh conversations
+  each in v1 and v2, same settings) showed how much this matters:
+  - Q04: complete (MO 14/2008 Art. 1–3) in 2 of 4 v1 answers and 0 of 5 v2 answers, against "complete" in the
+    scored runs. Art. 1 was cited only when its passage (D8-A1) was retrieved: v1 2 of 5, v2 0 of 5.
+  - Q12: the release's p. 4 note on the education change was missed in 9 of 9 answers, because its passage
+    (D9-P4-w1) was not retrieved in any run; "collected annually" was missed in 6 of 9, although the passage that
+    says it (D9-P8-w1) was retrieved every time. This matches the scored "partially correct".
+  - 2 of the 20 runs stopped on the free-tier limit (429). Five runs per version is a small sample, so the rates
+    are rough; the scores in Section 6 are unchanged.
 - Costs use the published paid price on 28 Nov 2026; prices change.
 - v1 and v2 were run on the answering features (F4 – F8) on 28/11/2026 (rewritten development questions on
   30/11/2026). The report export (F9) and the query log and settings display (F10) were added afterwards. They

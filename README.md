@@ -144,7 +144,14 @@ Or run `python -m scripts.download_sources` to fetch it from iGA's website (its 
 
 The seven documents (Docs 4 – 10) may not be republished either. Put the PDFs in `data/documents/raw/` and
 Abrar's hand transcriptions (Docs 5, 7, 8) in `data/documents/transcribed/`, with the file names listed in
-[`docs/document_preparation.md`](docs/document_preparation.md). Then build the text and the search passages once:
+[`docs/document_preparation.md`](docs/document_preparation.md).
+
+The `prepare` step needs **poppler** (`pdftotext`, `pdftoppm`; the group used 24.02) and **Tesseract 5** with the
+English and Arabic languages (the group used 5.3.4), both on your `PATH`. On Windows, Git for Windows ships a
+different `pdftotext` (Xpdf 4.00): it splits Docs 9 – 10 into different paragraphs, and
+`tests/test_retrieval.py::test_passages_are_not_too_long` then fails. Check with `pdftotext -v`: Git's copy
+prints "Copyright 1996-2017 Glyph & Cog, LLC". Without Tesseract and `pdftoppm`, Docs 4 and 6 cannot be read,
+and `prepare` removes their old text. The app itself needs neither tool. Then build the text and the search passages once:
 
 ```bash
 python -m src.documents.prepare      # checks each file's fingerprint and extracts the text
