@@ -60,12 +60,13 @@ def summary(t: dict) -> dict:
 
 
 def by_day(t: dict) -> pd.DataFrame:
-    """Questions on each day (Bahrain time)."""
+    """Questions on each day (Bahrain time), from the first day to the last; a day without questions shows 0."""
     q = t["questions"]
     if q.empty:
         return pd.DataFrame(columns=["day", "questions"])
-    days = _times(q).dt.tz_localize(None).dt.normalize()
-    return days.value_counts().sort_index().rename_axis("day").reset_index(name="questions")
+    counts = _times(q).dt.tz_localize(None).dt.normalize().value_counts()
+    every_day = pd.date_range(counts.index.min(), counts.index.max(), freq="D")
+    return counts.reindex(every_day, fill_value=0).rename_axis("day").reset_index(name="questions")
 
 
 def by_version(t: dict) -> pd.DataFrame:
@@ -150,20 +151,29 @@ def statuses(t: dict) -> pd.DataFrame:
 # --------------------------------------------------------------------------
 # The Usage tab
 # --------------------------------------------------------------------------
-def _bar(df: pd.DataFrame, x: str, y: str, colour: str, horizontal: bool, x_title: str, y_title: str):
+def _bar(df: pd.DataFrame, x: str, y: str, colour: str, x_title: str, y_title: str):
+    """Horizontal bars, longest first (the most-asked categories)."""
     import altair as alt
 
-    if horizontal:
-        enc = dict(y=alt.Y(f"{x}:N", sort="-x", title=None, axis=alt.Axis(labelLimit=260, ticks=False, domain=False)),
-                   x=alt.X(f"{y}:Q", title=y_title, axis=alt.Axis(tickMinStep=1, format="d")))
-    else:
-        enc = dict(x=alt.X(f"{x}:T", title=x_title, axis=alt.Axis(format="%d %b", labelAngle=0, grid=False)),
-                   y=alt.Y(f"{y}:Q", title=y_title, axis=alt.Axis(tickMinStep=1, format="d")))
-    tip = [alt.Tooltip(f"{x}:{'N' if horizontal else 'T'}", title=x_title,
-                       **({} if horizontal else {"format": "%A %d %B %Y"})),
-           alt.Tooltip(f"{y}:Q", title=y_title)]
-    return alt.Chart(df).mark_bar(color=colour, cornerRadiusEnd=4, size=18 if horizontal else 14).encode(
-        **enc, tooltip=tip)
+    return alt.Chart(df).mark_bar(color=colour, cornerRadiusEnd=4, size=18).encode(
+        y=alt.Y(f"{x}:N", sort="-x", title=None, axis=alt.Axis(labelLimit=260, ticks=False, domain=False)),
+        x=alt.X(f"{y}:Q", title=y_title, axis=alt.Axis(tickMinStep=1, format="d")),
+        tooltip=[alt.Tooltip(f"{x}:N", title=x_title), alt.Tooltip(f"{y}:Q", title=y_title)])
+
+
+def _day_bars(df: pd.DataFrame, colour: str):
+    """One bar per day, each day labelled once and the bars centred on their day. (A time axis would tick every
+    few hours and repeat the same date, with the bars pushed to its two ends.)"""
+    import altair as alt
+
+    df = df.assign(label=df["day"].dt.strftime("%d %b"))
+    width = max(6, min(36, 540 // max(len(df), 1)))     # thin bars, narrower as the days add up
+    return alt.Chart(df).mark_bar(color=colour, cornerRadiusEnd=4, size=width).encode(
+        x=alt.X("label:O", sort=None, title="Day",
+                axis=alt.Axis(labelAngle=0, labelOverlap="greedy", ticks=False)),
+        y=alt.Y("questions:Q", title="Questions", axis=alt.Axis(tickMinStep=1, format="d")),
+        tooltip=[alt.Tooltip("day:T", title="Day", format="%A %d %B %Y"),
+                 alt.Tooltip("questions:Q", title="Questions")])
 
 
 def _load(url: str | None, saves_made: int = 0) -> dict:
@@ -216,7 +226,7 @@ def render(chart, colour: str = "#2a78d6") -> None:
                f"{s['follow_up_share']:.0f}% were follow-up questions · busiest hour {s['busiest_hour']:02d}:00.")
 
     st.markdown("**Questions per day**")
-    chart(_bar(by_day(t), "day", "questions", colour, False, "Day", "Questions"), height=220)
+    chart(_day_bars(by_day(t), colour), height=220)
 
     st.markdown("**By app version**")
     st.dataframe(by_version(t), hide_index=True)
@@ -231,7 +241,7 @@ def render(chart, colour: str = "#2a78d6") -> None:
         if top.empty:
             st.caption("No category looked up yet.")
         else:
-            chart(_bar(top, "category", "questions", colour, True, "Category", "Questions"),
+            chart(_bar(top, "category", "questions", colour, "Category", "Questions"),
                   height=max(160, 30 * len(top)))
     with right:
         st.markdown("**Households asked about**")

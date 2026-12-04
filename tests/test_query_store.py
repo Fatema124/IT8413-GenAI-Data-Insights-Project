@@ -236,6 +236,14 @@ def test_questions_per_day_use_bahrain_dates(stored):
     assert [d.strftime("%Y-%m-%d") for d in days["day"]] == ["2026-12-02", "2026-12-03"]
 
 
+def test_every_day_between_the_first_and_last_question_is_shown_once(stored):
+    later = stored["questions"].iloc[[0]].assign(question_id="q9", asked_at="2026-12-06T08:00:00+00:00")
+    t = dict(stored, questions=pd.concat([stored["questions"], later], ignore_index=True))
+    days = U.by_day(t)
+    assert [d.strftime("%d %b") for d in days["day"]] == ["02 Dec", "03 Dec", "04 Dec", "05 Dec", "06 Dec"]
+    assert list(days["questions"]) == [2, 1, 0, 0, 1]                  # days without questions show 0
+
+
 def test_each_version_is_measured_separately_with_the_evaluation_cost_formula(stored):
     v = U.by_version(stored).set_index("version")
     assert v.loc["v1", "questions"] == 2 and v.loc["v2", "questions"] == 1
