@@ -175,12 +175,12 @@ above), so they show that the analysis works from end to end rather than how the
 5.9% declined, no errors, every number checked in all of them, a median response of 1.5 s, and every one of the
 16 tool calls successful.
 
-**Next.** The group uses the live app over several days from 4 December, with questions of every kind and with
+**Next.** The group uses the live app over several days from 5 December, with questions of every kind and with
 both v1 and v2 (chosen under *Model and settings*). Before the report is submitted,
-`python -m scripts.analyse_query_log --since 2026-12-04` writes the analysis without the test questions of 2-3
-December. This section then reports what the record shows: which categories and households are asked about
-most, how often follow-up questions are used, how often the tool declines, and how v1 and v2 compare in real
-use.
+`python -m scripts.analyse_query_log --since 2026-12-05` writes the analysis without the group's test questions
+of 2-4 December. This section then reports what the record shows: which categories and households are asked
+about most, how often follow-up questions are used, how often the tool declines, and how v1 and v2 compare in
+real use.
 
 ## Setting it up
 

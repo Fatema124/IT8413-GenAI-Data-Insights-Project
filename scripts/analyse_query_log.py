@@ -2,7 +2,7 @@
 
     python -m scripts.analyse_query_log                      # the database in .streamlit/secrets.toml (Neon)
     python -m scripts.analyse_query_log --sqlite             # the local SQLite file instead
-    python -m scripts.analyse_query_log --since 2026-12-04   # only questions asked from that day (Bahrain time)
+    python -m scripts.analyse_query_log --since 2026-12-05   # only questions asked from that day (Bahrain time)
 
 --since leaves out the group's own test questions, asked before real use began.
 
