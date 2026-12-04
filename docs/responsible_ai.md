@@ -5,7 +5,9 @@ This assessment is about PriceLens BH **as built**: Gemini 3.5 Flash-Lite callin
 search over Docs 4-10, used by a consumer affairs department that answers ministers, journalists and members of
 the public. Evidence comes from the development runs of 27/11/2026 and from the final evaluation on all 31 test
 questions (runs of 28/11 and 30/11/2026, scored in the results workbook; see `docs/evaluation_plan.md` and
-`docs/failure_analysis.md`).
+`docs/failure_analysis.md`). PriceLens BH runs on members' computers and, for data questions, as a live app on
+Streamlit Community Cloud (pricelens-bh.streamlit.app). Two enhancements support it: a query log kept in a database
+(`docs/enhancement_query_store.md`) and a weekly check of the published data (`docs/enhancement_refresh.md`).
 
 ## 1. Potential harm
 
@@ -36,6 +38,11 @@ questions (runs of 28/11 and 30/11/2026, scored in the results workbook; see `do
 - **The failure analysis is part of the tool.** Every answer is logged with the passages it saw, so a wrong
   answer can be traced (`scripts/failure_analysis.py`). This is how the missing 15-working-day rule was found
   and fixed in v2.
+- **The record of use is kept and reviewed.** Every question and answer asked on the live app is stored in the
+  group's database (enhancement 1), so a wrong answer found later can still be traced after the app restarts
+  (0 of 10 test questions survived a restart without the database, 10 of 10 with it). A weekly check
+  (enhancement 2) reports when iGA publishes new or revised data, so the app's figures cannot go out of date
+  unnoticed.
 
 **Remaining exposure.** On the 15 held-out questions v2 answered 87% correctly and v1 73%, and every answer
 either version gave was supported by its cited passage (groundedness 100% for both). The errors that remain are
@@ -46,7 +53,9 @@ questions v2 also left out a shop's duty to keep to its own return policy (Q25),
 collection frequency for education prices although the retrieved passage gives it (Q12), declined one answerable question although the right passage was supplied (Q02), and
 once slightly overstated a rule (it said the consumer's consent must be in writing, Q06). An answer that looks
 complete can therefore still miss a condition, which is why limits 1 and 2 below ask users to check the cited
-article.
+article. On the live app the documents are not loaded, because the publishers' terms do not allow uploading them,
+so it answers from the data only. Questions about consumer rights must be asked on a member's computer, where the
+document search runs (limit 10).
 
 ## 2. Bias in the sources
 
@@ -81,11 +90,20 @@ What the published data does not record, and how it shows in answers:
 | Data preparation (Datasets 1-3) | Locally, on the user's computer (pandas) | Datasets 1-2: Bahrain Open Government Data License (v1.1, checked 03/12/2026); Dataset 3: iGA website Terms of Use | Public statistics. The licence allows use in applications with the set statement, the extraction date and a label on our own analysis, which the app shows. |
 | Document preparation and search (Docs 4-10) | Locally: OCR, passages and the multilingual search model (fastembed, about 0.22 GB, no API) | MOIC and iGA website Terms of Use: no republishing without permission | The files and their text are used only inside the tool, are not committed to the public repository (`data/documents/` and `results/*.jsonl` are git-ignored) and are submitted on Moodle, as the tutor advised. |
 | Answering (Gemini) | Google's servers, outside Bahrain, through the Gemini API with free-tier keys from Google AI Studio | Gemini API Additional Terms of Service (effective 23 March 2026, checked 1 December 2026) | What is sent: the user's question, the tool results (published aggregate index numbers) and the retrieved passages of public laws and releases (4 per search in v1, up to 8 in v2, plus linked 2026 amendments). None of this is personal data. Under the free tier ("Unpaid Services"), Google uses the content submitted and the responses to provide, improve and develop its products and machine-learning technologies, and human reviewers may read, annotate and process the input and output after it is disconnected from the account and API key. The terms say not to submit sensitive, confidential or personal information, so users must not type personal information into the question box (see Limits of use). The stricter rules for the European Economic Area, Switzerland and the UK do not apply in Bahrain. A paid tier would be required before handling any non-public material. |
-| The live app | Streamlit Community Cloud (pricelens-bh.streamlit.app) | | Runs the code and the public Datasets 1-2. Dataset 3 is fetched from iGA's website when the app starts and is used only inside the app, as on a member's computer. The documents are not uploaded, so questions over them run only on members' computers and in the demonstration. |
+| The live app | Streamlit Community Cloud (pricelens-bh.streamlit.app); Streamlit's documentation says all Community Cloud apps are hosted in the United States | Streamlit Terms of Use (Snowflake, last updated November 2025, checked 04/12/2026), which cover Community Cloud. They allow Community Cloud only for personal, non-commercial use, forbid apps that process sensitive personal information, and require users to be 18 or older. | Runs the code and the public Datasets 1-2. Dataset 3 is fetched from iGA's website when the app starts and is used only inside the app, as on a member's computer. The documents are not uploaded, so questions over them run only on members' computers and in the demonstration. Appropriate for a coursework demonstration on a free service; a department would need its own hosting, because the terms do not allow business use. |
 | Credentials | `.streamlit/secrets.toml` on each computer; the app's Secrets on Streamlit Community Cloud (the Gemini API key and the database address) | | Git-ignored; no key or password in the repository or its history. The weekly check on GitHub uses only the short-lived token GitHub gives each run. |
-| Query log (F10) | `logs/queries.jsonl` on each computer, and the group's PostgreSQL database on Neon (AWS US East) for the live app (enhancement 1) | | Holds each question and answer with its citations, settings, tokens and response time, to analyse how the tool is used. The Ask tab tells users that questions are stored and asks them not to type personal information; the Usage tab shows totals only, never the questions; only the group holds the database address. `logs/` is git-ignored. |
+| Query log (F10) | `logs/queries.jsonl` on each computer (with `logs/queries.db`, SQLite, when no database address is set), and the group's PostgreSQL database on Neon (AWS US East) for the live app (enhancement 1) | Neon Terms of Service (Databricks, last updated 14 October 2026, checked 04/12/2026) | Holds each question and answer with its citations, settings, tokens and response time, to analyse how the tool is used. When documents are used on a member's computer, the stored record also includes the passages used; it stays private to the group and is never published. The Ask tab tells users that questions are stored and asks them not to type personal information; the Usage tab shows totals only, never the questions; only the group holds the database address. `logs/` is git-ignored. The record is kept until the marks are released; then the Neon project and the local logs are deleted. |
 | Evaluation runs | Locally, as files | | Hold questions, answers and the passages used. Because they contain document text, the raw run files (`results/*.jsonl`, `results/final/`) stay out of the repository and only the scores are committed. |
-| Weekly data check (enhancement 2) | GitHub Actions, on GitHub's servers | Datasets 1-2: Bahrain Open Government Data License (v1.1) | Downloads only the public Datasets 1-2 from data.gov.bh, compares them with `data/raw/` and reports what changed in a GitHub issue. It changes no file and holds no secret. |
+| Weekly data check (enhancement 2) | GitHub Actions, on GitHub's servers | Datasets 1-2: Bahrain Open Government Data License (v1.1) | Downloads only the public Datasets 1-2 from data.gov.bh, compares them with `data/raw/` and reports what changed in a GitHub issue. It changes no file and holds no secret. Its first live run (3 December 2026) found October 2026 and opened issue #2, which stays open on purpose: when a new version is published, the check adds a comment there instead of opening a new issue every week. The group keeps the app on data to August 2026 so the evaluation stays valid. |
+
+**Where questions go.** On the live app a question is processed outside Bahrain at three points: Streamlit's
+servers in the United States, which run the app; Google's servers, for the answer; and the group's database in
+the United States, for the record. All are designed to hold no personal data: the Ask tab asks users not to type
+any, the Usage tab shows totals only, and only the group holds the database address. A department using the tool
+with real complaints would first need to check the Personal Data Protection Law (Law No. 30 of 2018), which the
+data licence names in clause 4, before storing questions outside Bahrain. Licence clause 3.2 asks users of the
+data to respect privacy, avoid discrimination and ensure transparency; sections 1-3 of this assessment are how the
+group meets it.
 
 ## 4. Societal and environmental impact
 
@@ -93,8 +111,9 @@ What the published data does not record, and how it shows in answers:
 journalists and the public. A tool that answers in seconds with citations could shorten response times and make
 answers more consistent. The risks grow with scale: staff and the public may trust a fluent answer without
 opening the cited passage (automation bias), and one systematic error, such as an out-of-date rule, would be
-repeated in every answer until it is found. The query log and the failure analysis allow such errors to be found,
-but only if someone reviews them regularly. The tool supports analysts; it does not replace a legal opinion or
+repeated in every answer until it is found. The query log, now kept in a database, and the failure analysis allow
+such errors to be found. The Usage tab and `python -m scripts.analyse_query_log` make a regular review quick, but
+someone must still do it, for example once a week. The tool supports analysts; it does not replace a legal opinion or
 the Consumer Protection Directorate's own decisions.
 
 **Computational resources (measured).** In the final evaluation a question used on average about 13,200 tokens
@@ -109,7 +128,9 @@ volume, so a paid tier would be needed. At the paid price ($0.30 input and $2.50
 28/11/2026), 1,000 held-out questions cost $4.33 with v2 and $4.55 with v1, against $71.28 with the baseline,
 about 16 times more. At 1,000 questions a day, v2 would cost about $1,580 a year. Ways to reduce the footprint:
 answer repeated questions from the log, keep top_k small, and use the smallest model that keeps accuracy, which
-is why Flash-Lite was chosen.
+is why Flash-Lite was chosen. The two enhancements add little. Each answer makes one database write (median 372 ms
+on the live app, done in the background, so the answer waits 0.07 ms), and the weekly check is one GitHub Actions
+run a week that downloads two CSV files (4.4 s in its first live run).
 
 ## 5. Limits of use: instructions for users
 
@@ -126,10 +147,14 @@ is why Flash-Lite was chosen.
 6. **Treat the 2016 "Know Your Right" guidance as background only.** Where it differs from Law 28/2026 or the
    Executive Regulation, the law applies.
 7. **Do not type personal information** (names, ID numbers, phone numbers, complaint details) into the question
-   box. Questions are sent to Google's servers.
+   box. Questions are sent to Google's servers and stored in the group's database, in the United States, to
+   analyse how the tool is used.
 8. **The data end in August 2026** (CPI) and the documents are the versions listed in `docs/sources.md`. Later
-   changes to prices or laws are not covered.
+   changes to prices or laws are not covered. iGA has since published later months (October 2026, found by the
+   weekly check on 3 December 2026); the app keeps August 2026 so that the evaluation stays valid.
 9. **If the answer says "This is not available in the sources", do not rephrase the question to force an
    answer.** Usually the refusal is the correct result. If you believe the documents do cover the question (the
    tool once declined a question whose answer it had been given, Q02, and in five answers said that one part of
    the question was not covered when it was), look up the article yourself or ask an analyst.
+10. **On the live app, ask only about the CPI data.** The law and guidance documents are not uploaded there, so
+    questions about consumer rights must be asked on a member's computer.

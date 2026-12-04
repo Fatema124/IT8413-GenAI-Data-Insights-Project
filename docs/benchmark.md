@@ -115,7 +115,9 @@ terms that rule out training unless feedback is sent, but the group cannot apply
 computer. Only the question, the tool results and the retrieved passages (4 per search in v1, up to 8 in v2) go to
 the Gemini API on Google's servers. NotebookLM processes everything on Google's servers: all 10 sources (11 files) were
 uploaded whole to members' personal Google accounts, and Dataset 3 also passed through Google Drive to become a
-Google Sheet.
+Google Sheet. This compares the runs made on a member's computer. On the live app, PriceLens BH itself runs on
+Streamlit's servers in the United States, with Datasets 1-2 but without the documents, and each question and answer
+is stored in the group's database on Neon (AWS US East); see `responsible_ai.md`, section 3.
 
 **Whose terms apply.** PriceLens BH falls under the Gemini API Additional Terms of Service (effective 23 March
 2026). On the free tier these let Google use the content to improve its products and let human reviewers read it.
