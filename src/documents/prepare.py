@@ -8,7 +8,8 @@ languages; the app itself does not, because it only reads the prepared text.
 
 Writes data/documents/text/doc<ID>.jsonl (one line per page) and
 data/documents/text/quality.json. Both are rebuilt from the PDFs, so neither
-is committed.
+is committed. If a document fails, its old doc<ID>.jsonl is removed, so the
+passages are never built from stale text.
 """
 from __future__ import annotations
 
@@ -67,8 +68,22 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+TOOLS = ("poppler (pdftotext, pdftoppm) and Tesseract 5 with English and Arabic "
+         "(docs/document_preparation.md)")
+
+
 def _run(cmd: list[str]) -> str:
-    return subprocess.run(cmd, check=True, capture_output=True, text=True).stdout
+    """Run poppler or Tesseract. If the program is missing or fails, the error names it, instead of
+    the bare system message (on Windows, "[WinError 2] The system cannot find the file specified")."""
+    try:
+        return subprocess.run(cmd, check=True, capture_output=True, text=True).stdout
+    except FileNotFoundError:
+        raise FileNotFoundError(f"'{cmd[0]}' was not found. Install {TOOLS}, and check that "
+                                f"'{cmd[0]}' runs in a new terminal (its folder must be on PATH).") from None
+    except subprocess.CalledProcessError as e:
+        detail = (e.stderr or "").strip().splitlines()
+        raise RuntimeError(f"'{cmd[0]}' stopped with exit code {e.returncode}"
+                           + (f": {detail[-1]}" if detail else "")) from None
 
 
 def text_layer(pdf: Path, page: int, layout: bool = True) -> str:
@@ -152,13 +167,20 @@ def main(argv: list[str] | None = None) -> int:
     TEXT_DIR.mkdir(parents=True, exist_ok=True)
     report = []
     for doc in DOCUMENTS:
+        out = TEXT_DIR / f"doc{doc.id}.jsonl"
         try:
             pages, q = prepare(doc)
-        except (FileNotFoundError, ValueError) as e:
-            print(f"  ✗ {e}")
-            report.append({"doc": doc.id, "error": str(e)})
+        except (FileNotFoundError, ValueError, RuntimeError) as e:
+            msg = str(e) if re.match(rf"Doc {doc.id}\b", str(e)) else f"Doc {doc.id}: {e}"
+            print(f"  ✗ {msg}")
+            if out.exists():
+                # A text left from an earlier run may not match this PDF or this code, and the
+                # passages would be built from it without warning, so it is removed.
+                out.unlink()
+                print(f"    Removed the old {out.name}; run this again once the problem is fixed.")
+            report.append({"doc": doc.id, "error": msg})
             continue
-        with open(TEXT_DIR / f"doc{doc.id}.jsonl", "w", encoding="utf-8") as fh:
+        with open(out, "w", encoding="utf-8") as fh:
             for pg in pages:
                 fh.write(json.dumps(pg, ensure_ascii=False) + "\n")
         extra = f", {q['confirmed_share']:.1%} of Arabic words confirmed by OCR" if "confirmed_share" in q else ""
