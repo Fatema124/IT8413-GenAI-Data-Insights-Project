@@ -25,6 +25,11 @@ _NUMBER = re.compile(r"(?<![A-Za-z0-9.])\d{1,3}(?:,\d{3})+(?:\.\d+)?|(?<![A-Za-z
 _SMALL_WORD_MAX = 12
 _FIGURE_AFTER = re.compile(r"\s*(%|per\s*cent|percent|percentage\s+points?|index\s+points?|points?|pts?\b)",
                            re.IGNORECASE)
+# In tool results only: a word of two or more letters glued to a number by the PDF text layer
+# ("account for2.8%", "April2019" in the iGA release) is split from it, so the number still counts
+# as evidence. One letter is left alone, so passage ids ("D9-P8-w1") and "v1" add no numbers.
+# Answers are not split: there "v1" must stay a name, not a figure.
+_GLUED_WORD = re.compile(r"(?<=[A-Za-z]{2})(?=\d)")
 
 
 def _numbers_with_context(text: str):
@@ -55,7 +60,7 @@ def numbers_in_result(obj) -> set[float]:
             if not (isinstance(x, float) and (math.isnan(x) or math.isinf(x))):
                 found.add(abs(float(x)))
         elif isinstance(x, str):
-            found.update(abs(v) for _, v, _ in numbers_in_text(x))
+            found.update(abs(v) for _, v, _ in numbers_in_text(_GLUED_WORD.sub(" ", x)))
         elif isinstance(x, dict):
             for k, v in x.items():
                 if k != "arguments":           # what the model sent, not what the code computed

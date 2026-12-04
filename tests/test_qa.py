@@ -421,6 +421,19 @@ def test_numbers_in_tool_results_include_numbers_inside_text():
     assert 1.0 not in found                            # True is not the number 1
 
 
+def test_numbers_glued_to_a_word_in_a_passage_count_as_evidence():
+    # iGA CPI Sep 2023 p. 8 reads "account for2.8%" in its text layer (passage D9-P8-w1)
+    found = N.numbers_in_result({"passages": [{"id": "D9-P8-w1", "text": "Those items account for2.8% of "
+                                               "the total weight. Beginning in April2019, rents..."}]})
+    assert {2.8, 2019.0} <= found
+    assert N.unsupported_numbers("They are 2.8% of the basket.", found) == []
+    assert not {9.0, 8.0} & found                      # one letter before a digit (ids) adds nothing
+
+
+def test_a_number_glued_to_a_word_in_the_answer_is_still_not_a_figure():
+    assert N.numbers_in_text("version v1 and for2.8") == []
+
+
 # --------------------------------------------------------------------------
 # The Streamlit section's helpers
 # --------------------------------------------------------------------------
