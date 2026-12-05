@@ -47,7 +47,8 @@ def numbers_in_text(text: str) -> list[tuple[str, float, int]]:
 
 
 def numbers_in_result(obj) -> set[float]:
-    """Every number inside a tool result: numeric values and numbers written in its strings.
+    """Every number inside a tool result: numeric values, numbers written in its strings, and numbers in its
+    keys, which the code writes too ("average_2023" names the year that average belongs to).
 
     The "arguments" entry is skipped: it echoes what the model asked for, so it proves nothing.
     """
@@ -64,6 +65,7 @@ def numbers_in_result(obj) -> set[float]:
         elif isinstance(x, dict):
             for k, v in x.items():
                 if k != "arguments":           # what the model sent, not what the code computed
+                    walk(k)                    # e.g. "average_2023" in compare_annual_averages
                     walk(v)
         elif isinstance(x, (list, tuple, set)):
             for v in x:

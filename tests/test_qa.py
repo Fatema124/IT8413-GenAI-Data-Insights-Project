@@ -430,6 +430,16 @@ def test_numbers_glued_to_a_word_in_a_passage_count_as_evidence():
     assert not {9.0, 8.0} & found                      # one letter before a digit (ids) adds nothing
 
 
+def test_a_year_named_in_a_result_key_counts_as_evidence():
+    # compare_annual_averages names the two years only in its keys; "compared to 2023" was flagged (05/12/2026)
+    result = {"code": "11", "average_2023": 103.8833, "average_2024": 111.45, "change_pct": 7.2838,
+              "arguments": {"year_a": 2022}}
+    found = N.numbers_in_result(result)
+    assert {2023.0, 2024.0} <= found and 2022.0 not in found          # the model's own arguments still prove nothing
+    answer = "Prices rose by 7.3% in 2024 compared to 2023, from 103.9 to 111.5."
+    assert N.unsupported_numbers(answer, found) == []
+
+
 def test_a_number_glued_to_a_word_in_the_answer_is_still_not_a_figure():
     assert N.numbers_in_text("version v1 and for2.8") == []
 
