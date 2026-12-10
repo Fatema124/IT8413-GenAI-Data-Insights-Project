@@ -143,3 +143,13 @@ def test_v2_differs_from_v1_in_one_setting_only():
     s.use_version("v1")
     changed = {k for k in one if one[k] != two[k]} - {"retrieval_version"}
     assert changed == {"search_question_too"}
+
+
+def test_v3_keeps_the_retrieval_settings_of_v2():
+    from src.documents import settings as s
+    s.use_version("v2"); two = s.as_dict()
+    s.use_version("v3"); three = s.as_dict()
+    s.use_version("v1")
+    assert {k: v for k, v in two.items() if k != "retrieval_version"} == \
+        {k: v for k, v in three.items() if k != "retrieval_version"}
+    assert s.SEARCH_QUESTION_TOO is False and s.VERSION == "v1"

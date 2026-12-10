@@ -54,7 +54,8 @@ def citations(record: dict) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--version", default="v1", choices=sorted(doc_settings.VERSIONS))
+    # v1 and v2 only: the v3 draft's development questions are run with scripts/run_evaluation.py --split development
+    ap.add_argument("--version", default="v1", choices=("v1", "v2"))
     ap.add_argument("--run", default=None, help="run name (default: <version>-dev)")
     a = ap.parse_args()
     run = a.run or f"{a.version}-dev"

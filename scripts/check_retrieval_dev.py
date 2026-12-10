@@ -12,8 +12,9 @@ or used to tune retrieval before the final evaluation.
 
 These are the development questions as they stood for the failure analysis and the v2
 intervention (7.4, 7.5, before 28/11/2026). Questions 12, 16 and 25 were rewritten on
-30/11/2026 after the tutor's feedback (results/test_set_changes.csv); they are kept here
-unchanged so that the earlier development runs can be reproduced.
+30/11/2026 after the tutor's feedback, and 2, 4, 6 and 25 reworded between 06/12 and 11/12/2026
+after the feedback of 06/12 (results/test_set_changes.csv); they are kept here unchanged so
+that the earlier development runs can be reproduced.
 """
 from __future__ import annotations
 
@@ -22,7 +23,7 @@ import sys
 from src.documents import settings
 from src.documents.retrieve import Retriever
 
-# question number, question (as in the test set), passages that hold the answer
+# question number, question (as in the test set before 30/11/2026), passages that hold the answer
 ANSWERABLE = [
     (2, "A shop sells a used phone in instalments. What must its invoice contain?", {"D6-A4"}),
     (4, "A shop advertised a television at a set price in a newspaper, then charged a higher price at the "

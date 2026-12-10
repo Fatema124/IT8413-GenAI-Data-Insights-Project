@@ -13,7 +13,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.12-1f5fae?style=flat-square&logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-dashboard-1f5fae?style=flat-square&logo=streamlit&logoColor=white)](https://streamlit.io)
-[![Tests](https://img.shields.io/badge/tests-288%20passing-0f7a5c?style=flat-square)](tests/test_pipeline.py)
+[![Tests](https://img.shields.io/badge/tests-348%20passing-0f7a5c?style=flat-square)](tests/test_pipeline.py)
 [![Development checks](https://img.shields.io/badge/development%20checks-33%2F33-0f7a5c?style=flat-square)](scripts/check_dev_answers.py)
 [![Data](https://img.shields.io/badge/data-iGA%2C%20Kingdom%20of%20Bahrain-c9a227?style=flat-square)](https://www.data.gov.bh)
 
@@ -32,7 +32,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/stats-dark.svg">
-  <img src="docs/images/stats.svg" alt="At a glance: 10,376 monthly records prepared; 3 official iGA datasets; 68 spending categories plus the overall index; prices from 2010 to 2026; 100% match with iGA's own table (5,574 values); 288 automated tests" width="100%">
+  <img src="docs/images/stats.svg" alt="At a glance: 10,376 monthly records prepared; 3 official iGA datasets; 68 spending categories plus the overall index; prices from 2010 to 2026; 100% match with iGA's own table (5,574 values); 348 automated tests" width="100%">
 </picture>
 
 <br><br>
@@ -97,7 +97,7 @@ Every question is recorded with the settings that produced its answer (F10) in a
 | Question answering over data, combined questions and follow-ups | F4 · F6 · F8 | ✅ Done ([`src/qa/`](src/qa/)) |
 | Document retrieval, citations and refusal | F5 · F7 | ✅ Done ([`src/documents/`](src/documents/)) |
 | Query log, configuration display and report export | F9 · F10 | ✅ Done ([how they work](docs/query_log_and_report.md)) |
-| Evaluation runs (control, baseline, v1, v2) | – | ✅ Done ([evaluation plan and results](docs/evaluation_plan.md)) |
+| Evaluation runs (control, baseline, v1, v2) | – | ✅ Done; 8 development questions reworded after the feedback of 06/12/2026 are to be re-run ([evaluation plan and results](docs/evaluation_plan.md)) |
 | Responsible AI assessment | – | ✅ Done ([harm, bias, governance and limits of use](docs/responsible_ai.md)) |
 | Vendor benchmark (NotebookLM) | – | ✅ Done ([results and our choice](docs/benchmark.md)) |
 | Enhancement 1: query log in a database, with a Usage tab | – | 🔄 Built and measured: 10 of 10 questions kept across a restart, and answers no longer wait for the save. The analysis of real use follows after a few days ([how it works and results](docs/enhancement_query_store.md)) |
@@ -115,7 +115,7 @@ Every question is recorded with the settings that produced its answer (F10) in a
 | Dataset 2 vs iGA's Table 3 | **179** inconsistent values found in 2022, kept as published and flagged in the dashboard |
 | 2010 headline, derived from iGA's 12-month changes | December 2010 computed two ways agrees to **0.000** points |
 | Dataset 3 version | SHA-256 fingerprint matches the group's copy on every build |
-| Automated tests | **288** (all pass; 8 need the prepared documents and 1 needs a test PostgreSQL database, and are skipped without them) |
+| Automated tests | **348** (all pass; 8 need the prepared documents and 1 needs a test PostgreSQL database, and are skipped without them) |
 
 The 15 held-out test questions were run once, in the final evaluation, after v2 was frozen.
 
@@ -258,7 +258,10 @@ You need the Gemini key (step 2), Dataset 3 (step 1) and the documents (step 1b)
 ```bash
 python -m scripts.run_evaluation control     # or baseline, v1, v2
 python -m scripts.run_evaluation all         # the four, one after the other
-python -m scripts.run_evaluation v2 --only 3,13   # re-run some questions (e.g. after a rate-limit error)
+python -m scripts.run_evaluation v2 --only 2,13   # re-run some questions (a held-out one also needs --rerun-held-out)
+python -m scripts.run_evaluation v2 --testset results/phrasing_check.csv --name v2-phrasing   # everyday-wording check
+python -m scripts.run_evaluation v3 --split development   # v3 draft: only once V3_ASPECT is chosen (docs/question_answering.md)
+python -m scripts.run_evaluation v3 --split held-out      # then, once v3 is frozen, its held-out questions once
 ```
 
 The questions are read from `results/test_set.csv`. Each run writes:
@@ -269,9 +272,14 @@ The questions are read from `results/test_set.csv`. Each run writes:
 | `results/final/<run>.jsonl` | the full record: tool calls, retrieved passages, tokens, settings | no (quotes document text) |
 | `results/<run>.jsonl`, `results/<run>_scores.csv` | the same answers in the format of `scripts.failure_analysis` | no |
 
-Copy the CSV rows into the workbook's *Results* sheet and score them there. After scoring,
-`python -m scripts.failure_analysis v1 --testset results/test_set.csv` runs the failure analysis on all questions.
-The held-out questions are part of every run, so use this script only for a final evaluation.
+`<run>` is the configuration, or the `--name` given with another question file. Copy the CSV rows into the
+workbook's *Results* sheet and score them there; rows of a `--name` run (Run label such as `v2-phrasing`) go in a
+sheet of their own, so that *Results* holds the test set only. Every run writes the score
+columns of `results/<run>_scores.csv` empty, so after scoring run `python -m scripts.scores_from_workbook all`
+(and `v3` if v3 is run; a `--name` run is scored by hand in its own sheet);
+then `python -m scripts.failure_analysis v1 --testset results/test_set.csv` runs the failure analysis on all
+questions. Held-out questions are run once: the script refuses to run a held-out question again when its answer
+is already saved (unless `--rerun-held-out`), so use the test set only for a final evaluation.
 </details>
 
 ## 📚 Data

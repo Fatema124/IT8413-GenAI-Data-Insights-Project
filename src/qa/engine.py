@@ -40,7 +40,7 @@ from src.pipeline.tools import BAD_INPUT, NOT_AVAILABLE, OK, TOOL_DECLARATIONS, 
 
 from . import numbers as N
 from . import settings
-from .prompts import SYSTEM_PROMPT
+from .prompts import system_prompt
 
 ANSWERED, DECLINED, ERROR = "answered", "declined", "error"
 # Tool results whose numbers count as computed: a figure ("ok"), or what the data covers
@@ -208,7 +208,7 @@ class DataQA:
         run_settings = {**settings.as_dict(), "model": self.model}
         if self.documents is not None:
             from src.documents import prompt as doc_prompt, settings as doc_settings
-            run_settings.update(doc_settings.as_dict(), prompt=f"{settings.PROMPT_VERSION}+{doc_prompt.PROMPT_VERSION}")
+            run_settings.update(doc_settings.as_dict(), prompt=f"{settings.prompt_label()}+{doc_prompt.PROMPT_VERSION}")
         ans = Answer(question=question, answer="", status=ERROR, settings=run_settings)
         if not question:
             ans.error = ans.answer = "Please type a question."
@@ -226,11 +226,11 @@ class DataQA:
     # ------------------------------------------------------------------ internals
     def _config(self):
         from google.genai import types
-        prompt, extra = SYSTEM_PROMPT, ()
+        prompt, extra = system_prompt(settings.prompt_version()), ()     # v1 prompt for v1 and v2; v3: the chosen change
         if self.documents is not None:
             from src.documents.prompt import DOCUMENT_RULES
             from src.documents.tool import DECLARATION
-            prompt, extra = SYSTEM_PROMPT + DOCUMENT_RULES, (DECLARATION,)
+            prompt, extra = prompt + DOCUMENT_RULES, (DECLARATION,)
         return types.GenerateContentConfig(
             system_instruction=prompt,
             temperature=settings.TEMPERATURE,

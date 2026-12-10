@@ -27,10 +27,21 @@ results/*.jsonl
 # Final evaluation runs (scripts/run_evaluation.py): full records quote MOIC document text.
 # The answers and scores are kept in the results workbook instead.
 results/final/
+results/final-*/
 results/control_scores.csv
 results/baseline_scores.csv
 results/v1_scores.csv
 results/v2_scores.csv
+# The v3 draft and every --name run (such as the everyday-wording check, v2-phrasing): the same rule.
+# v1-dev and v2-dev (scored development runs, scripts/run_dev_documents.py) stay in git.
+results/v3_scores.csv
+results/control-*_scores.csv
+results/baseline-*_scores.csv
+results/v1-*_scores.csv
+results/v2-*_scores.csv
+results/v3-*_scores.csv
+!results/v1-dev_scores.csv
+!results/v2-dev_scores.csv
 
 # Query log (F10): every question and answer asked in the app; it quotes MOIC document text
 logs/

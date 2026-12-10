@@ -84,3 +84,41 @@ def test_engine_passes_the_users_question_to_the_search(data, docs):
         s.use_version("v1")
     reasons = {h["id"]: h["reason"] for h in ans.retrieval[0]["hits"]}
     assert reasons.get("D6-A16") == "question" and ans.settings["retrieval_version"] == "v2"
+
+
+def test_v1_and_v2_with_documents_send_the_measured_prompt_exactly(data, docs):
+    from src.documents import settings as s
+    from src.documents.prompt import DOCUMENT_RULES
+    from src.qa import settings as qs
+    from src.qa.prompts import SYSTEM_PROMPT
+    try:
+        for v in ("v1", "v2"):
+            s.use_version(v)
+            qs.VERSION = v
+            client = FakeClient(turn(text("Hello.")))
+            ans = DataQA(data, client, documents=docs).ask("hi")
+            assert client.models.requests[0]["config"].system_instruction == SYSTEM_PROMPT + DOCUMENT_RULES
+            assert ans.settings["prompt"] == "v1+docs-v1"
+    finally:
+        s.use_version("v1")
+        qs.VERSION = "v1"
+
+
+def test_v3_adds_the_unchanged_document_rules_to_the_v3_prompt(data, docs):
+    from src.documents import settings as s
+    from src.documents.prompt import DOCUMENT_RULES
+    from src.qa import prompts
+    from src.qa import settings as qs
+    s.use_version("v3")
+    qs.VERSION = "v3"
+    prompts.V3_ASPECT = "refusal-scope"
+    try:
+        client = FakeClient(turn(text("Hello.")))
+        ans = DataQA(data, client, documents=docs).ask("hi")
+        assert client.models.requests[0]["config"].system_instruction == \
+            prompts.v3_prompt("refusal-scope") + DOCUMENT_RULES
+        assert ans.settings["prompt"] == "v3-refusal-scope+docs-v1" and ans.settings["search_question_too"] is True
+    finally:
+        s.use_version("v1")
+        qs.VERSION = "v1"
+        prompts.V3_ASPECT = None

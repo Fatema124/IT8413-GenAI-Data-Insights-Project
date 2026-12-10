@@ -1,10 +1,18 @@
-"""System prompt for questions over the data (F4), version v1.
+"""System prompt for questions over the data (F4): version v1, and a draft v3 (not run).
 
 Design (prompting + tool use, brief Section 3): the model writes the words,
 the tools compute the numbers. The model is never shown the data itself;
 it can only see what the tools return, so it has no figures of its own to
 quote. src/qa/numbers.py then checks the finished answer: any number that no
 tool returned is flagged to the user.
+
+v1 and v2 use SYSTEM_PROMPT, unchanged since v1 was measured. The v3 draft, for a possible second
+intervention (brief 7.5), is not run. It holds two candidate changes, each one aspect of the tool
+(V3_ASPECTS): everyday words for categories (rule 10) and refusals for everyday questions (rule 9).
+v3 is the candidate chosen from v2's development and everyday-wording failures, if one of them aims at
+the largest category (docs/question_answering.md, "Everyday wording"). Until V3_ASPECT names it, v3 has
+no prompt. `system_prompt(version)` returns the prompt of a prompt version (src/qa/settings.py
+PROMPT_VERSIONS).
 """
 from __future__ import annotations
 
@@ -77,3 +85,61 @@ STYLE
 13. Earlier questions and answers in this conversation are context for follow-up questions such as
     "and for Bahraini households?". Call the tools again for any new figure.
 """
+
+
+# --------------------------------------------------------------------------
+# v3 draft (possible second intervention, brief 7.5): two candidate changes, one aspect each
+# --------------------------------------------------------------------------
+# Brief 7.5 allows one aspect per intervention, so v3 is one of these, chosen at step 3 of
+# docs/question_answering.md ("Everyday wording") from v2's development and everyday-wording failures.
+# Until V3_ASPECT names it there is no v3 prompt, and scripts/run_evaluation.py refuses to run v3.
+# Each candidate keeps the whole v1 text and adds sentences to one rule, by an exact replacement, so it
+# differs from v1 in that rule only (tests/test_qa.py). It is built when asked for, never at import, so
+# v1 and v2 do not depend on the draft.
+V3_ASPECTS = {
+    # Rule 10: everyday words for categories (the wording of the prompt). The examples leave out the words
+    # and categories of results/phrasing_check.csv, and the rents and education that held-out Q24 and Q29 name.
+    "everyday-words": ("""   list_categories to find the right code). If the question itself is unclear, ask the user one
+   short question instead of answering.
+""", """   list_categories to find the right code). If the question itself is unclear, ask the user one
+   short question instead of answering.
+   People often use everyday words instead of the official category names (for example "healthcare",
+   "cigarettes", "mobile phones" or "furniture"). Such a word does not make a question unclear: map it
+   to the closest category, calling list_categories if the tool finds no match or several, and name the
+   official category in your answer so the reader knows what was measured. A category's index never
+   stands in for something the data does not record, such as the price of a single product (rule 9).
+"""),
+    # Rule 9: refusals for everyday questions (the instructions used for refusals).
+    "refusal-scope": ("""   a missing figure with a different one (for example a weight with an index level).
+""", """   a missing figure with a different one (for example a weight with an index level).
+   Broad questions and everyday wording do not change what the data contains: a question, or the part of
+   one, that needs a forecast, the cause of a price change, the price of a single product or at a named
+   shop, or a figure by governorate from the data gets that sentence as above (first only when no part can
+   be answered). A cause or rule that a document passage states is answered from that passage.
+"""),
+}
+V3_ASPECT: str | None = None     # set to one key of V3_ASPECTS at step 3, before any v3 run
+
+
+def _replace_once(text: str, old: str, new: str) -> str:
+    if text.count(old) != 1:
+        raise ValueError(f"v3 prompt: expected this v1 text exactly once: {old[:60]!r}")
+    return text.replace(old, new)
+
+
+def v3_prompt(aspect: str) -> str:
+    """SYSTEM_PROMPT with the one candidate change `aspect` of the v3 draft."""
+    old, new = V3_ASPECTS[aspect]
+    return _replace_once(SYSTEM_PROMPT, old, new)
+
+
+def system_prompt(prompt_version: str = "v1") -> str:
+    """The system prompt of a prompt version ("v1" for settings v1 and v2, "v3" for settings v3)."""
+    if prompt_version == "v1":
+        return SYSTEM_PROMPT
+    if prompt_version == "v3":
+        if V3_ASPECT is None:
+            raise ValueError("v3 has no prompt yet: set V3_ASPECT in src/qa/prompts.py to the change chosen at "
+                             'step 3 of docs/question_answering.md ("Everyday wording").')
+        return v3_prompt(V3_ASPECT)
+    raise KeyError(prompt_version)

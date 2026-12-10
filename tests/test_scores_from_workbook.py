@@ -65,3 +65,15 @@ def test_fill_writes_scores_and_keeps_the_answers(tmp_path):
 
 def test_question_numbers_match_the_test_set():
     assert S.qid("Q05") == "5" and S.qid("Q13") == "13" and S.qid("") == ""
+    assert S.qid("P08") == S.qid("8") == S.qid("Q13a") == ""            # a check-set id is never a test question
+
+
+def test_a_check_set_row_never_overwrites_a_test_question():
+    sheet = SHEET + [sheet_row("v2", "P02", "Incorrect", "Ungrounded", "Answered an answerable question", "Partial")]
+    assert S.workbook_scores(sheet, "v2") == S.workbook_scores(SHEET, "v2")
+
+
+def test_v3_rows_can_be_copied_but_all_stays_the_four_configurations():
+    assert S.ALL == ("control", "baseline", "v1", "v2") and S.RUN_LABEL["v3"] == "v3"
+    sheet = SHEET + [sheet_row("v3", "Q02", "Correct", "Grounded", "Answered an answerable question", "Complete")]
+    assert set(S.workbook_scores(sheet, "v3")) == {"2"} and S.workbook_scores(SHEET, "v3") == {}

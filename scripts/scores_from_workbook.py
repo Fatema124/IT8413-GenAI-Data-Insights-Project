@@ -3,6 +3,7 @@
     python -m scripts.scores_from_workbook v1
     python -m scripts.scores_from_workbook v2
     python -m scripts.scores_from_workbook all          # control, baseline, v1, v2
+    python -m scripts.scores_from_workbook v3           # only if the v3 draft is run and its rows are scored
 
 The group scores every answer in the Results sheet of the workbook (brief 7.3).
 scripts/run_evaluation.py writes results/<run>_scores.csv with the answers but empty
@@ -29,7 +30,8 @@ from src.pipeline import config
 
 RESULTS = config.REPO_ROOT / "results"
 WORKBOOK = RESULTS / "IT8413 - Group Project Test Set and Results (G2).xlsx"
-RUN_LABEL = {"control": "Control", "baseline": "Baseline", "v1": "v1", "v2": "v2"}
+RUN_LABEL = {"control": "Control", "baseline": "Baseline", "v1": "v1", "v2": "v2", "v3": "v3"}
+ALL = ("control", "baseline", "v1", "v2")                # what "all" copies: the four configurations
 
 ACCURACY = {"correct": "correct", "partially correct": "partial", "incorrect": "incorrect"}
 GROUNDEDNESS = {"grounded": "grounded", "ungrounded": "ungrounded", "not applicable": "n/a"}
@@ -52,9 +54,10 @@ def _label(table: dict, value, what: str, where: str) -> str:
 
 
 def qid(label) -> str:
-    """'Q05' -> '5' (the numbering of results/test_set.csv)."""
-    m = re.search(r"\d+", str(label or ""))
-    return str(int(m.group())) if m else ""
+    """'Q05' -> '5' (the numbering of results/test_set.csv). Any other label, such as a check-set
+    question 'P08', gives '', so its scores can never land on a test-set question."""
+    m = re.fullmatch(r"\s*[Qq](\d+)\s*", str(label or ""))
+    return str(int(m.group(1))) if m else ""
 
 
 def workbook_scores(rows: list[tuple], run: str) -> dict[str, dict]:
@@ -69,6 +72,8 @@ def workbook_scores(rows: list[tuple], run: str) -> dict[str, dict]:
         if str(row[col["Run"]] or "").strip() != RUN_LABEL[run]:
             continue
         q, where = qid(row[col["QID"]]), f"Results row {n}"
+        if not q:
+            continue
         category = re.sub(r"\s+", " ", str(row[col["Failure category"]] or "")).strip()
         out[q] = {"accuracy": _label(ACCURACY, row[col["Accuracy"]], "accuracy", where),
                   "groundedness": _label(GROUNDEDNESS, row[col["Groundedness"]], "groundedness", where),
@@ -115,7 +120,7 @@ def main(argv: list[str]) -> int:
         return 2
     path = Path(argv[argv.index("--workbook") + 1]) if "--workbook" in argv else WORKBOOK
     sheet = read_results_sheet(path)
-    for run in (RUN_LABEL if argv[0] == "all" else (argv[0],)):
+    for run in (ALL if argv[0] == "all" else (argv[0],)):
         target = RESULTS / f"{run}_scores.csv"
         if not target.exists():
             print(f"{target.name} not found: it is written by scripts/run_evaluation.py "

@@ -26,11 +26,15 @@ FOLLOW_AMENDMENTS = True  # with a 2012 article that Law 28/2026 changed, also g
 # its top passages to those of the model's query (docs/failure_analysis.md).
 SEARCH_QUESTION_TOO = False
 
-VERSIONS = {"v1": {"SEARCH_QUESTION_TOO": False}, "v2": {"SEARCH_QUESTION_TOO": True}}
+# v3 (a draft for a possible second intervention, not run) keeps v2's retrieval: it changes the prompt only
+# (src/qa/settings.py PROMPT_VERSIONS, src/qa/prompts.py V3_ASPECTS).
+VERSIONS = {"v1": {"SEARCH_QUESTION_TOO": False}, "v2": {"SEARCH_QUESTION_TOO": True},
+            "v3": {"SEARCH_QUESTION_TOO": True}}
 
 
 def use_version(version: str) -> None:
-    """Switch to the settings of v1 or v2 (evaluation runs; v2 differs from v1 in one setting)."""
+    """Switch to the settings of v1, v2 or v3 (evaluation runs; v2 differs from v1 in one setting,
+    v3 has v2's retrieval settings)."""
     global VERSION
     for name, value in VERSIONS[version].items():
         globals()[name] = value

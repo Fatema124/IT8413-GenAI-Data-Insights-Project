@@ -485,3 +485,133 @@ def test_a_question_appears_at_once_and_the_examples_go():
     assert block.index("intro.empty()") < block.index("st.markdown(safe_markdown(question))") < block.index(").ask(")
     assert "with conversation:" in block                          # above the question box, with earlier turns
     assert ask.FIRST_PLACEHOLDER != ask.FOLLOW_UP_PLACEHOLDER      # the box's hint changes after the first answer
+
+
+# --------------------------------------------------------------------------
+# v3 draft (possible second intervention, not run): the prompt only; v1 and v2 keep the v1 prompt
+# --------------------------------------------------------------------------
+# SHA-256 of the prompts that v1 and v2 were measured with. Their inputs (src/qa/prompts.py,
+# src/documents/prompt.py, config.DATA_END, NOT_AVAILABLE_SENTENCE) last changed on 26-27/11/2026,
+# before the runs of 28/11 and 30/11, and the values are those of commit 02f2983. If one fails, the
+# v1 and v2 results no longer describe the tool: put the prompt back, do not update the hash.
+V1_PROMPT_SHA256 = "fe94f84c9488a8aa9d107262bf81db4fe14db0c03758eacbcd2297fab897af52"
+V1_PROMPT_WITH_DOCUMENTS_SHA256 = "3164426c85a5546a5e4771b5272388d3b40ea47f486caff02f445e11a58c4a55"
+
+
+def test_the_v1_prompt_is_the_one_v1_and_v2_were_measured_with():
+    import hashlib
+    from src.documents.prompt import DOCUMENT_RULES
+    assert hashlib.sha256(SYSTEM_PROMPT.encode("utf-8")).hexdigest() == V1_PROMPT_SHA256
+    assert hashlib.sha256((SYSTEM_PROMPT + DOCUMENT_RULES).encode("utf-8")).hexdigest() == \
+        V1_PROMPT_WITH_DOCUMENTS_SHA256
+
+
+@pytest.fixture
+def version():
+    """Set the settings version for one test; v1 is put back afterwards."""
+    def use(v):
+        settings.VERSION = v
+    yield use
+    settings.VERSION = "v1"
+
+
+def test_v1_and_v2_keep_the_v1_prompt_word_for_word(data, version):
+    from src.qa.prompts import system_prompt
+    assert system_prompt("v1") is SYSTEM_PROMPT and settings.PROMPT_VERSIONS == {"v1": "v1", "v2": "v1", "v3": "v3"}
+    for v in ("v1", "v2"):
+        version(v)
+        client = FakeClient(turn(text("It was 102.4.")))
+        ans = DataQA(data, client).ask("What was the headline CPI in March 2026?")
+        assert client.models.requests[0]["config"].system_instruction == SYSTEM_PROMPT
+        assert (ans.settings["version"], ans.settings["prompt"]) == (v, "v1")
+
+
+@pytest.fixture
+def v3_change():
+    """Choose one of the v3 candidate changes for one test; afterwards none is chosen, as in the draft."""
+    from src.qa import prompts
+    def use(aspect):
+        prompts.V3_ASPECT = aspect
+    yield use
+    prompts.V3_ASPECT = None
+
+
+def test_v3_has_no_prompt_until_one_change_is_chosen():
+    from src.qa import prompts
+    assert prompts.V3_ASPECT is None and set(prompts.V3_ASPECTS) == {"everyday-words", "refusal-scope"}
+    with pytest.raises(ValueError, match="V3_ASPECT"):
+        prompts.system_prompt("v3")
+
+
+def test_v3_sends_the_chosen_change_and_records_it(data, version, v3_change):
+    from src.qa.prompts import v3_prompt
+    version("v3")
+    for aspect in ("everyday-words", "refusal-scope"):
+        v3_change(aspect)
+        client = FakeClient(turn(text("It was 102.4.")))
+        ans = DataQA(data, client).ask("What was the headline CPI in March 2026?")
+        assert client.models.requests[0]["config"].system_instruction == v3_prompt(aspect) != SYSTEM_PROMPT
+        assert (ans.settings["version"], ans.settings["prompt"]) == ("v3", f"v3-{aspect}")
+        assert {k: v for k, v in ans.settings.items() if k not in ("version", "prompt")} == \
+            {k: v for k, v in settings.as_dict().items() if k not in ("version", "prompt")}   # nothing else differs
+
+
+def _rule_blocks(prompt):
+    """[text before rule 1, rule 1, ..., rule 13], each rule up to the start of the next."""
+    starts = [prompt.index(f"\n{n}. ") for n in range(1, 14)]
+    assert starts == sorted(starts)                                  # the rules keep their numbers 1-13
+    cuts = [0] + starts + [len(prompt)]
+    return [prompt[a:b] for a, b in zip(cuts, cuts[1:])]
+
+
+def test_each_v3_candidate_adds_to_one_rule_only():
+    """Brief 7.5: one aspect per intervention. Each candidate keeps the v1 text and adds to one rule."""
+    from src.qa.prompts import V3_ASPECTS, v3_prompt
+    one, flat_v1 = _rule_blocks(SYSTEM_PROMPT), " ".join(SYSTEM_PROMPT.split())
+    added = {"everyday-words": (10, ["People often use everyday words instead of the official category names",
+                                     "Such a word does not make a question unclear",
+                                     "name the official category in your answer",
+                                     "A category's index never stands in for something the data does not record"]),
+             "refusal-scope": (9, ["Broad questions and everyday wording do not change what the data contains",
+                                   "gets that sentence as above (first only when no part can be answered)",
+                                   "A cause or rule that a document passage states is answered from that passage"])}
+    assert set(added) == set(V3_ASPECTS)
+    for aspect, (rule, phrases) in added.items():
+        text = v3_prompt(aspect)
+        blocks = _rule_blocks(text)
+        assert [n for n in range(14) if one[n] != blocks[n]] == [rule], aspect       # every other block is the same
+        assert blocks[rule].startswith(one[rule]), aspect                          # text added, nothing removed
+        flat = " ".join(blocks[rule].split())
+        for words in phrases:
+            assert words in flat and words not in flat_v1, (aspect, words)
+        # the refusal sentence is unchanged and used as often as in v1 (F7); the F4 rule is kept
+        assert text.count(settings.NOT_AVAILABLE_SENTENCE) == SYSTEM_PROMPT.count(settings.NOT_AVAILABLE_SENTENCE) >= 1
+        assert "Every number in your answer must come from a tool result" in text
+
+
+def test_the_v3_examples_avoid_the_check_and_the_held_out_questions():
+    """The everyday-wording check would overstate a change written with its own words (and held-out
+    questions must not guide a change, brief 7.1)."""
+    import csv
+    import re
+    from src.pipeline import config
+    from src.qa.prompts import V3_ASPECTS
+    examples = re.findall(r'"([^"]+)"', V3_ASPECTS["everyday-words"][1])
+    assert examples == ["healthcare", "cigarettes", "mobile phones", "furniture"]
+    results = config.REPO_ROOT / "results"
+    with open(results / "phrasing_check.csv", encoding="utf-8-sig", newline="") as fh:
+        texts = [r["question text"].lower() for r in csv.DictReader(fh)]
+    with open(results / "test_set.csv", encoding="utf-8-sig", newline="") as fh:
+        texts += [r["question text"].lower() for r in csv.DictReader(fh) if r["split"] == "Held-out"]
+    assert len(texts) == 25 and not [(e, t) for e in examples for t in texts if e in t]
+
+
+def test_v3_cannot_be_built_from_a_changed_v1_prompt(version):
+    from src.qa.prompts import _replace_once, system_prompt
+    with pytest.raises(ValueError):
+        _replace_once("a prompt without the v1 rule", "If the question itself is unclear", "x")
+    with pytest.raises(KeyError):                  # an unknown prompt version has no prompt
+        system_prompt("v9")
+    version("v9")
+    with pytest.raises(KeyError):                  # an unknown settings version has no prompt: fail, never guess
+        settings.prompt_version()

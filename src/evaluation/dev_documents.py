@@ -4,8 +4,9 @@
 
 These are the development questions as they stood for the failure analysis and the v2
 intervention (7.4, 7.5, before 28/11/2026). Questions 12, 16 and 25 were rewritten on
-30/11/2026 after the tutor's feedback (results/test_set_changes.csv); they are kept here
-unchanged so that the earlier development runs can be reproduced.
+30/11/2026 after the tutor's feedback, and 2, 4, 6 and 25 reworded between 06/12 and 11/12/2026
+after the feedback of 06/12 (results/test_set_changes.csv); they are kept here unchanged so
+that the earlier development runs can be reproduced.
 """
 from __future__ import annotations
 

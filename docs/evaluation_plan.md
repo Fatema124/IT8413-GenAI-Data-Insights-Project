@@ -54,9 +54,56 @@ the held-out questions that had already been run unchanged, and recording every 
 - The old and new version of every changed question, answer and source location are in
   [`test_set_changes.csv`](../results/test_set_changes.csv).
 
+**Rewording after the feedback of 06/12/2026.** The feedback asked for more formal wording in some test questions.
+So:
+
+- **8 development questions were reworded, wording only** (Q02, Q04, Q06, Q08, Q10, Q21, Q25, Q30): casual phrases
+  ("at the till", "pulled … down", "wants to return") and the terms "month-on-month" and "year-on-year" (replaced
+  by the months they mean) were changed. The meaning, ground truth, source location, type and split of each are
+  unchanged; every change is in [`test_set_changes.csv`](../results/test_set_changes.csv), dated 06/12/2026
+  (Q06 10/12/2026; Q04 and Q10 11/12/2026, after review). A document question also searches with its own words in
+  v2, so the reworded document questions take no key word from their ground truth: Q04 says "at the checkout",
+  not "at the point of payment"; Q06 avoids "within" and "request"; Q25 says "not faulty", not "defective". Apart
+  from short words such as "on" and "not", the only ground-truth words they add are "may" (Q06) and the singular
+  "instalment" (Q02, whose old wording had "instalments"). Step 2 below measures the effect on the search.
+- **No held-out question was reworded**, following the tutor's advice of 30/11 to keep the held-out questions that
+  had already been run unchanged. Q09 and Q14 therefore still say "year-on-year", and Q11 "year on year".
+- **Re-run of the 8 questions** (status on 11/12/2026: not yet run), on the computer that holds `results/final/` and
+  the built documents (README step 1b), in this order:
+  1. Copy `results/final/` to `results/final-2026-11-30/`. It is not in git, so the copy is the only full record
+     (tool calls, passages, tokens) of the answers to the old wording. Do not rebuild the documents first: the
+     passages must be those of 28/11. If `results/final/` is missing, stop: step 3 adds to it, and the script
+     refuses `--only` without it.
+  2. `python -m scripts.compare_wording_retrieval` (retriever only, no model call): for Q02, Q04, Q06 and Q25 it
+     shows where the passages that hold the answer rank for the old and the new wording. Keep its output with
+     the results; it shows whether a change in an answer can come from the wording itself.
+  3. `python -m scripts.run_evaluation all --only 2,4,6,8,10,21,25,30`. It replaces those 8 rows in
+     `results/final/{control,baseline,v1,v2}.jsonl` and `.csv`, keeps the other 23, and writes
+     `results/<run>_scores.csv` with every score column empty.
+  4. In the workbook, replace the 32 rows of these questions in *Results* (Q02, Q04, Q06, Q08, Q10, Q21, Q25 and
+     Q30 of each of the four runs; each `results/final/<run>.csv` has all 31 rows) with the new answers and score
+     them, put the new wording in *Test Set*, and add the re-run date and commit to the *Runs* sheet. Once all
+     32 are scored, `python -m scripts.scores_from_workbook all`.
+  5. `python -m scripts.failure_analysis v1 --testset results/test_set.csv`, then the same for v2: they rewrite
+     `results/v1_failures.csv` and `results/v2_failures.csv` from the new scores. Confirm each suggested category,
+     then update Section 6, [`failure_analysis.md`](failure_analysis.md) and the README's figures, and commit
+     them with the workbook.
+  6. NotebookLM: the same 8 questions under the benchmark's conditions (benchmark owner), scored the same way.
+
+  The figures in Section 6 are those of the 30/11 wording until steps 4 and 5 are done. The settings are those
+  of 28/11, and v1 and v2 send exactly the prompt they were measured with (`tests/test_qa.py` pins its SHA-256).
+  Two code changes since 28/11 lie on the answer path. The number check (`src/qa/numbers.py`, 04/12 and
+  05/12/2026) now reads a number glued to a word in a passage ("for2.8%") and a year in a result key
+  ("average_2023"), so it flags fewer correct numbers. The same function also lists the numbers that the
+  calculate tool accepts (`known` in `src/qa/engine.py`), so a calculation on such a number is now carried out
+  where on 28/11 it was refused: a re-run answer can differ for that reason as well as for the wording.
+  `src/documents/prepare.py` (04/12/2026) only matters when the documents are rebuilt. The v3 draft's prompt
+  choice in `src/qa/engine.py` gives v1 and v2 the same prompt (Section 7).
+
 ## 2 · Configurations (brief 7.2)
 
-All four use the same model and settings, so the only difference is what the model is given.
+All configurations (the four, and the v3 draft) use the same model and settings, so the only difference is what
+the model is given.
 
 | Run | What the model gets | Settings |
 |---|---|---|
@@ -64,9 +111,10 @@ All four use the same model and settings, so the only difference is what the mod
 | **Baseline** | Plain prompting: answering rules (cite every statement, fixed refusal sentence) plus the full text of Docs 4 – 10 and of every dataset the question's source location names (Datasets 1 and 2 for unanswerable questions). No retrieval, no tools. | as control; `BASELINE_RULES` prompt |
 | **v1** | The app (`src/qa/engine.py`): data tools over Datasets 1 – 3 and the document search tool (retrieval with citations). | as control; max 6 tool rounds; last 3 turns as context; top k 4; minimum similarity 0.40; follow 2026 amendments on; `SEARCH_QUESTION_TOO` off |
 | **v2** | v1 with **one** change: the document search also searches with the user's own question. | as v1; `SEARCH_QUESTION_TOO` on |
+| **v3 (draft)** | Not run. v2 with **one** change: one of the draft's two candidate prompt changes, `everyday-words` (rule 10) or `refusal-scope` (rule 9) ([`question_answering.md`](question_answering.md), "Everyday wording"), and only if v2's development and everyday-wording failures make its category the largest (Section 6). Then run on its own, development questions first, not part of `all`. Not offered in the app's settings panel. | as v2; v1 prompt plus the chosen change |
 
 **Model:** Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`) through the Gemini API (`google-genai`).
-**Embeddings (v1, v2):** `paraphrase-multilingual-MiniLM-L12-v2` through fastembed, run locally.
+**Embeddings (v1, v2, and the v3 draft):** `paraphrase-multilingual-MiniLM-L12-v2` through fastembed, run locally.
 **Date of the final runs:** 28/11/2026 (Bahrain time); the 10 rewritten development questions were run on
 30/11/2026 with the same code and settings.
 
@@ -102,8 +150,10 @@ used the free tier; the paid price is used so that cost can be compared between 
 2. **Failure analysis of v1** on the development questions (brief 7.4), then **one intervention** aimed at the
    largest category (brief 7.5), with its expected effect written down before v2 was run
    ([`failure_analysis.md`](failure_analysis.md)).
-3. **v2 measured on the development questions** (`scripts/compare_runs.py`) and then **frozen**: no setting,
-   prompt or code changed after this point.
+3. **v2 measured on the development questions** (`scripts/compare_runs.py`) and then **frozen**: no setting or
+   prompt of v1 or v2 changed after this point (`tests/test_qa.py` pins the prompt's SHA-256); the later code
+   changes, including the one that can change a v1 or v2 answer (the numbers the calculate tool accepts), are in
+   Section 7.
 4. **Final evaluation:** control, baseline, v1 and v2 each run once on all 31 questions
    (`python -m scripts.run_evaluation all`). Questions that hit the free tier's per-minute limit were re-run on
    their own (`--only`) so that every row holds a real answer; no question was re-run to get a better score.
@@ -183,9 +233,29 @@ as a fact that the agency could not verify the specifications, which the correct
   although the right passage was retrieved. With 15 held-out questions one question is 6.7 points, so the gain
   is small, and part of the change between runs is run-to-run variation (see
   [`failure_analysis.md`](failure_analysis.md)).
-- **Next candidate (v3):** the remaining retrieval failures are English questions over Arabic articles that score
-  below the 0.40 minimum (for example Executive Regulation Art. 14 and MO 51/2007 Art. 2). Giving each Arabic
-  article an English title for the search is the next intervention to test, on its own, after v2.
+- **Next candidate (v3).** It aims at the largest category among v2's failures on the development material only:
+  the 16 development questions (after the re-run of Section 1) and the everyday-wording check below. Held-out
+  failures are not counted, so no held-out question guides v3 (brief 7.1), in the same way as v1's development
+  failures chose v2. On the 30/11 scores v2's development failures were 2 "right passage, and the model did not
+  use it" (Q02, Q12) and 1 "wrong passage" (Q25, where Executive Regulation Art. 14, an Arabic article, scores
+  below the 0.40 minimum for English queries). If "wrong passage" is the largest, the candidate is an English
+  title for each Arabic article, for the search ([`failure_analysis.md`](failure_analysis.md)).
+- **Everyday-wording check (feedback of 06/12/2026, status on 11/12/2026: not yet run).** The feedback asked for
+  answers that generalise to broader questions and other wordings. Before any further intervention, the frozen v2
+  is run on 10 development questions asked in everyday words
+  ([`phrasing_check.csv`](../results/phrasing_check.csv): P08 – P30, each with the ground truth, type and source
+  location of the development question it is based on) with
+  `python -m scripts.run_evaluation v2 --testset results/phrasing_check.csv --name v2-phrasing`. The answers are
+  scored in a sheet of their own (their Run label is `v2-phrasing`, so the *Summary* sheet never counts them as
+  v2), and their failures are put in brief 7.4's categories by hand. v3 then aims at the largest category of the
+  development material ([`question_answering.md`](question_answering.md), "Everyday wording", step 3): the v3
+  draft's `everyday-words` change if that is "Other: everyday word not matched to its category", its
+  `refusal-scope` change if it is "The sources do not contain the answer", English titles if it is "Retrieval
+  returned the wrong passage", and a change still to be designed for any other category. A tie is decided by the
+  group and recorded. The check covers other wordings only: it has no broad questions with more than one reading
+  and no dates relative to today ("last year"), because 10 of the 15 held-out questions name 2025 or 2026, so the
+  broader-questions half of the feedback is not measured. Either way the check is reported as the evidence on
+  the feedback.
 
 ## 7 · Limits of this evaluation
 
@@ -204,9 +274,20 @@ as a fact that the agency could not verify the specifications, which the correct
 - Costs use the published paid price on 28 Nov 2026; prices change.
 - v1 and v2 were run on the answering features (F4 – F8) on 28/11/2026 (rewritten development questions on
   30/11/2026). The report export (F9) and the query log and settings display (F10) were added afterwards. They
-  record, show and export answers and do not change how an answer is produced (the answer path in
-  `src/qa/engine.py` and `src/documents/` is untouched, and `tests/test_report_and_log.py` checks that choosing v2
-  changes one question only), so the v1 and v2 results stand. The runs also kept for every answer the record
+  record, show and export answers and do not change how an answer is produced (that change left the answer path in
+  `src/qa/engine.py` and `src/documents/` untouched, and `tests/test_report_and_log.py` checks that choosing v2
+  changes one question only), so the v1 and v2 results stand. On 06/12, 10/12 and 11/12/2026 a v3 draft was
+  added: `src/qa/engine.py` now takes the prompt of the settings version (`src/qa/settings.py` `PROMPT_VERSIONS`),
+  `src/qa/prompts.py` holds two candidate changes of which v3 would use one (`V3_ASPECT`, unset), and
+  `src/documents/settings.py` has a v3 entry with v2's values. v1 and v2 still send exactly the prompt they were
+  measured with: `tests/test_qa.py` pins its SHA-256 with and without the document rules, and
+  `tests/test_documents_qa.py` checks what v1 and v2 send. The number check (`src/qa/numbers.py`) changed on 04/12
+  and 05/12/2026 so that fewer correct numbers are flagged. The same function also lists the numbers that the
+  calculate tool accepts (`known` in `src/qa/engine.py`), so a calculation on a number glued to a word in a
+  passage ("for2.8%"), or on a year in a result key ("average_2023"), is now carried out where on 28/11 it was
+  refused. The 28/11 and 30/11 results stand as measured, but a re-run answer can differ from them for this
+  reason as well as for the wording. `src/documents/prepare.py` changed on 04/12/2026 (a document that fails to prepare no longer keeps its
+  old text); it only matters when the documents are rebuilt. The runs also kept for every answer the record
   that F10 now logs: `scripts/run_evaluation.py` saved each answer's full record (question, answer, citations,
   passages, tool calls, tokens, response time and every setting, including the v1/v2 one) in
   `results/final/<run>.jsonl`. The brief defines v1 as the tool with all 10 features, so this is recorded here.
