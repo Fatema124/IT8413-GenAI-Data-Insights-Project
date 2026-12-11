@@ -387,7 +387,8 @@ def explain_error(exc: Exception) -> str:
         return ("The free Gemini limit was reached (15 questions a minute, 500 a day). "
                 "Wait a minute and ask again.")
     if code in (401, 403) or "api key" in text or "api_key" in text:
-        return "The Gemini API key was not accepted. Check GEMINI_API_KEY in .streamlit/secrets.toml."
+        return ("The Gemini API key was not accepted. Check the key in the Gemini API key box, or "
+                "GEMINI_API_KEY in .streamlit/secrets.toml.")
     if code == 404 or "not found" in text:
         return f"The model '{settings.MODEL}' was not found for this API key."
     if code is not None and 500 <= int(code) < 600:

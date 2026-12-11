@@ -456,6 +456,27 @@ def test_api_key_from_environment(monkeypatch):
     assert ask.api_key() is None
 
 
+def test_a_visitors_own_key_comes_before_the_apps_key():
+    from src.dashboard import ask
+    assert ask.active_key("  AIza-visitor\n", "AIza-app") == ("AIza-visitor", "yours")   # pasted with spaces
+    assert ask.active_key("", "AIza-app") == ("AIza-app", "app")
+    assert ask.active_key("   ", None) == (None, "none")
+    assert ask.active_key(None, None) == (None, "none")
+
+
+def test_a_visitors_key_is_hidden_and_never_saved():
+    from pathlib import Path
+
+    from src.dashboard import ask
+    folder = Path(ask.__file__).parent
+    src = (folder / "ask.py").read_text(encoding="utf-8")
+    assert 'type="password", key=USER_KEY' in src                    # shown as dots, kept in the session only
+    assert "make_client(key)" in src                                 # the key is only handed to the client
+    for name in ("query_log.py", "query_store.py", "report.py", "usage.py", "settings_view.py"):
+        text = (folder / name).read_text(encoding="utf-8")
+        assert ask.USER_KEY not in text and "USER_KEY" not in text and "api_key" not in text, name
+
+
 def test_section_helpers(data):
     from src.dashboard import ask
     assert ask.safe_markdown("costs $5") == r"costs \$5"

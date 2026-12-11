@@ -18,9 +18,11 @@ Earlier questions stay on screen and are sent with the next question, so a
 follow-up such as "and for Bahraini households?" works (F8). "Start a new
 conversation" clears them.
 
-The section needs GEMINI_API_KEY in .streamlit/secrets.toml (or in the
-environment). Without it the dashboard still works and this section says how
-to add the key.
+The Gemini API key. Each visitor can paste her own free key into the "Gemini API key" box; it is used for
+her questions in that browser session only and is never written to the query log, the database, the report
+or the screen. Without one, the app uses GEMINI_API_KEY from .streamlit/secrets.toml (or the environment,
+or the app's Secrets on Streamlit Community Cloud) if it has one. If neither is there, the dashboard still
+works and this section asks for a key.
 """
 from __future__ import annotations
 
@@ -64,14 +66,31 @@ TOOL_NAMES = {
 # --------------------------------------------------------------------------
 # Plain helpers (tested without Streamlit)
 # --------------------------------------------------------------------------
+USER_KEY = "qa_user_api_key"             # the key a visitor pasted in (her browser session only)
+KEY_PAGE = "https://aistudio.google.com/apikey"
+
+
 def api_key() -> str | None:
-    """GEMINI_API_KEY from .streamlit/secrets.toml, else from the environment."""
+    """The app's own key: GEMINI_API_KEY from .streamlit/secrets.toml, else from the environment."""
     try:
         key = st.secrets.get(settings.API_KEY_NAME)
     except Exception:                      # no secrets file at all
         key = None
     key = key or os.environ.get(settings.API_KEY_NAME)
     return str(key).strip() if key and str(key).strip() else None
+
+
+def active_key(user_key: str | None, app_key: str | None) -> tuple[str | None, str]:
+    """The key to use and whose it is: the visitor's own key first, then the app's.
+
+    Returns (key, "yours"), (key, "app") or (None, "none").
+    """
+    user_key = "".join((user_key or "").split())          # a pasted key may carry spaces or a line break
+    if user_key:
+        return user_key, "yours"
+    if app_key:
+        return app_key, "app"
+    return None, "none"
 
 
 def safe_markdown(text: str) -> str:
@@ -124,17 +143,36 @@ def _show_answer(ans: Answer) -> None:
     st.caption(model_line(ans))
 
 
+def _key_box(app_key: str | None) -> str | None:
+    """The "Gemini API key" box: a visitor's own key is used first, then the app's key, if it has one."""
+    key, whose = active_key(st.session_state.get(USER_KEY), app_key)
+    label = {"yours": "Gemini API key: yours, for this session",
+             "app": "Gemini API key: the app's key (you can use your own)",
+             "none": "Gemini API key: needed to ask questions"}[whose]
+    with st.expander(label, expanded=whose == "none"):
+        st.text_input("Your Gemini API key", type="password", key=USER_KEY, placeholder="Paste your key here",
+                      help="Press Enter after pasting. Clear the box to stop using your key.")
+        note = (f"Get a free key at [Google AI Studio]({KEY_PAGE}). Your key is used only for your questions in "
+                "this browser session, under your own Google account's limits. It is not saved, not written to the "
+                "query log, the database or the report, and it is forgotten when you close the tab.")
+        if app_key:
+            note += " Leave the box empty to use the app's key."
+        st.caption(note)
+    return key
+
+
 def render_ask(data) -> None:
     st.markdown("<p class='pl-section'>Ask a question about the data</p>"
                 "<p class='pl-section-sub'>Ask in plain English about Bahrain's CPI. Every number in the "
                 "answer is computed by the app from iGA's published data; the model only writes the words.</p>",
                 unsafe_allow_html=True)
     version = SV.render(SV.documents_available())        # F10: model name, settings, v1/v2
-    key = api_key()
+    key = _key_box(api_key())
     if not key:
-        st.info("To ask questions, add your free Gemini API key. Create the file `.streamlit/secrets.toml` with "
-                f"the line `{settings.API_KEY_NAME} = \"your-key-here\"` and restart the app. "
-                "The README explains each step. The rest of the dashboard works without it.")
+        st.info("To ask questions, paste your free Gemini API key in the **Gemini API key** box above "
+                f"([get one at Google AI Studio]({KEY_PAGE})). On your own computer you can instead put it in "
+                f"`.streamlit/secrets.toml` as `{settings.API_KEY_NAME} = \"...\"`; the README explains each step. "
+                "The rest of the dashboard works without a key.")
         return
 
     turns: list[Answer] = st.session_state.setdefault(TURNS_KEY, [])

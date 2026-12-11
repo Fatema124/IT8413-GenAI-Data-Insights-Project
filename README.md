@@ -13,7 +13,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.12-1f5fae?style=flat-square&logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-dashboard-1f5fae?style=flat-square&logo=streamlit&logoColor=white)](https://streamlit.io)
-[![Tests](https://img.shields.io/badge/tests-348%20passing-0f7a5c?style=flat-square)](tests/test_pipeline.py)
+[![Tests](https://img.shields.io/badge/tests-350%20passing-0f7a5c?style=flat-square)](tests/test_pipeline.py)
 [![Development checks](https://img.shields.io/badge/development%20checks-33%2F33-0f7a5c?style=flat-square)](scripts/check_dev_answers.py)
 [![Data](https://img.shields.io/badge/data-iGA%2C%20Kingdom%20of%20Bahrain-c9a227?style=flat-square)](https://www.data.gov.bh)
 
@@ -32,7 +32,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/stats-dark.svg">
-  <img src="docs/images/stats.svg" alt="At a glance: 10,376 monthly records prepared; 3 official iGA datasets; 68 spending categories plus the overall index; prices from 2010 to 2026; 100% match with iGA's own table (5,574 values); 348 automated tests" width="100%">
+  <img src="docs/images/stats.svg" alt="At a glance: 10,376 monthly records prepared; 3 official iGA datasets; 68 spending categories plus the overall index; prices from 2010 to 2026; 100% match with iGA's own table (5,574 values); 350 automated tests" width="100%">
 </picture>
 
 <br><br>
@@ -115,14 +115,15 @@ Every question is recorded with the settings that produced its answer (F10) in a
 | Dataset 2 vs iGA's Table 3 | **179** inconsistent values found in 2022, kept as published and flagged in the dashboard |
 | 2010 headline, derived from iGA's 12-month changes | December 2010 computed two ways agrees to **0.000** points |
 | Dataset 3 version | SHA-256 fingerprint matches the group's copy on every build |
-| Automated tests | **348** (all pass; 8 need the prepared documents and 1 needs a test PostgreSQL database, and are skipped without them) |
+| Automated tests | **350** (all pass; 8 need the prepared documents and 1 needs a test PostgreSQL database, and are skipped without them) |
 
 The 15 held-out test questions were run once, in the final evaluation, after v2 was frozen.
 
 ## 🚀 Quick start
 
 > [!TIP]
-> **Online:** just open the [live app](https://pricelens-bh.streamlit.app). It answers questions over the data. Questions
+> **Online:** just open the [live app](https://pricelens-bh.streamlit.app). To ask questions with your own free Gemini key,
+> paste it into the **Gemini API key** box at the top of the Ask tab. The live app answers questions over the data. Questions
 > over the documents (F5, F6) need the seven documents, which their publishers do not allow us to republish, so
 > they run on a member's computer (step 1b) and in the live demonstration. The steps below are for running it on
 > your own computer.
@@ -162,15 +163,20 @@ The `data/documents/` folder is git-ignored, so none of this is ever committed.
 
 #### 2 · Add the Gemini API key
 
-Needed by the question-answering features (F4 – F8); the dashboard runs without it.
-Create `.streamlit/secrets.toml` (git-ignored, never committed):
+Needed by the question-answering features (F4 – F8); the dashboard runs without it. Get a free key at
+[Google AI Studio](https://aistudio.google.com/apikey), then either:
 
-```toml
-GEMINI_API_KEY = "your-key-here"
-```
+- **paste it into the app**: the **Gemini API key** box at the top of the Ask tab. It is used only for your
+  questions in that browser session, and is never saved, logged or stored; or
+- **save it for every session**: create `.streamlit/secrets.toml` (git-ignored, never committed) with your key in
+  place of `your-key-here`:
 
-Get a free key at [Google AI Studio](https://aistudio.google.com/apikey). On Streamlit Community Cloud, paste the
-same line under **App settings → Secrets**.
+  ```toml
+  GEMINI_API_KEY = "your-key-here"
+  ```
+
+A key pasted into the box is used before the saved one. On Streamlit Community Cloud, the same line under
+**App settings → Secrets** gives the live app a key of its own; without it, every visitor pastes her own.
 
 Optional: to store the query log in PostgreSQL (enhancement 1), add a second line, `QUERY_DB_URL`, with your
 database's connection string ([setup](docs/enhancement_query_store.md#setting-it-up)). Without it, the app stores the log in a
