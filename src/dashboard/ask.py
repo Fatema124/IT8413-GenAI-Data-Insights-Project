@@ -39,13 +39,16 @@ from src.qa.engine import DECLINED, ERROR, Answer, DataQA, make_client
 
 TURNS_KEY = "qa_turns"
 SESSION_KEY = "qa_session"             # random id for this conversation, stored with each log line
-EXAMPLES = [                       # not taken from the test set (proposal Section 3)
-    "What was the headline CPI in June 2024?",
-    "How did transport prices change year on year in July 2026?",
-    "Compare Bahraini and non-Bahraini households for clothing in May 2026.",
+# Example questions, worded the way an employee would ask them (feedback of 6 December 2026). None is taken
+# from the test set (proposal Section 3), and none names a category and month that a test question asks about.
+EXAMPLES = [
+    "Are health costs higher than a year ago?",
+    "Which costs went up the most in 2024?",
+    "Are recreation prices rising faster for Bahraini families or for expats?",
 ]
-FIRST_PLACEHOLDER = "For example: How much did food prices rise in the year to August 2026?"
-FOLLOW_UP_PLACEHOLDER = "Ask a follow-up, for example: And for Bahraini households?"
+DOCUMENT_EXAMPLE = "What are my rights as a consumer?"      # shown only where the documents are loaded
+FIRST_PLACEHOLDER = "For example: How much have prices gone up since last year?"
+FOLLOW_UP_PLACEHOLDER = "Ask a follow-up, for example: And for expat families?"
 TOOL_NAMES = {
     "list_categories": "Looked up the spending categories",
     "data_coverage": "Checked what the data covers",
@@ -161,12 +164,18 @@ def _key_box(app_key: str | None) -> str | None:
     return key
 
 
+def examples(documents: bool) -> list[str]:
+    """The example questions; the document example only where the document search can run."""
+    return EXAMPLES + ([DOCUMENT_EXAMPLE] if documents else [])
+
+
 def render_ask(data) -> None:
     st.markdown("<p class='pl-section'>Ask a question about the data</p>"
                 "<p class='pl-section-sub'>Ask in plain English about Bahrain's CPI. Every number in the "
                 "answer is computed by the app from iGA's published data; the model only writes the words.</p>",
                 unsafe_allow_html=True)
-    version = SV.render(SV.documents_available())        # F10: model name, settings, v1/v2
+    documents = SV.documents_available()
+    version = SV.render(documents)                       # F10: model name, settings, v1/v2
     key = _key_box(api_key())
     if not key:
         st.info("To ask questions, paste your free Gemini API key in the **Gemini API key** box above "
@@ -187,7 +196,7 @@ def render_ask(data) -> None:
     intro = st.empty()                     # examples and privacy note, removed as soon as a question is asked
     if not turns:
         with intro.container():
-            st.caption("Examples: " + " · ".join(f"“{q}”" for q in EXAMPLES))
+            st.caption("Examples: " + " · ".join(f"“{q}”" for q in examples(documents)))
             st.caption("Questions and answers are stored to analyse how the tool is used (the **Usage** tab), so "
                        "please don't type personal information.")
     with st.form("qa_form", clear_on_submit=True):

@@ -491,9 +491,32 @@ def test_section_helpers(data):
 
 
 def test_examples_are_not_test_set_questions():
+    import csv
+    import re
+    from pathlib import Path
+
     from src.dashboard import ask
     banned = ["March 2026", "December 2009", "Restaurants and Hotels", "Meat", "December 2025", "January 2026"]
-    assert not any(b in q for q in ask.EXAMPLES for b in banned)
+    shown = ask.examples(True) + [ask.FIRST_PLACEHOLDER, ask.FOLLOW_UP_PLACEHOLDER]
+    assert not any(b in q for q in shown for b in banned)
+    words = lambda s: set(re.findall(r"[a-z0-9]+", s.lower())) - {"the", "a", "of", "in", "for", "or", "and", "than",
+                                                                   "what", "how", "did", "are", "is", "my", "as"}
+    path = Path(__file__).resolve().parents[1] / "results" / "test_set.csv"
+    for row in csv.DictReader(path.open(encoding="utf-8-sig")):
+        test_words = words(row["question text"])
+        for q in shown:                                          # no example is a reworded test question
+            overlap = len(words(q) & test_words) / len(words(q) | test_words)
+            assert overlap < 0.3, (q, row["question"])
+
+
+def test_examples_use_everyday_words():
+    # feedback of 6 December 2026: questions an employee would ask, not analyst wording
+    from src.dashboard import ask
+    jargon = ["cpi", "index", "year on year", "year-on-year", "division", "coicop", "headline", "non-bahraini"]
+    for q in ask.examples(True) + [ask.FIRST_PLACEHOLDER, ask.FOLLOW_UP_PLACEHOLDER]:
+        assert not any(j in q.lower() for j in jargon), q
+    assert ask.DOCUMENT_EXAMPLE not in ask.examples(False)      # the live app has no documents
+    assert ask.DOCUMENT_EXAMPLE in ask.examples(True)
 
 
 def test_a_question_appears_at_once_and_the_examples_go():
