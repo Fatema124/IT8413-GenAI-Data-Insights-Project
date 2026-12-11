@@ -129,7 +129,9 @@ The 15 held-out test questions were run once, in the final evaluation, after v2 
 > your own computer.
 
 **You need:** Python 3.12 ([python.org](https://www.python.org/downloads/); on Windows tick **"Add python.exe to PATH"**).
-Python 3.12 is what the document search and the evaluation script were run with.
+Python 3.12 is what the document search and the evaluation script were run with. The document search needs a Python
+older than 3.14 (its embedding library does not install on 3.14); with only 3.14 the app runs, but questions about the
+documents cannot be answered.
 
 #### 1 · Add Dataset 3 (from the Moodle submission)
 
@@ -190,6 +192,11 @@ local SQLite file, `logs/queries.db`.
 
 The first start takes 2-3 minutes (it creates the environment and installs the pinned packages); later starts take seconds.
 The app opens at http://localhost:8501.
+
+The start script picks Python 3.12 (or 3.13) when the computer has it, and shows the version it uses. If an existing
+`.venv` was made with Python 3.14 or newer, it builds a second environment, `.venv312`, with the older Python and uses
+that one, so the document search works; `.venv` is kept. With only Python 3.14 installed, it says so and the rest of the
+app runs.
 
 <details>
 <summary><b>Manual setup</b></summary>

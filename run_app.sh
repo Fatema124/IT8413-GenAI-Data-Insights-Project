@@ -10,19 +10,33 @@ APP="src/dashboard/page.py"
 
 echo; echo " === PriceLens BH ==="; echo
 
-PY="$(command -v python3 || command -v python || true)"
+# Python 3.12 or 3.13 first: the document search (questions about the laws and guides)
+# needs a Python older than 3.14, because its embedding library does not install on 3.14.
+PY="$(command -v python3.12 || command -v python3.13 || command -v python3 || command -v python || true)"
 if [ -z "$PY" ]; then
-  echo " Python is not installed. Install it from https://www.python.org/downloads/ and run again."
+  echo " Python is not installed. Install Python 3.12 from https://www.python.org/downloads/ and run again."
   exit 1
 fi
+older() { "$1" -c 'import sys; sys.exit(sys.version_info >= (3, 14))' 2>/dev/null; }
 
-if [ ! -x .venv/bin/python ]; then
-  echo " [1/4] Creating the Python environment (first run only)..."
-  "$PY" -m venv .venv
-else
-  echo " [1/4] Python environment found."
+# .venv is the usual environment. If it was made with Python 3.14 or newer and this computer
+# also has 3.12 or 3.13, a second environment, .venv312, is used instead; .venv itself is kept.
+VENV=".venv"
+if [ -x .venv/bin/python ] && ! older .venv/bin/python && older "$PY"; then
+  VENV=".venv312"
 fi
-VPY=".venv/bin/python"
+if [ ! -x "$VENV/bin/python" ]; then
+  echo " [1/4] Creating the Python environment in $VENV (first run only)..."
+  "$PY" -m venv "$VENV"
+else
+  echo " [1/4] Python environment found: $VENV"
+fi
+VPY="$VENV/bin/python"
+"$VPY" -c 'import sys; print("       Python", sys.version.split()[0])'
+if ! older "$VPY"; then
+  echo "       Note: questions about the documents need Python 3.12, and this computer only has a"
+  echo "       newer one. The rest of the app works. Install Python 3.12 to turn the document search on."
+fi
 
 echo " [2/4] Checking packages (the first run takes a few minutes)..."
 "$VPY" -m pip install --disable-pip-version-check -q -r requirements.txt
