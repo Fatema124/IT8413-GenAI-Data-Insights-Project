@@ -6,6 +6,8 @@
 The user types a question, Gemini answers it by calling the data tools, and
 the app shows:
   * the answer, with a warning if it holds a number no tool returned;
+  * "How the numbers were calculated": the formula of every computed figure with the stored values put in
+    (src/dashboard/workings.py, feedback of 6 December 2026);
   * "How this answer was worked out": every tool call, its arguments and the
     figures it returned, so every number can be checked;
   * the model, the time taken and the tokens used (F10);
@@ -31,7 +33,7 @@ import uuid
 
 import streamlit as st
 
-from src.dashboard import query_log, query_store
+from src.dashboard import query_log, query_store, workings
 from src.dashboard import settings_view as SV
 from src.qa import settings
 from src.documents.display import load_document_tools, show_sources
@@ -126,7 +128,7 @@ def call_summary(name: str, result: dict) -> str:
 # --------------------------------------------------------------------------
 # Streamlit section
 # --------------------------------------------------------------------------
-def _show_answer(ans: Answer) -> None:
+def _show_answer(ans: Answer, cpi=None) -> None:
     if ans.status == ERROR:
         st.error(ans.answer)
     else:
@@ -136,6 +138,10 @@ def _show_answer(ans: Answer) -> None:
         if ans.unsupported_numbers:
             st.warning("Check this answer: these numbers were not produced by the app's calculations: "
                        + ", ".join(ans.unsupported_numbers) + ". Do not quote them without checking.")
+        lines = workings.answer_lines(ans.tool_calls, cpi) if ans.status != DECLINED else []
+        if lines:                                 # the formula with the real numbers, built by code
+            with st.expander("How the numbers were calculated", expanded=True):
+                st.code("\n".join(lines), language=None, wrap_lines=True)
     show_sources(ans)                             # F5: citations and the passages behind them
     if ans.tool_calls:
         with st.expander(f"How this answer was worked out ({len(ans.tool_calls)} step"
@@ -191,7 +197,7 @@ def render_ask(data) -> None:
             with st.chat_message("user"):
                 st.markdown(safe_markdown(ans.question))
             with st.chat_message("assistant"):
-                _show_answer(ans)
+                _show_answer(ans, data.cpi)
 
     intro = st.empty()                     # examples and privacy note, removed as soon as a question is asked
     if not turns:

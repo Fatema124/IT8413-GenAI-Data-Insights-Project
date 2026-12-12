@@ -13,7 +13,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.12-1f5fae?style=flat-square&logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-dashboard-1f5fae?style=flat-square&logo=streamlit&logoColor=white)](https://streamlit.io)
-[![Tests](https://img.shields.io/badge/tests-352%20passing-0f7a5c?style=flat-square)](tests/test_pipeline.py)
+[![Tests](https://img.shields.io/badge/tests-356%20passing-0f7a5c?style=flat-square)](tests/test_pipeline.py)
 [![Development checks](https://img.shields.io/badge/development%20checks-33%2F33-0f7a5c?style=flat-square)](scripts/check_dev_answers.py)
 [![Data](https://img.shields.io/badge/data-iGA%2C%20Kingdom%20of%20Bahrain-c9a227?style=flat-square)](https://www.data.gov.bh)
 
@@ -32,7 +32,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/stats-dark.svg">
-  <img src="docs/images/stats.svg" alt="At a glance: 10,376 monthly records prepared; 3 official iGA datasets; 68 spending categories plus the overall index; prices from 2010 to 2026; 100% match with iGA's own table (5,574 values); 352 automated tests" width="100%">
+  <img src="docs/images/stats.svg" alt="At a glance: 10,376 monthly records prepared; 3 official iGA datasets; 68 spending categories plus the overall index; prices from 2010 to 2026; 100% match with iGA's own table (5,574 values); 356 automated tests" width="100%">
 </picture>
 
 <br><br>
@@ -115,7 +115,7 @@ Every question is recorded with the settings that produced its answer (F10) in a
 | Dataset 2 vs iGA's Table 3 | **179** inconsistent values found in 2022, kept as published and flagged in the dashboard |
 | 2010 headline, derived from iGA's 12-month changes | December 2010 computed two ways agrees to **0.000** points |
 | Dataset 3 version | SHA-256 fingerprint matches the group's copy on every build |
-| Automated tests | **352** (all pass; 8 need the prepared documents and 1 needs a test PostgreSQL database, and are skipped without them) |
+| Automated tests | **356** (all pass; 8 need the prepared documents and 1 needs a test PostgreSQL database, and are skipped without them) |
 
 The 15 held-out test questions were run once, in the final evaluation, after v2 was frozen.
 
@@ -233,7 +233,7 @@ year in July 2026?"*.
 | **Model** | Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`) through the Gemini API, free tier; temperature 0. Shown in the app. |
 | **Numbers** | The model never sees the data. It calls the tools in [`src/pipeline/tools.py`](src/pipeline/tools.py), which compute every figure from the stored values, plus a `calculate` tool for gaps between figures. |
 | **Checked** | Every number in an answer is matched against the tool results. A number that no tool returned is shown with a warning. |
-| **Traceable** | Under each answer, *How this answer was worked out* lists every tool call, its arguments and the figures it returned. |
+| **Traceable** | Under each answer, *How the numbers were calculated* shows the formula of every figure with the stored values put in, for example `(104.3 − 104.4108) ÷ 104.4108 × 100 = −0.11%`, built by code from the tool results, never by the model ([`src/dashboard/workings.py`](src/dashboard/workings.py)). *How this answer was worked out* lists every tool call, its arguments and the figures it returned. |
 | **Declines** | When the data does not hold the answer (forecasts, causes, shop prices, governorates, before 2010) it says *"This is not available in the sources."* |
 | **Recorded** | Every question is saved to `logs/queries.jsonl` (one JSON line each) with the answer, citations, tool calls, response time, tokens and settings (F10), and stored in a database that survives restarts (enhancement 1). *Download this conversation's log* gives the same records for your own questions; `python -m scripts.analyse_query_log` analyses the whole record (totals only). |
 | **Reproducible** | *Model and settings* in the Ask tab shows the model's name and every setting, and the one setting that differs between v1 and v2; a visitor can choose v2 for their own questions (F10). |

@@ -710,3 +710,58 @@ def test_official_look_light_panel_and_no_emoji_labels():
     labels = re.findall(r'"([^"\n]*)"', body.split("st.set_page_config", 1)[0])
     emoji = re.compile("[\U0001F300-\U0001FAFFℹ⬇⬆]")
     assert not [t for t in labels if emoji.search(t)]                                # ⚠ marks data, so it stays
+
+
+# ---------------------------------------------------------------- the calculation under each answer (feedback 6 Dec)
+def _numbers(text):
+    import re
+    return [float(x.replace("−", "-")) for x in re.findall(r"−?\d+(?:\.\d+)?", text)]
+
+
+def test_a_change_is_shown_as_its_formula_with_the_stored_values(tools):
+    from src.dashboard import workings as W
+    r = tools.call("get_change", {"category": "07", "month": "latest", "measure": "yoy"})
+    [line] = W.calculation_lines("get_change", r)
+    cur, prev = r["current_index"], r["previous_index"]
+    assert f"({W.num(cur)} − {W.num(prev)}) ÷ {W.num(prev)} × 100" in line
+    assert abs((cur - prev) / prev * 100 - r["value"]) < 1e-3          # the formula gives the figure shown
+    assert "shown as" in line and W.month(r["period"]) in line and W.month(r["compared_with"]) in line
+    index = tools.call("get_index", {"category": "07", "month": "latest"})
+    assert "no calculation" in W.calculation_lines("get_index", index)[0]
+
+
+def test_an_average_lists_the_twelve_months_it_used(tools, data):
+    from src.dashboard import workings as W
+    years = sorted({p.year for p in data.cpi["period"]})
+    a, b = years[-3], years[-2]                                          # two complete years
+    r = tools.call("compare_annual_averages", {"category": "07", "year_a": a, "year_b": b})
+    lines = W.calculation_lines("compare_annual_averages", r, data.cpi)
+    for y in (a, b):
+        [line] = [x for x in lines if x.startswith(f"Average {y} =")]
+        values = _numbers(line.split("=", 1)[1].split("÷")[0])
+        assert len(values) == 12 and abs(sum(values) / 12 - r[f"average_{y}"]) < 1e-3
+    assert lines[-1].startswith("Change = ") and W.signed(r["change_pct"]) in lines[-1]
+
+
+def test_rankings_contributions_and_the_calculator_show_their_working(tools, data):
+    from src.dashboard import workings as W
+    rank = tools.call("rank_categories", {"month": "latest", "measure": "yoy"})
+    lines = W.calculation_lines("rank_categories", rank)
+    assert lines[0].startswith("Each category:") and len(lines) == 1 + min(W.TOP, len(rank["ranking"]))
+    if data.weights is not None:
+        contrib = tools.call("get_contributions", {"month": "latest"})
+        lines = W.calculation_lines("get_contributions", contrib, data.cpi)
+        assert lines[0].startswith("Contribution = weight ×") and "points" in lines[1]
+        assert lines[-1].startswith("Sum of all contributions")
+    calc = {"status": "ok", "operation": "difference", "value": 2.1, "display": "2.1",
+            "arguments": {"operation": "difference", "a": 10.0655, "b": 7.9}}
+    assert W.calculation_lines("calculate", calc) == ["10.0655 − 7.9 = 2.1"]
+    assert W.calculation_lines("get_change", {"status": "not_available"}) == []
+    assert W.calculation_lines("search_documents", {"status": "ok"}) == []
+
+
+def test_the_ask_tab_shows_the_calculation_under_each_answer():
+    src = (config.REPO_ROOT / "src" / "dashboard" / "ask.py").read_text(encoding="utf-8")
+    assert "workings.answer_lines(ans.tool_calls, cpi)" in src
+    assert 'st.expander("How the numbers were calculated", expanded=True)' in src
+    assert "_show_answer(ans, data.cpi)" in src
