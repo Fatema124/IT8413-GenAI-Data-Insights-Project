@@ -6,7 +6,7 @@
 
 --since leaves out the group's own test questions, asked before real use began.
 
-The figures come from src/dashboard/usage.py, the same functions as the app's Usage tab. Only totals
+The figures come from src/dashboard/usage.py (the app itself has no Usage tab). Only totals
 are written, never the text of a question, so the page can be committed.
 """
 from __future__ import annotations

@@ -197,7 +197,7 @@ def render_ask(data) -> None:
     if not turns:
         with intro.container():
             st.caption("Examples: " + " · ".join(f"“{q}”" for q in examples(documents)))
-            st.caption("Questions and answers are stored to analyse how the tool is used (the **Usage** tab), so "
+            st.caption("Questions and answers are stored so the group can analyse how the tool is used, so "
                        "please don't type personal information.")
     with st.form("qa_form", clear_on_submit=True):
         question = st.text_input("Your question", max_chars=settings.MAX_QUESTION_CHARS,

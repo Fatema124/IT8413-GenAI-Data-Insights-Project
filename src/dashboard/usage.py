@@ -2,10 +2,8 @@
 
 Brief Section 10 asks for "persistent storage of the query log and session history in a database, with
 an analysis of the accumulated record". The record is stored by src/dashboard/query_store.py; this module
-analyses it. The same functions feed:
-
-  * the Usage tab of the app (render), and
-  * scripts/analyse_query_log.py, which writes docs/query_log_analysis.md for the report.
+analyses it, for scripts/analyse_query_log.py, which writes docs/query_log_analysis.md for the report.
+The app itself has no Usage tab (feedback of 6 December 2026): the analysis is kept outside it.
 
 Only totals are shown, never the text of a question: on the shared online app the record holds other
 visitors' questions (the same rule as the F10 conversation download). Times are Bahrain time.
@@ -146,114 +144,3 @@ def statuses(t: dict) -> pd.DataFrame:
         return pd.DataFrame(columns=["status", "questions"])
     s = q["status"].map(lambda v: STATUS_LABELS.get(v, v)).value_counts()
     return s.rename_axis("status").reset_index(name="questions")
-
-
-# --------------------------------------------------------------------------
-# The Usage tab
-# --------------------------------------------------------------------------
-def _bar(df: pd.DataFrame, x: str, y: str, colour: str, x_title: str, y_title: str):
-    """Horizontal bars, longest first (the most-asked categories)."""
-    import altair as alt
-
-    return alt.Chart(df).mark_bar(color=colour, cornerRadiusEnd=4, size=18).encode(
-        y=alt.Y(f"{x}:N", sort="-x", title=None, axis=alt.Axis(labelLimit=260, ticks=False, domain=False)),
-        x=alt.X(f"{y}:Q", title=y_title, axis=alt.Axis(tickMinStep=1, format="d")),
-        tooltip=[alt.Tooltip(f"{x}:N", title=x_title), alt.Tooltip(f"{y}:Q", title=y_title)])
-
-
-def _day_bars(df: pd.DataFrame, colour: str):
-    """One bar per day, each day labelled once and the bars centred on their day. (A time axis would tick every
-    few hours and repeat the same date, with the bars pushed to its two ends.)"""
-    import altair as alt
-
-    df = df.assign(label=df["day"].dt.strftime("%d %b"))
-    width = max(6, min(36, 540 // max(len(df), 1)))     # thin bars, narrower as the days add up
-    return alt.Chart(df).mark_bar(color=colour, cornerRadiusEnd=4, size=width).encode(
-        x=alt.X("label:O", sort=None, title="Day",
-                axis=alt.Axis(labelAngle=0, labelOverlap="greedy", ticks=False)),
-        y=alt.Y("questions:Q", title="Questions", axis=alt.Axis(tickMinStep=1, format="d")),
-        tooltip=[alt.Tooltip("day:T", title="Day", format="%A %d %B %Y"),
-                 alt.Tooltip("questions:Q", title="Questions")])
-
-
-def _load(url: str | None, saves_made: int = 0) -> dict:
-    """saves_made is only part of the cache key: when this server stores an answer, the tab reads again."""
-    from src.dashboard import query_store
-    return query_store.load(url)
-
-
-def render(chart, colour: str = "#2a78d6") -> None:
-    """The Usage tab. chart(altair_chart, height) is the dashboard's shared chart style (page._chart)."""
-    import streamlit as st
-
-    from src.dashboard import query_log, query_store
-
-    st.markdown("<p class='pl-section'>How the tool is used</p>"
-                "<p class='pl-section-sub'>Every question asked in the app is stored in a database, so the record "
-                "survives restarts and can be analysed. Only totals are shown here, never the questions "
-                "themselves.</p>", unsafe_allow_html=True)
-    url = query_store.database_url()
-    try:
-        # Every tab is drawn on each rerun of the page, so the record is read again only when this server
-        # has stored a new answer, and otherwise once a minute (for answers stored by other servers).
-        t = st.cache_data(ttl=60, show_spinner=False)(_load)(url, query_store.saves_made())
-    except Exception as exc:
-        st.warning(f"The usage database could not be reached ({exc.__class__.__name__}). The app still answers "
-                   "questions and writes them to the log file; check QUERY_DB_URL in the app's secrets.")
-        return
-    s = summary(t)
-    log_lines = len(query_log.read())
-    st.caption(f"Stored in: {query_store.where(url)} · {s['questions']} questions in the database · "
-               f"{log_lines} lines in this server's log file (logs/queries.jsonl), which is emptied when the "
-               "online app restarts. Updated after each answer, and every minute.")
-    done = query_store.write_times()
-    if done:
-        st.caption(f"Saves made by this server since it started: {query_store.saves_made()} · median write time "
-                   f"{statistics.median(done):,.0f} ms. Saving runs in the background, so answers never wait "
-                   "for it.")
-    if not s["questions"]:
-        st.info("No questions stored yet. Ask one in the **Ask a question** tab and it will appear here.")
-        return
-
-    cols = st.columns(5)
-    cols[0].metric("Questions", f"{s['questions']:,}")
-    cols[1].metric("Conversations", f"{s['conversations']:,}")
-    cols[2].metric("Days with questions", s["days"])
-    cols[3].metric("Median response", f"{s['median_latency_s']:.1f} s")
-    cols[4].metric("Declined", f"{s['declined_share']:.0f}%")
-    st.caption(f"From {s['first']:%d %b %Y %H:%M} to {s['last']:%d %b %Y %H:%M} (Bahrain time) · "
-               f"{s['online']} asked online, {s['local']} on a member's computer · "
-               f"{s['follow_up_share']:.0f}% were follow-up questions · busiest hour {s['busiest_hour']:02d}:00.")
-
-    st.markdown("**Questions per day**")
-    chart(_day_bars(by_day(t), colour), height=220)
-
-    st.markdown("**By app version**")
-    st.dataframe(by_version(t), hide_index=True)
-    st.caption(f"Cost is what the questions would cost at the paid Gemini price (USD {PRICE_INPUT_PER_M:.2f} per "
-               f"million input tokens, USD {PRICE_OUTPUT_PER_M:.2f} per million output tokens), the formula used "
-               "in the evaluation. The app itself runs on the free tier.")
-
-    left, right = st.columns(2, gap="medium")
-    with left:
-        st.markdown("**Most-asked categories**")
-        top = topics(t)
-        if top.empty:
-            st.caption("No category looked up yet.")
-        else:
-            chart(_bar(top, "category", "questions", colour, "Category", "Questions"),
-                  height=max(160, 30 * len(top)))
-    with right:
-        st.markdown("**Households asked about**")
-        st.dataframe(households(t), hide_index=True)
-        st.markdown("**Answers**")
-        st.dataframe(statuses(t), hide_index=True)
-
-    st.markdown("**Documents cited**")
-    docs = documents(t)
-    if docs.empty:
-        st.caption("No answer has cited a document yet (document search runs on a member's computer).")
-    else:
-        st.dataframe(docs, hide_index=True)
-    with st.expander("Tools the model called"):
-        st.dataframe(tools(t), hide_index=True)

@@ -13,7 +13,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.12-1f5fae?style=flat-square&logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-dashboard-1f5fae?style=flat-square&logo=streamlit&logoColor=white)](https://streamlit.io)
-[![Tests](https://img.shields.io/badge/tests-351%20passing-0f7a5c?style=flat-square)](tests/test_pipeline.py)
+[![Tests](https://img.shields.io/badge/tests-352%20passing-0f7a5c?style=flat-square)](tests/test_pipeline.py)
 [![Development checks](https://img.shields.io/badge/development%20checks-33%2F33-0f7a5c?style=flat-square)](scripts/check_dev_answers.py)
 [![Data](https://img.shields.io/badge/data-iGA%2C%20Kingdom%20of%20Bahrain-c9a227?style=flat-square)](https://www.data.gov.bh)
 
@@ -32,7 +32,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/stats-dark.svg">
-  <img src="docs/images/stats.svg" alt="At a glance: 10,376 monthly records prepared; 3 official iGA datasets; 68 spending categories plus the overall index; prices from 2010 to 2026; 100% match with iGA's own table (5,574 values); 351 automated tests" width="100%">
+  <img src="docs/images/stats.svg" alt="At a glance: 10,376 monthly records prepared; 3 official iGA datasets; 68 spending categories plus the overall index; prices from 2010 to 2026; 100% match with iGA's own table (5,574 values); 352 automated tests" width="100%">
 </picture>
 
 <br><br>
@@ -100,7 +100,7 @@ Every question is recorded with the settings that produced its answer (F10) in a
 | Evaluation runs (control, baseline, v1, v2) | – | ✅ Done; 8 development questions reworded after the feedback of 06/12/2026 are to be re-run ([evaluation plan and results](docs/evaluation_plan.md)) |
 | Responsible AI assessment | – | ✅ Done ([harm, bias, governance and limits of use](docs/responsible_ai.md)) |
 | Vendor benchmark (NotebookLM) | – | ✅ Done ([results and our choice](docs/benchmark.md)) |
-| Enhancement 1: query log in a database, with a Usage tab | – | 🔄 Built and measured: 10 of 10 questions kept across a restart, and answers no longer wait for the save. The analysis of real use follows after a few days ([how it works and results](docs/enhancement_query_store.md)) |
+| Enhancement 1: query log in a database, with an analysis of the record | – | 🔄 Built and measured: 10 of 10 questions kept across a restart, and answers no longer wait for the save. The analysis of real use follows after a few days ([how it works and results](docs/enhancement_query_store.md)) |
 | Enhancement 2: automated refresh of the sources | – | ✅ Done: every planted change found with no false alarms; the live check found October 2026 and a new Arabic column ([how it works and results](docs/enhancement_refresh.md)) |
 | Presentation and live demo | – | ⏳ Week 14 |
 | Project report | – | ⏳ Due 31 December 2026 |
@@ -115,7 +115,7 @@ Every question is recorded with the settings that produced its answer (F10) in a
 | Dataset 2 vs iGA's Table 3 | **179** inconsistent values found in 2022, kept as published and flagged in the dashboard |
 | 2010 headline, derived from iGA's 12-month changes | December 2010 computed two ways agrees to **0.000** points |
 | Dataset 3 version | SHA-256 fingerprint matches the group's copy on every build |
-| Automated tests | **351** (all pass; 8 need the prepared documents and 1 needs a test PostgreSQL database, and are skipped without them) |
+| Automated tests | **352** (all pass; 8 need the prepared documents and 1 needs a test PostgreSQL database, and are skipped without them) |
 
 The 15 held-out test questions were run once, in the final evaluation, after v2 was frozen.
 
@@ -235,7 +235,7 @@ year in July 2026?"*.
 | **Checked** | Every number in an answer is matched against the tool results. A number that no tool returned is shown with a warning. |
 | **Traceable** | Under each answer, *How this answer was worked out* lists every tool call, its arguments and the figures it returned. |
 | **Declines** | When the data does not hold the answer (forecasts, causes, shop prices, governorates, before 2010) it says *"This is not available in the sources."* |
-| **Recorded** | Every question is saved to `logs/queries.jsonl` (one JSON line each) with the answer, citations, tool calls, response time, tokens and settings (F10), and stored in a database that survives restarts (enhancement 1). *Download this conversation's log* gives the same records for your own questions; the **Usage** tab analyses the whole record. |
+| **Recorded** | Every question is saved to `logs/queries.jsonl` (one JSON line each) with the answer, citations, tool calls, response time, tokens and settings (F10), and stored in a database that survives restarts (enhancement 1). *Download this conversation's log* gives the same records for your own questions; `python -m scripts.analyse_query_log` analyses the whole record (totals only). |
 | **Reproducible** | *Model and settings* in the Ask tab shows the model's name and every setting, and the one setting that differs between v1 and v2; a visitor can choose v2 for their own questions (F10). |
 | **Report** | *Download the summary report* (sidebar, step 5): key figures for the current filters, two charts, the findings in plain words, and the last question with its answer and the document passages it cites (ask a question about the documents first, so the report includes passages). One HTML file; print it to save a PDF (F9). |
 

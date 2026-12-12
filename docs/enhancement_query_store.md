@@ -82,20 +82,23 @@ column of its own (for example the retrieval ranks and scores).
 | Half an answer stored | Each answer is one transaction: the question, its tool calls and its citations are stored together, or not at all. |
 | The same answer stored twice | `(session_id, turn)` is unique, so a second save changes nothing. |
 | Neon drops idle connections | The free plan scales to zero after 5 minutes. A dropped connection is reopened once, automatically. |
-| The password shown on screen | The Usage tab and the analysis name only the kind of database ("PostgreSQL (Neon)"), never its address, user name or password. The string lives only in `.streamlit/secrets.toml` and Streamlit Cloud's Secrets. |
+| The password shown on screen | The analysis names only the kind of database ("PostgreSQL (Neon)"), never its address, user name or password. The string lives only in `.streamlit/secrets.toml` and Streamlit Cloud's Secrets. |
 
 **A small F10 fix.** "Start a new conversation" used to keep the same session id, so turn numbers restarted at 1
 inside one session. Each new conversation now gets a new id, which keeps `(session_id, turn)` unique in both the
 JSONL log and the database.
 
-**Analysis** ([`src/dashboard/usage.py`](../src/dashboard/usage.py)). The same functions feed:
+**Analysis** ([`src/dashboard/usage.py`](../src/dashboard/usage.py)). `python -m scripts.analyse_query_log` writes
+`docs/query_log_analysis.md` for the report: questions per day, conversations, follow-up share, answered and
+declined shares, response times and tokens by version, cost at the paid price, most-asked categories, households,
+documents cited and tools used.
 
-- the **Usage** tab of the app: questions per day, conversations, follow-up share, answered and declined shares,
-  response times and tokens by version, cost at the paid price, most-asked categories, households, documents cited
-  and tools used; and
-- `python -m scripts.analyse_query_log`, which writes `docs/query_log_analysis.md` for the report.
+**No Usage tab in the app (12 December 2026).** The app had a Usage tab with the same figures until 12 December. The
+tutor's feedback of 6 December was that the analysis does not need to be inside the app, which is for the
+department's employees, so the tab was removed. The record is still stored exactly as before; only where its
+analysis is shown changed. The measurements in section 3 were read from that tab while it existed.
 
-Both show totals only, never the text of a question, because on the shared online app the record holds other
+The analysis shows totals only, never the text of a question, because on the shared online app the record holds other
 visitors' questions (the same rule as the F10 conversation download).
 
 ## Privacy and governance
@@ -111,14 +114,15 @@ visitors' questions (the same rule as the F10 conversation download).
 ## How the effect is measured
 
 1. **Persistence (does the record survive a restart?).** On the online app, ask 10 questions that are not in the
-   test set and note the Usage tab's two counts: questions in the database and lines in the server's log file.
+   test set and note the Usage tab's two counts: questions in the database and lines in the server's log file (the
+   tab was removed on 12 December; the database count now comes from `python -m scripts.analyse_query_log`).
    Reboot the app from Streamlit Cloud (⋮ → Reboot app) and read the two counts again. Without the database the 10
    questions are lost (0% kept); with it they remain (100% kept).
 2. **Time added to each answer.** `python -m scripts.measure_query_store` stores 50 test answers in Neon the way
    the app does and times two things: the write itself (from the call to the committed transaction) and how long
    the answer waits for it. `--sqlite` does the same locally. Each run adds a row to
    [`results/query_store_measurements.csv`](../results/query_store_measurements.csv); the test answers are deleted
-   afterwards. The online app's Usage tab also shows the median write time of the saves made on the server.
+   afterwards. The online app's Usage tab also showed the median write time of the saves made on the server.
 3. **The analysis of the accumulated record.** After the group has used the app for a few days,
    `python -m scripts.analyse_query_log` writes `docs/query_log_analysis.md`.
 
@@ -200,7 +204,7 @@ To run the database tests against PostgreSQL too, set `QUERY_DB_URL_TEST` to a c
 | File | What it does |
 |---|---|
 | [`src/dashboard/query_store.py`](../src/dashboard/query_store.py) | The tables, saving and loading |
-| [`src/dashboard/usage.py`](../src/dashboard/usage.py) | The analysis and the Usage tab |
+| [`src/dashboard/usage.py`](../src/dashboard/usage.py) | The analysis (used by `scripts/analyse_query_log.py`) |
 | [`src/dashboard/ask.py`](../src/dashboard/ask.py) | Saves each answer to the database, in the background, after the JSONL line |
 | [`scripts/measure_query_store.py`](../scripts/measure_query_store.py) | Measures the write time and how long the answer waits |
 | [`scripts/analyse_query_log.py`](../scripts/analyse_query_log.py) | Writes the analysis page for the report |

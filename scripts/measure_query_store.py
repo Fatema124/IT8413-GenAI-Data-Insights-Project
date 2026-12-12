@@ -12,8 +12,8 @@ it also opens the connection and, on Neon, may wake the database after 5 idle mi
 
 Answer wait: how long save_later() takes to return, which is how long the app holds back the answer.
 Rows measured before the save moved to the background have save_runs = "before the answer": then the
-answer waited for the whole save. The test answers go in sessions named "measure-...", which the Usage tab and
-the analysis leave out, and the script deletes them at the end.
+answer waited for the whole save. The test answers go in sessions named "measure-...", which the analysis
+leaves out, and the script deletes them at the end.
 
 Each run adds one row to results/query_store_measurements.csv (no question text, no password).
 """

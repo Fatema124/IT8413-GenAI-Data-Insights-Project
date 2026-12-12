@@ -5,7 +5,7 @@ analysis of the accumulated record." The analysis is src/dashboard/usage.py.
 
     from src.dashboard import query_log, query_store
     query_store.save_later(query_log.record(ans, session, turn))   # after each answer (src/dashboard/ask.py)
-    tables = query_store.load()                              # DataFrames for the Usage tab and scripts
+    tables = query_store.load()                              # DataFrames for scripts/analyse_query_log.py
 
 Where the record is kept
   * When QUERY_DB_URL is set (in .streamlit/secrets.toml or the environment): a PostgreSQL database,
@@ -63,7 +63,7 @@ TABLES = ("sessions", "questions", "tool_calls", "citations")
 _LOCK = threading.Lock()                       # one write at a time: two browser tabs must not mix transactions
 _OPEN: dict[str, tuple] = {}                   # database key -> (connection, dialect), reused between answers
 _WRITER = ThreadPoolExecutor(max_workers=1, thread_name_prefix="query-store")   # saves, one at a time, in order
-_WRITE_MS: deque = deque(maxlen=1000)          # write times (ms) of the latest background saves (the Usage tab)
+_WRITE_MS: deque = deque(maxlen=1000)          # write times (ms) of the latest background saves (the measurements)
 _SAVED = [0]                                   # background saves stored since this server started
 
 
@@ -370,7 +370,7 @@ def _timed_save(rec: dict, url: str, environment: str) -> bool:
 
 
 def write_times() -> list[float]:
-    """Write times (ms) of the latest 1,000 background saves made by this server (the Usage tab)."""
+    """Write times (ms) of the latest 1,000 background saves made by this server (for the measurements)."""
     return list(_WRITE_MS)
 
 
@@ -390,7 +390,7 @@ QUESTION_COLUMNS = ("question_id, session_id, turn, asked_at, question, answer, 
 def load(url: str | None = None, include_measurements: bool = False) -> dict:
     """The four tables as pandas DataFrames: {"sessions", "questions", "tool_calls", "citations"}.
 
-    Raises if the database cannot be reached (the Usage tab shows why). Sessions written by the
+    Raises if the database cannot be reached (the analysis script shows why). Sessions written by the
     measurement script are left out unless include_measurements is True.
     """
     import pandas as pd

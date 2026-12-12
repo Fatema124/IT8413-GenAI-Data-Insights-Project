@@ -202,10 +202,16 @@ def test_the_app_stores_every_answer_and_a_new_conversation_gets_a_new_id():
     assert "query_store.save(" not in ask                                          # never in the answer's path
     assert ask.index("query_log.write(ans") < ask.index("query_store.save_later(")  # JSONL first
     assert "st.session_state.pop(SESSION_KEY, None)" in ask
+
+
+def test_the_analysis_is_kept_outside_the_app():
+    # feedback of 6 December 2026: no Usage tab; the record is still stored, and analysed by the script
     page = (SRC / "page.py").read_text(encoding="utf-8")
-    assert '"Usage"' in page and "usage.render(_chart" in page
+    assert '"Usage"' not in page and "usage.render" not in page and "from src.dashboard import usage" not in page
     usage = (SRC / "usage.py").read_text(encoding="utf-8")
-    assert "(_load)(url, query_store.saves_made())" in usage          # the tab updates after each answer
+    assert "import streamlit" not in usage and "def render" not in usage
+    script = (SRC.parents[1] / "scripts" / "analyse_query_log.py").read_text(encoding="utf-8")
+    assert "from src.dashboard import usage as U" in script
 
 
 # ---------------------------------------------------------------- analysis
