@@ -161,13 +161,3 @@ def calculation_lines(name: str, result: dict, cpi: pd.DataFrame | None = None) 
                        f"lowest: {month(lo.get('month'))} = {num(lo['value'], 2)}{unit} (read from the list).")
         return out
     return []
-
-
-def answer_lines(tool_calls, cpi: pd.DataFrame | None = None) -> list[str]:
-    """Every calculation behind an answer, in the order the tools were called, without repeats."""
-    out: list[str] = []
-    for call in tool_calls:
-        for line in calculation_lines(call.name, call.result, cpi):
-            if line not in out:
-                out.append(line)
-    return out

@@ -760,8 +760,9 @@ def test_rankings_contributions_and_the_calculator_show_their_working(tools, dat
     assert W.calculation_lines("search_documents", {"status": "ok"}) == []
 
 
-def test_the_ask_tab_shows_the_calculation_under_each_answer():
+def test_the_ask_tab_shows_each_steps_calculation_under_that_step():
     src = (config.REPO_ROOT / "src" / "dashboard" / "ask.py").read_text(encoding="utf-8")
-    assert "workings.answer_lines(ans.tool_calls, cpi)" in src
-    assert 'st.expander("How the numbers were calculated", expanded=True)' in src
+    assert "workings.calculation_lines(call.name, call.result, cpi)" in src
+    assert "expanded=ans.status != DECLINED and any(lines for _, lines in steps)" in src
+    assert "How the numbers were calculated" not in src                    # one place, not two boxes
     assert "_show_answer(ans, data.cpi)" in src

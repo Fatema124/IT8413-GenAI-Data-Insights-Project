@@ -6,10 +6,9 @@
 The user types a question, Gemini answers it by calling the data tools, and
 the app shows:
   * the answer, with a warning if it holds a number no tool returned;
-  * "How the numbers were calculated": the formula of every computed figure with the stored values put in
-    (src/dashboard/workings.py, feedback of 6 December 2026);
-  * "How this answer was worked out": every tool call, its arguments and the
-    figures it returned, so every number can be checked;
+  * "How this answer was worked out": every tool call, the calculation it did (the formula with the
+    real numbers, src/dashboard/workings.py), its arguments and the figures it returned, so every
+    number can be checked;
   * the model, the time taken and the tokens used (F10);
   * "Model and settings": every setting, and the one that differs between v1 and v2 (F10).
 
@@ -138,16 +137,19 @@ def _show_answer(ans: Answer, cpi=None) -> None:
         if ans.unsupported_numbers:
             st.warning("Check this answer: these numbers were not produced by the app's calculations: "
                        + ", ".join(ans.unsupported_numbers) + ". Do not quote them without checking.")
-        lines = workings.answer_lines(ans.tool_calls, cpi) if ans.status != DECLINED else []
-        if lines:                                 # the formula with the real numbers, built by code
-            with st.expander("How the numbers were calculated", expanded=True):
-                st.code("\n".join(lines), language=None, wrap_lines=True)
     show_sources(ans)                             # F5: citations and the passages behind them
     if ans.tool_calls:
+        # Each step, then its calculation: the formula with the stored values put in, built by code from the
+        # tool result, never by the model (src/dashboard/workings.py; feedback of 6 December 2026). The box
+        # opens by itself when an answer holds a calculation, so the working is seen without a click.
+        steps = [(call, workings.calculation_lines(call.name, call.result, cpi)) for call in ans.tool_calls]
         with st.expander(f"How this answer was worked out ({len(ans.tool_calls)} step"
-                         f"{'s' if len(ans.tool_calls) != 1 else ''})"):
-            for i, call in enumerate(ans.tool_calls, 1):
+                         f"{'s' if len(ans.tool_calls) != 1 else ''})",
+                         expanded=ans.status != DECLINED and any(lines for _, lines in steps)):
+            for i, (call, lines) in enumerate(steps, 1):
                 st.markdown(f"{i}. {safe_markdown(call_summary(call.name, call.result))}")
+                if lines:
+                    st.code("\n".join(lines), language=None, wrap_lines=True)
                 st.json({"tool": call.name, "arguments": call.arguments, "result": call.result}, expanded=False)
     st.caption(model_line(ans))
 
