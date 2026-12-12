@@ -19,7 +19,12 @@ analyst"):
   * each chart has its own filter for how it shows change, and the bar chart
     a switch for the three household groups: "filters on the chart itself"
     (tutor feedback, 6 December 2026);
-  * notes about the data are short, calm and point to the details.
+  * notes about the data are short, calm and point to the details;
+  * the page is organised for employees (tutor feedback, 6 December 2026): the header and the
+    current choices, then tabs at the top (Overview, Ask a question, Charts, Spending, Watch list,
+    Data & sources), so every part is one click away instead of at the bottom of a long page;
+  * each chart names its type in a small label beside its title (Line chart, Bar chart, Heat map);
+    why each type was chosen is written in docs/chart_choices.md, not on screen.
 
 Every chart and table receives the same `Filters` object from the sidebar,
 which is how "every analytical display responds to the active filters" (F2)
@@ -165,6 +170,8 @@ CSS = """
   .pl-chart-h { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; margin: 1.1rem 0 0.1rem; }
   .pl-chart-h .t { font-size: 1.08rem; font-weight: 650; color: #13264a; }
   .pl-chart-h .pl-when { color: #5b6475; font-size: 0.85rem; font-weight: 500; }
+  .pl-kind { display: inline-block; background: #eef1f5; color: #4a5468; border-radius: 6px;
+      padding: 0.06rem 0.5rem; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em; }
   [data-testid="stMarkdownContainer"] p.pl-chart-read, .pl-chart-read { color: #5b6475; font-size: 0.84rem; margin: 0.05rem 0 0.4rem; }
   /* panels: white boxes for charts and tables (keyed containers get the class st-key-<key>) */
   div[class*="st-key-pl_panel"] { background: #ffffff; border-radius: 10px; padding: 0.4rem 0.9rem 0.6rem;
@@ -202,8 +209,12 @@ CSS = """
   button[data-variant="segmented_control"][aria-checked="true"] p { color: #ffffff !important; font-weight: 650; }
   div[data-testid="stExpander"] details summary p { font-weight: 600; }
   /* tabs: Streamlit's own underlined tabs, with clearer labels (ARIA roles work on every version) */
-  div[data-testid="stTabs"] [role="tablist"] { gap: 0.6rem; }
-  div[data-testid="stTabs"] [role="tab"] p { font-size: 0.97rem; font-weight: 600; }
+  div[data-testid="stTabs"] [role="tablist"] { gap: 0.25rem; background: #ffffff; border: 1px solid #e1e6ee;
+      border-radius: 10px; padding: 0.3rem 0.4rem 0; margin: 0.4rem 0 0.6rem;
+      box-shadow: 0 1px 2px rgba(16,24,40,0.05); }
+  div[data-testid="stTabs"] [role="tab"] { padding: 0.45rem 0.8rem; }
+  div[data-testid="stTabs"] [role="tab"] p { font-size: 0.98rem; font-weight: 600; }
+  div[data-testid="stTabs"] [role="tab"][aria-selected="true"] p { color: #13264a; }
   /* motion: gentle, once; none for people who ask for reduced motion */
   @keyframes plUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   @keyframes plFade { from { opacity: 0; } to { opacity: 1; } }
@@ -660,9 +671,16 @@ def _nothing(data: PreparedData, f: A.Filters) -> None:
     st.caption(reason or f"No published values for this selection in {pd.Timestamp(f.end):%B %Y}.")
 
 
+def chart_kind(key: str) -> str:
+    """The chart's type in two words ("Heat map"), shown in a small label beside its title."""
+    return E.CHARTS[key]["type"].split(" · ")[0]
+
+
 def chart_header(key: str, suffix: str = "", measure: str | None = None) -> None:
     title, short = E.chart_text(key, measure)
-    _html(f"<div class='pl-chart-h'><span class='t'>{_esc(title)}</span>"
+    kind = chart_kind(key)
+    label = f"<span class='pl-kind'>{_esc(kind)}</span>" if kind != "Table" else ""
+    _html(f"<div class='pl-chart-h'><span class='t'>{_esc(title)}</span>{label}"
           f"<span class='pl-when'>{_esc(suffix)}</span></div>"
           f"<p class='pl-chart-read'>{_esc(short)}</p>")
 
@@ -749,7 +767,8 @@ def chart_comparison(data: PreparedData, f: A.Filters, by_nat: bool) -> None:
                        legend=alt.Legend() if by_nat else None)
     # An explicit order: a sort by field is dropped when bars and labels are layered.
     order = df.groupby("label")["value"].max().sort_values(ascending=False).index.tolist()
-    y = alt.Y("label:N", sort=order, title=None, axis=alt.Axis(labelLimit=190, ticks=False, domain=False))
+    y = alt.Y("label:N", sort=order, title=None,       # long names in full ("Housing, Water, Electricity ...")
+              axis=alt.Axis(labelLimit=300, ticks=False, domain=False, labelFontSize=11.5))
     base = alt.Chart(df).encode(y=y, x=alt.X("value:Q", title=MEASURE_LABELS[f.measure],
                                              scale=alt.Scale(domain=_padded_domain(df["value"]), nice=False),
                                              axis=alt.Axis(gridColor=GRID)))
@@ -886,17 +905,18 @@ def chart_heatmap(data: PreparedData, f: A.Filters) -> None:
                           labelAngle=0, ticks=False, domain=False)
     else:
         x_axis = alt.Axis(format="%b %y", labelAngle=-90, ticks=False, domain=False)
-    heat = alt.Chart(df).mark_rect(stroke=SURFACE, strokeWidth=1).encode(
+    heat = alt.Chart(df).mark_rect(stroke=SURFACE, strokeWidth=1.5, cornerRadius=2).encode(
         x=alt.X("yearmonth(period):O", title=None, axis=x_axis),
-        y=alt.Y("category:N", title=None, axis=alt.Axis(labelLimit=300, ticks=False, domain=False)),
+        y=alt.Y("category:N", title=None, axis=alt.Axis(labelLimit=320, ticks=False, domain=False,
+                                                        labelFontSize=12, labelPadding=8)),
         color=alt.Color("value:Q", title=MEASURE_LABELS[f.measure],
                         # "lab" blends straight from grey to red or blue (the default turned the blue half purple)
                         scale=alt.Scale(domain=[mid - span, mid, mid + span], range=[DOWN, NEUTRAL, UP],
                                         interpolate="lab"),
-                        legend=alt.Legend(orient="right", gradientLength=160)),
+                        legend=alt.Legend(orient="right", gradientLength=220, gradientThickness=14)),
         tooltip=[alt.Tooltip("category:N", title="Category"), alt.Tooltip("period:T", format="%B %Y", title="Month"),
                  alt.Tooltip("value:Q", format=".1f", title=MEASURE_LABELS[f.measure])])
-    _chart(heat, height=max(140, 30 * df["category"].nunique()))
+    _chart(heat, height=max(220, 44 * df["category"].nunique()))     # large rows: the heat map is easy to read
 
 
 def priority_section(data: PreparedData, f: A.Filters) -> None:
@@ -1041,30 +1061,31 @@ def render_dashboard(data: PreparedData | None = None, show_header: bool = True)
         header(data, f)
     selection_bar(data, f)
     data_notes(data, f, by_nat)
-    key_numbers(data, f)
-    findings(data, f)
 
-    _html("<p class='pl-section'>At a glance</p>")
-    left, right = st.columns(2, gap="medium")
-    with left, _panel("trend"):
-        chart_trend(data, f)
-    with right, _panel("comparison"):
-        chart_comparison(data, f, by_nat)
-    with _panel("summary"):
-        summary_table(data, f)
-
-    # No Usage tab (feedback of 6 December 2026): the query log is still stored in the database, and its
-    # analysis is written by scripts/analyse_query_log.py to docs/query_log_analysis.md, outside the app.
-    asking, spending, monthly, watch, sources = st.tabs(
-        ["Ask a question", "Spending & drivers", "Months & years", "What to watch", "Data & sources"])
+    # Organised for employees (feedback of 6 December 2026): every part is one click away at the top.
+    # No Usage tab: the query log is still stored in the database, and its analysis is written by
+    # scripts/analyse_query_log.py to docs/query_log_analysis.md, outside the app.
+    overview, asking, charts, spending, watch, sources = st.tabs(
+        ["Overview", "Ask a question", "Charts", "Spending", "Watch list", "Data & sources"])
+    with overview:
+        key_numbers(data, f)
+        findings(data, f)
+        with _panel("summary"):
+            summary_table(data, f)
+        with _panel("years"):
+            year_table(data, f)
     with asking, _panel("ask"):
         ask.render_ask(data)
+    with charts:
+        left, right = st.columns(2, gap="medium")
+        with left, _panel("trend"):
+            chart_trend(data, f)
+        with right, _panel("comparison"):
+            chart_comparison(data, f, by_nat)
+        with _panel("heatmap"):
+            chart_heatmap(data, f)
     with spending, _panel("spending"):
         chart_composition(data, f)
-    with monthly, _panel("monthly"):
-        chart_heatmap(data, f)
-        st.divider()
-        year_table(data, f)
     with watch, _panel("watch"):
         priority_section(data, f)
     with sources, _panel("sources"):

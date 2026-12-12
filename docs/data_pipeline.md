@@ -150,6 +150,12 @@ out and the user is told.
 
 ## 5. Dashboard (F3)
 
+The page is organised for employees (tutor feedback, 6 December 2026): the header and the current
+choices, then tabs at the top: **Overview** (key numbers, findings, the categories table and the year
+table), **Ask a question**, **Charts** (line and bar charts side by side, the heat map full width below),
+**Spending** (weights and contributions), **Watch list** and **Data & sources**. Each chart names its type
+in a small label beside its title; why each type was chosen is in `docs/chart_choices.md`.
+
 | # | Visualisation | Type the brief asks for | Responds to |
 |---|---|---|---|
 | Key numbers + summary table | Four cards (price level, monthly change, yearly change, change over the period), each with a plain-language sentence and a tag naming the measure; a table for every selected category with a CSV download | Summary figures | all filters |

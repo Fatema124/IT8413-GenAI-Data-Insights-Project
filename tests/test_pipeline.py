@@ -778,3 +778,15 @@ def test_the_sidebar_is_tidy_and_each_chart_has_its_own_filter():
         assert src.count(f'measure_switch("{key}")') == 1
     assert 'st.toggle("Compare all three household groups"' in src
     assert 'return E.display_name(names.get(code, code))' in src                 # names, without COICOP codes
+
+
+def test_the_page_is_organised_in_tabs_at_the_top():
+    # feedback of 6 December 2026: organised for employees; each chart names its type, with no "why" text
+    src = (config.REPO_ROOT / "src" / "dashboard" / "page.py").read_text(encoding="utf-8")
+    page = src.split("def render_dashboard", 1)[1]
+    assert '["Overview", "Ask a question", "Charts", "Spending", "Watch list", "Data & sources"]' in page
+    assert page.index("st.tabs(") < page.index("key_numbers(data, f)")          # the tabs come first
+    assert "Why this chart" not in src
+    from src.dashboard import explain as E
+    assert {E.CHARTS[k]["type"].split(" · ")[0] for k in ("trend", "comparison", "heatmap")} == {
+        "Line chart", "Bar chart", "Heat map"}
