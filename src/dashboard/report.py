@@ -27,6 +27,7 @@ from __future__ import annotations
 import html
 import math
 import re
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 import pandas as pd
@@ -108,9 +109,9 @@ def summary_frame(data, f: A.Filters) -> pd.DataFrame:
 
 
 def findings(data, f: A.Filters) -> list[tuple[str, str]]:
-    measure = "yoy" if f.measure == "index" else f.measure     # as the dashboard's "In plain words"
+    f = replace(f, measure="yoy")      # as the dashboard's "In plain words": always the yearly change
     return E.key_findings_tagged(data.cpi, data.weights, f,
-                                 cd.end_month_flagged_codes(data.discrepancies, f, measure))
+                                 cd.end_month_flagged_codes(data.discrepancies, f, f.measure))
 
 
 # --------------------------------------------------------------------------

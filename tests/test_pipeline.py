@@ -766,3 +766,15 @@ def test_the_ask_tab_shows_each_steps_calculation_under_that_step():
     assert "expanded=ans.status != DECLINED and any(lines for _, lines in steps)" in src
     assert "How the numbers were calculated" not in src                    # one place, not two boxes
     assert "_show_answer(ans, data.cpi)" in src
+
+
+def test_the_sidebar_is_tidy_and_each_chart_has_its_own_filter():
+    # feedback of 6 December 2026: a tidy filter panel, and "add filter to the chart itself"
+    src = (config.REPO_ROOT / "src" / "dashboard" / "page.py").read_text(encoding="utf-8")
+    sidebar = src.split("def sidebar_filters", 1)[1].split("\ndef ", 1)[0]
+    assert "_choice(" not in sidebar and "segmented_control" not in sidebar      # no rows of buttons that wrap
+    assert 'sb.radio("Measure"' not in sidebar and "sb.toggle(" not in sidebar   # these moved onto the charts
+    for key in ("f_measure", "f_measure_cmp", "f_measure_heat"):
+        assert src.count(f'measure_switch("{key}")') == 1
+    assert 'st.toggle("Compare all three household groups"' in src
+    assert 'return E.display_name(names.get(code, code))' in src                 # names, without COICOP codes

@@ -13,19 +13,24 @@ analyst"):
   * every number carries a plain-language sentence saying what it means;
   * every chart says what question it answers and how to read it, worded for
     the measure on screen (why each chart type was chosen: docs/chart_choices.md);
-  * filters are grouped in numbered steps with presets, so nobody has to
-    know the data to start;
+  * filters are grouped in three numbered steps with presets, one dropdown or
+    short list each, so nobody has to know the data to start and the panel
+    stays tidy at its normal width (feedback of 6 December 2026);
+  * each chart has its own filter for how it shows change, and the bar chart
+    a switch for the three household groups: "filters on the chart itself"
+    (tutor feedback, 6 December 2026);
   * notes about the data are short, calm and point to the details.
 
 Every chart and table receives the same `Filters` object from the sidebar,
 which is how "every analytical display responds to the active filters" (F2)
-is guaranteed.
+is guaranteed; a chart's own filter changes only how that chart shows change.
 """
 from __future__ import annotations
 
 import html
 import re
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 if __package__ in (None, ""):                     # allow `streamlit run src/dashboard/page.py`
@@ -52,6 +57,9 @@ PERIOD_PRESETS = {"Last 12 months": 12, "Last 3 years": 36, "Last 5 years": 60,
                   "Since April 2019": "base", "All years": "all", "Custom": "custom"}
 LEVELS = {"Main groups (12)": [0, 1], "Detailed items": [2, 3], "Both": [0, 1, 2, 3]}
 PICK_MODES = ("I'll choose",) + cd.AUTO_MODES
+# Each chart's own filter: how it shows change (short labels, so the four buttons fit on one line)
+CHART_MEASURES = {"yoy": "Yearly change", "mom": "Monthly change", "base": "Since April 2019",
+                  "index": "Price level"}
 
 # --------------------------------------------------------------------------
 # Visual style (validated categorical palette; colour follows the category)
@@ -166,19 +174,32 @@ CSS = """
   section[data-testid="stSidebar"] .pl-brand { display: flex; align-items: center; gap: 0.55rem;
       margin: 0 0 0.7rem; padding-bottom: 0.7rem; border-bottom: 3px solid #13264a; }
   section[data-testid="stSidebar"] .pl-brand svg { width: 1.9rem; height: 1.9rem; }
-  section[data-testid="stSidebar"] .pl-brand span { font-size: 1.05rem; font-weight: 700; color: #13264a; }
-  section[data-testid="stSidebar"] .pl-step { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.08em;
-      text-transform: uppercase; color: #1f5fae; margin: 1.15rem 0 0.25rem; padding-top: 0.7rem;
-      border-top: 1px solid #e3e8ef; }
-  section[data-testid="stSidebar"] .pl-side-h { font-size: 1.05rem; font-weight: 700; margin: 0; color: #1b2433; }
+  section[data-testid="stSidebar"] .pl-brand span { display: block; font-size: 1.05rem; font-weight: 700;
+      color: #13264a; line-height: 1.2; }
+  section[data-testid="stSidebar"] .pl-brand small { display: block; font-size: 0.74rem; color: #6b7486; }
+  section[data-testid="stSidebar"] .pl-step { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem;
+      font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #13264a;
+      margin: 1.1rem 0 0.2rem; padding-top: 0.85rem; border-top: 1px solid #e3e8ef; }
+  section[data-testid="stSidebar"] .pl-step-n { display: inline-flex; align-items: center; justify-content: center;
+      width: 1.35rem; height: 1.35rem; border-radius: 50%; background: #1f5fae; color: #ffffff;
+      font-size: 0.72rem; letter-spacing: 0; flex: none; }
   section[data-testid="stSidebar"] .pl-side-sub { color: #5b6475; font-size: 0.82rem; margin: 0.1rem 0 0.2rem; }
-  /* make the selected period / detail button obvious */
-  section[data-testid="stSidebar"] button[data-testid="stBaseButton-segmented_controlActive"],
-  section[data-testid="stSidebar"] button[kind="segmented_controlActive"] {
-      background: #1f5fae !important; border-color: #1f5fae !important; }
-  section[data-testid="stSidebar"] button[data-testid="stBaseButton-segmented_controlActive"] p,
-  section[data-testid="stSidebar"] button[kind="segmented_controlActive"] p { color: #ffffff !important;
-      font-weight: 700; }
+  /* chosen categories: light chips with the whole name (not cut off), not heavy blue blocks */
+  section[data-testid="stSidebar"] [data-testid="stMultiSelectTagsContainer"] [data-tag] {
+      max-width: 100% !important; height: auto !important; min-height: 1.6rem; padding-top: 2px;
+      padding-bottom: 2px; background: #eaf1fb !important; color: #13264a !important;
+      border: 1px solid #c9daf2 !important; border-radius: 6px !important; }
+  section[data-testid="stSidebar"] [data-testid="stMultiSelectTagsContainer"] [data-tag] > span[title] {
+      white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
+      line-height: 1.25; }
+  section[data-testid="stSidebar"] [data-testid="stMultiSelectTagsContainer"] [data-tag] button {
+      color: #5b6b85 !important; }
+  /* a chart's own filter: one line of buttons, the chosen one in solid blue */
+  [data-testid="stButtonGroup"] [role="radiogroup"] { flex-wrap: nowrap; overflow-x: auto; }
+  button[data-variant="segmented_control"] { white-space: nowrap; padding: 3px 12px; }
+  button[data-variant="segmented_control"][aria-checked="true"] { background: #1f5fae !important;
+      border-color: #1f5fae !important; color: #ffffff !important; }
+  button[data-variant="segmented_control"][aria-checked="true"] p { color: #ffffff !important; font-weight: 650; }
   div[data-testid="stExpander"] details summary p { font-weight: 600; }
   /* tabs: Streamlit's own underlined tabs, with clearer labels (ARIA roles work on every version) */
   div[data-testid="stTabs"] [role="tablist"] { gap: 0.6rem; }
@@ -248,7 +269,8 @@ def _chart(chart, height: int):
 
 
 def _label(code: str, names: dict[str, str]) -> str:
-    return f"{code} {E.display_name(names.get(code, ''))}"
+    """A category as people read it: its name, without the COICOP code (names are unique)."""
+    return E.display_name(names.get(code, code))
 
 
 def _series_scale(codes: list[str], names: dict[str, str]) -> alt.Scale:
@@ -282,13 +304,22 @@ def _keep_one(key: str, default: str) -> None:
         st.session_state[key] = default
 
 
-def _choice(container, label: str, options: list[str], default: str, key: str, help: str | None = None) -> str:
+def _choice(container, label: str, options: list[str], default: str, key: str, help: str | None = None,
+            format_func=str, label_visibility: str = "visible") -> str:
     """A row of buttons (segmented control) where Streamlit has it, otherwise a radio."""
     seg = getattr(container, "segmented_control", None)
     if seg is not None:
-        value = seg(label, options, default=default, key=key, help=help, on_change=_keep_one, args=(key, default))
+        value = seg(label, options, default=default, key=key, help=help, on_change=_keep_one, args=(key, default),
+                    format_func=format_func, label_visibility=label_visibility)
         return value or default
-    return container.radio(label, options, index=options.index(default), key=key, help=help)
+    return container.radio(label, options, index=options.index(default), key=key, help=help, horizontal=True,
+                           format_func=format_func, label_visibility=label_visibility)
+
+
+def measure_switch(key: str) -> str:
+    """A chart's own filter (feedback of 6 December 2026: "filter on the chart itself"): how it shows change."""
+    return _choice(st, "Show", list(CHART_MEASURES), "yoy", key, format_func=CHART_MEASURES.get,
+                   label_visibility="collapsed")
 
 
 @st.cache_data(show_spinner="Preparing the CPI data (the first start on a new server takes about a minute)...")
@@ -318,7 +349,7 @@ def _load() -> PreparedData:
 
 
 # --------------------------------------------------------------------------
-# F2 - filters, in four numbered steps
+# F2 - filters, in three numbered steps
 # --------------------------------------------------------------------------
 def _period_range(months: list, preset: str) -> tuple:
     end = months[-1]
@@ -330,18 +361,27 @@ def _period_range(months: list, preset: str) -> tuple:
     return months[max(0, len(months) - rule)], end
 
 
+def _step(n: int, title: str) -> None:
+    _html(f"<p class='pl-step'><span class='pl-step-n'>{n}</span>{_esc(title)}</p>")
+
+
 def sidebar_filters(data: PreparedData) -> tuple[A.Filters, bool]:
+    """The filters every display shares (F2): period, households and categories.
+
+    One dropdown or one short list per choice, so the panel stays tidy at its normal width (feedback of
+    6 December 2026). How a chart shows change, and the three-group comparison, are chosen on the chart.
+    """
     cpi, lab, sb = data.cpi, data.labels, st.sidebar
     names = dict(zip(lab["code"], lab["name"], strict=True))
-    _html(f"<div class='pl-brand'>{LOGO}<span>PriceLens BH</span></div>"
-          "<p class='pl-side-h'>Filters</p><p class='pl-side-sub'>Every number, chart and table on the page "
-          "follows these choices.</p>")
+    _html(f"<div class='pl-brand'>{LOGO}<div><span>PriceLens BH</span><small>Bahrain prices monitor</small></div></div>"
+          "<p class='pl-side-sub'>Every number, chart and table on the page follows these choices.</p>")
 
-    # 1 - time period: presets first, a slider only for "Custom"
-    sb.markdown("<p class='pl-step'>1 · Time period</p>", unsafe_allow_html=True)
+    # 1 - time period: a ready-made period, or any months with "Custom"
+    _step(1, "Time period")
     months = sorted(pd.Timestamp(p) for p in cpi["period"].unique())
-    preset = _choice(sb, "Period", list(PERIOD_PRESETS), "Last 3 years", "f_preset",
-                     help="Pick a ready-made period, or 'Custom' to choose any months from 2010 to August 2026.")
+    preset = sb.selectbox("Period", list(PERIOD_PRESETS), index=list(PERIOD_PRESETS).index("Last 3 years"),
+                          key="f_preset",
+                          help="A ready-made period, or 'Custom' to choose any months from 2010 to August 2026.")
     if preset == "Custom":
         start, end = sb.select_slider("Months", options=months, value=(months[-36], months[-1]),
                                       format_func=lambda p: pd.Timestamp(p).strftime("%b %Y"), key="f_period")
@@ -351,21 +391,18 @@ def sidebar_filters(data: PreparedData) -> tuple[A.Filters, bool]:
     sb.caption(f"{pd.Timestamp(start):%b %Y} – {pd.Timestamp(end):%b %Y} · {n_months} months")
 
     # 2 - households
-    sb.markdown("<p class='pl-step'>2 · Households</p>", unsafe_allow_html=True)
+    _step(2, "Households")
     population = sb.radio("Whose prices?", config.POPULATIONS, key="f_pop", format_func=HOUSEHOLD_LABELS.get,
                           help="Bahraini and non-Bahraini figures (Dataset 2) start in May 2019 and cover the "
                                "overall index and the 12 main spending groups.")
-    by_nat = sb.toggle("Compare all three groups side by side", value=False, key="f_bynat",
-                       help="Shows national, Bahraini and non-Bahraini bars next to each other in the "
-                            "'How do the categories compare?' chart.")
 
     # 3 - categories
-    sb.markdown("<p class='pl-step'>3 · Categories</p>", unsafe_allow_html=True)
+    _step(3, "Categories")
     available = lab[lab["populations"].str.split(", ").apply(lambda pops: population in pops)]
     if population == config.NATIONAL:
-        level = _choice(sb, "Detail", list(LEVELS), "Main groups (12)", "f_level",
-                        help="Main groups are the 12 spending divisions (food, housing, transport ...). "
-                             "Detailed items are the groups inside them (bread, rent, fuel ...).")
+        level = sb.selectbox("Detail", list(LEVELS), key="f_level",
+                             help="Main groups are the 12 spending divisions (food, housing, transport ...). "
+                                  "Detailed items are the groups inside them (bread, rent, fuel ...).")
     else:
         level = "Main groups (12)"
         sb.caption("Bahraini / non-Bahraini figures exist for the overall index and the 12 main groups.")
@@ -381,10 +418,10 @@ def sidebar_filters(data: PreparedData) -> tuple[A.Filters, bool]:
                         | (pool["code"] == config.HEADLINE_CODE)]
     options = pool["code"].tolist()
     modes = [m for m in PICK_MODES if not (m == "Largest share of spending" and data.weights is None)]
-    mode = sb.radio("How to choose", modes, key="f_mode", horizontal=False,
-                    help="Let the dashboard pick the categories that rose or fell most, or that take the largest "
-                         "share of household spending, at the end of your period.")
-    measure = st.session_state.get("f_measure", "yoy")     # needed for automatic picks (set in step 4)
+    mode = sb.selectbox("How to choose", modes, key="f_mode",
+                        help="Pick the categories yourself, or let the dashboard pick the ones that rose or fell "
+                             "most, or that take the largest share of household spending, at the end of your period.")
+    measure = st.session_state.get("f_measure", "yoy")     # the line chart's own filter: automatic picks rank by it
     if mode == "I'll choose":
         default = [c for c in ["0", "01", "04", "07"] if c in options] or options[:3]
         codes = sb.multiselect("Categories", options, default=default, key=f"f_codes_{population}_{level}_{within}",
@@ -406,19 +443,13 @@ def sidebar_filters(data: PreparedData) -> tuple[A.Filters, bool]:
                        + E.why_empty(cpi, probe, [c for c in options if c != config.HEADLINE_CODE] or options,
                                      "yoy" if measure == "index" else measure))
 
-    # 4 - how to show change
-    sb.markdown("<p class='pl-step'>4 · Show change as</p>", unsafe_allow_html=True)
-    measure = sb.radio("Measure", list(E.MEASURES), index=2, key="f_measure",
-                       format_func=lambda m: E.MEASURES[m]["label"])
-    sb.caption(E.MEASURES[measure]["help"])
-
-    sb.divider()
-    if sb.button("↺ Reset all filters", key="f_reset"):
+    if _show(sb.button, "↺ Reset all filters", key="f_reset"):
         for k in [k for k in st.session_state if str(k).startswith("f_")]:
             del st.session_state[k]
         st.rerun()
 
     st.session_state["pl_nothing_picked"] = not codes
+    by_nat = bool(st.session_state.get("f_bynat", False))     # the switch on the bar chart
     f = A.Filters(pd.Timestamp(start), pd.Timestamp(end), codes or ["0"], population, measure)
     return f, by_nat
 
@@ -451,8 +482,7 @@ def selection_bar(data: PreparedData, f: A.Filters) -> None:
     codes, _ = cd.usable_codes(data.cpi, f)
     chips = [f"Households: <b>{_esc(HOUSEHOLD_LABELS[f.population])}</b>",
              f"Period: <b>{pd.Timestamp(f.start):%b %Y} – {pd.Timestamp(f.end):%b %Y}</b>",
-             f"Categories: <b>{len(codes)}</b>",
-             f"Showing: <b>{_esc(E.MEASURES[f.measure]['label'])}</b>"]
+             f"Categories: <b>{len(codes)}</b>"]
     _html("<div class='pl-chips'>" + "".join(f"<span class='pl-chip'>{c}</span>" for c in chips) + "</div>")
     with st.expander("What do these numbers mean?"):
         cols = st.columns(2)
@@ -571,7 +601,9 @@ def key_numbers(data: PreparedData, f: A.Filters) -> None:
 
 
 def findings(data: PreparedData, f: A.Filters) -> None:
-    measure = "yoy" if f.measure == "index" else f.measure      # the measure the findings describe
+    # Always the yearly change (annual inflation), whatever a chart's own filter shows; the report says the same.
+    f = replace(f, measure="yoy")
+    measure = f.measure
     items = E.key_findings_tagged(data.cpi, data.weights, f,
                                   cd.end_month_flagged_codes(data.discrepancies, f, measure))
     if not items:
@@ -588,6 +620,8 @@ def summary_table(data: PreparedData, f: A.Filters) -> None:
     show = R.summary_frame(data, f)          # the same figures as the CSV and the summary report (F9)
     if show.empty:
         return
+    csv = show.to_csv(index=False).encode("utf-8-sig")              # the CSV keeps the codes
+    show = show.assign(Category=show["Category"].str.replace(r"^[0-9.]+\s+", "", regex=True))
     _html("<div class='pl-chart-h'><span class='t'>Your categories in numbers</span>"
           f"<span class='pl-when'>{pd.Timestamp(f.end):%B %Y}</span></div>")
     pct = "%.1f%%"
@@ -604,7 +638,7 @@ def summary_table(data: PreparedData, f: A.Filters) -> None:
     left, right = st.columns([3, 1])
     if cov["missing"]:
         left.caption(f"{cov['missing']} months with no published value are left empty, never estimated.")
-    right.download_button("Download these figures (CSV)", show.to_csv(index=False).encode("utf-8-sig"),
+    right.download_button("Download these figures (CSV)", csv,
                           file_name=f"pricelens_{pd.Timestamp(f.end):%Y-%m}.csv", mime="text/csv",
                           key="dl_summary")
 
@@ -621,11 +655,9 @@ def _panel(key: str):
 
 
 def _nothing(data: PreparedData, f: A.Filters) -> None:
-    """Empty chart: a short line here; the reason and what to choose instead is the note at the top."""
-    if E.selection_reason(data.cpi, f):
-        st.caption("Nothing to show for this period and measure. The note at the top of the page explains why.")
-    else:
-        st.caption(f"No published values for this selection in {pd.Timestamp(f.end):%B %Y}.")
+    """Empty chart: say why, for this chart's own filter, and what to choose instead."""
+    reason = E.selection_reason(data.cpi, f)
+    st.caption(reason or f"No published values for this selection in {pd.Timestamp(f.end):%B %Y}.")
 
 
 def chart_header(key: str, suffix: str = "", measure: str | None = None) -> None:
@@ -636,7 +668,10 @@ def chart_header(key: str, suffix: str = "", measure: str | None = None) -> None
 
 
 def chart_trend(data: PreparedData, f: A.Filters) -> None:
-    chart_header("trend", f"{pd.Timestamp(f.start):%b %Y} – {pd.Timestamp(f.end):%b %Y}", f.measure)
+    head = st.container()                 # the title goes above the filter, but its words follow the filter
+    f = replace(f, measure=measure_switch("f_measure"))
+    with head:
+        chart_header("trend", f"{pd.Timestamp(f.start):%b %Y} – {pd.Timestamp(f.end):%b %Y}", f.measure)
     df = cd.trend(data.cpi, f)
     if df.empty or df["value"].isna().all():
         _nothing(data, f)
@@ -689,7 +724,13 @@ def chart_trend(data: PreparedData, f: A.Filters) -> None:
 
 
 def chart_comparison(data: PreparedData, f: A.Filters, by_nat: bool) -> None:
-    chart_header("comparison", f"{pd.Timestamp(f.end):%B %Y}", f.measure)
+    head = st.container()
+    f = replace(f, measure=measure_switch("f_measure_cmp"))
+    by_nat = st.toggle("Compare all three household groups", value=False, key="f_bynat",
+                       help="National, Bahraini and non-Bahraini bars next to each other, for the overall index "
+                            "and the 12 main groups.")
+    with head:
+        chart_header("comparison", f"{pd.Timestamp(f.end):%B %Y}", f.measure)
     df = cd.comparison(data.cpi, f, by_nat).dropna(subset=["value"])
     if df.empty:
         _nothing(data, f)
@@ -697,7 +738,7 @@ def chart_comparison(data: PreparedData, f: A.Filters, by_nat: bool) -> None:
     if by_nat and df.groupby("code")["group"].nunique().min() < 3:
         st.caption("Bahraini and non-Bahraini figures exist only for the overall index and the 12 main groups; "
                    "other categories show all households only.")
-    df["label"] = df["code"] + " " + df["name"].map(E.display_name)
+    df["label"] = df["name"].map(E.display_name)
     df["text"] = df["value"].map(lambda v: E.fmt_value(v, f.measure))
     df["group"] = df["group"].map(lambda g: HOUSEHOLD_LABELS.get(g, g))
     groups = [HOUSEHOLD_LABELS[g] for g in config.POPULATIONS if HOUSEHOLD_LABELS[g] in set(df["group"])]
@@ -744,7 +785,7 @@ def chart_composition(data: PreparedData, f: A.Filters) -> None:
     if not has_contrib:     # the weights are one fixed basket, so they can still be shown from the latest month
         latest = pd.Timestamp(data.cpi["period"].max())
         comp = cd.basket(data.cpi, data.weights, A.Filters(latest, latest, f.codes, f.population, f.measure))
-    comp["label"] = comp["code"] + " " + comp["name"].map(E.display_name)
+    comp["label"] = comp["name"].map(E.display_name)
     note = ("One fixed national basket (iGA Table 2.01): it does not change with the period"
             + (" and is also used for Bahraini and non-Bahraini households." if f.population != config.NATIONAL
                else "."))
@@ -826,7 +867,10 @@ def year_table(data: PreparedData, f: A.Filters) -> None:
 
 
 def chart_heatmap(data: PreparedData, f: A.Filters) -> None:
-    chart_header("heatmap", measure=f.measure)
+    head = st.container()
+    f = replace(f, measure=measure_switch("f_measure_heat"))
+    with head:
+        chart_header("heatmap", measure=f.measure)
     df = cd.heatmap(data.cpi, f)
     if df.empty:
         _nothing(data, f)
@@ -870,7 +914,7 @@ def priority_section(data: PreparedData, f: A.Filters) -> None:
         return
     r = t.attrs["rules"]
     show = pd.DataFrame({
-        "Spending group": t["code"] + "  " + t["name"].map(E.display_name),
+        "Spending group": t["name"].map(E.display_name),
         "Criteria met": t["criteria_met"],
         "Why to watch": [E.priority_reasons(row, r) for _, row in t.iterrows()],
         "vs a year earlier (%)": t["yoy"],
@@ -970,7 +1014,7 @@ def report_step(data: PreparedData, f: A.Filters, by_nat: bool) -> None:
     last = turns[-1] if turns else None
     version = st.session_state.get(SV.STATE_KEY, SV.DEFAULT_VERSION)
     codes, _ = cd.usable_codes(data.cpi, f)
-    _html("<p class='pl-step'>5 · Report</p>")
+    _step(4, "Report")
     st.caption("Key figures, charts and plain-words findings for your current filters"
                + (", with your last question, its answer and the document passages it cites."
                   if last else ". Ask a question first to add its answer and cited passages."))

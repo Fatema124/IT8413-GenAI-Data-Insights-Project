@@ -124,23 +124,28 @@ The full log is in `docs/quality_report.md`.
 
 ## 4. Filters (F2)
 
-The filters sit in four numbered steps in the sidebar, so a user who does not know the data can start
-from ready-made choices (tutor feedback at the build checkpoint, 25/11/2026).
+The filters sit in three numbered steps in the sidebar, so a user who does not know the data can start
+from ready-made choices (tutor feedback at the build checkpoint, 25/11/2026). Each choice is one dropdown
+or one short list, so the panel stays tidy at its normal width; how a chart shows change, and the
+three-group comparison, sit on the chart itself (tutor feedback, 6 December 2026: "add filter to the
+chart itself").
 
-| Step | Filter | Options |
+| Where | Filter | Options |
 |---|---|---|
-| 1 | Time period | Presets: last 12 months, last 3 years, last 5 years, since April 2019, all years; or **Custom** (any months, Jan 2010 - Aug 2026). Before 2017 only the headline exists; 2010 is derived |
-| 2 | Households | All households (national), Bahraini, non-Bahraini; option to compare all three side by side (detailed items have no household split, so they show all households only, and the chart says so) |
-| 3 | Detail | Main groups (12 divisions), detailed items, or both (national only) |
-| 3 | Within | Narrow the detailed items to one main group (e.g. only the items inside Food) |
-| 3 | How to choose | By hand (up to 8), or automatically: fastest rising, fastest falling, largest share of spending (3 - 8 categories), with the overall index as a reference |
-| 4 | Show change as | Price level (index), change from the previous month, from a year earlier, or since April 2019 |
-| - | Key numbers for | Which selected category the four key-number cards describe |
-| - | Reset | Returns every filter to its default |
+| Step 1 | Time period | Presets: last 12 months, last 3 years, last 5 years, since April 2019, all years; or **Custom** (any months, Jan 2010 - Aug 2026). Before 2017 only the headline exists; 2010 is derived |
+| Step 2 | Households | All households (national), Bahraini, non-Bahraini |
+| Step 3 | Detail | Main groups (12 divisions), detailed items, or both (national only) |
+| Step 3 | Within | Narrow the detailed items to one main group (e.g. only the items inside Food) |
+| Step 3 | How to choose | By hand (up to 8), or automatically: fastest rising, fastest falling, largest share of spending (3 - 8 categories), with the overall index as a reference |
+| On each chart | Show | Yearly change, monthly change, change since April 2019, or price level (index); each chart has its own |
+| On the bar chart | Compare all three household groups | National, Bahraini and non-Bahraini bars side by side (detailed items have no household split, so they show all households only, and the chart says so) |
+| Key numbers | Key numbers for | Which selected category the four key-number cards describe |
+| Sidebar | Reset | Returns every filter to its default |
 
 All filters are held in one `Filters` object and applied by one function, `analytics.apply_filters`;
 every chart, summary figure, plain-language finding and table receives the same object, so every display
-responds to the active filters. When a nationality is selected, groups and items (national only) are left
+responds to the active filters. A chart's own filter changes only how that chart shows change; the
+plain-language findings always describe the yearly change (annual inflation). When a nationality is selected, groups and items (national only) are left
 out and the user is told.
 
 ## 5. Dashboard (F3)
@@ -149,10 +154,10 @@ out and the user is told.
 |---|---|---|---|
 | Key numbers + summary table | Four cards (price level, monthly change, yearly change, change over the period), each with a plain-language sentence and a tag naming the measure; a table for every selected category with a CSV download | Summary figures | all filters |
 | Findings | "In plain words": 3 - 4 sentences generated from the data (overall change, biggest rise and fall in the selection, biggest contributor) | Summary figures | all filters |
-| 1 | Line chart of the measure over time | Change over time | period, categories, households, measure |
-| 2 | Bar chart of the measure at the end month (optionally National vs Bahraini vs non-Bahraini) | Comparison between categories | all filters |
+| 1 | Line chart of the measure over time | Change over time | period, categories, households, its own measure filter |
+| 2 | Bar chart of the measure at the end month (optionally National vs Bahraini vs non-Bahraini, switched on the chart) | Comparison between categories | all filters, its own measure filter and household switch |
 | 3 | Basket weights (horizontal bar chart) and contribution of each division to headline YoY | Composition | categories (highlighted), end month (contributions); see 5.1 |
-| 4 | Heatmap of the measure by category and month | Distribution | all filters |
+| 4 | Heatmap of the measure by category and month | Distribution | all filters, its own measure filter |
 | + | Monitoring priorities table: each division against the four criteria in the proposal | Supports the decision | categories, households, end month (ranks across all 12 divisions) |
 | + | Year by year: annual average price level of each complete calendar year in the period (latest 6) and the change from the year before, computed with the same `annual_average` function the model tools use | Comparison between periods (proposal: "including annual averages") | period, categories, households |
 | + | Data & sources: "Before you quote a figure" (limits of use, addressed to users), the sources with terms, and a coverage table counted from the prepared data (rows, months, categories, missing values per dataset) | Limits of use; what the data covers | - |
@@ -163,7 +168,7 @@ card carries a small chart of the same measure (3 years, 12 months and 2 years u
 then the selected period); gaps stay gaps. Every chart states the question it answers and how to read it in
 one line, worded for the measure on screen. Time axes label only months inside the data (never after
 August 2026). Lines carry an end label only when there are four or fewer, and those labels are spaced so
-they never overlap; with more lines the legend names them. When a period has no figures for the measure (e.g. Bahraini households before May 2019, or a yearly change before its first year), one note at the top says why and what to choose, and each empty chart says so in one line; contributions and the watch list say from which month they exist (January 2018 nationally; May 2020 for the watch list by nationality). The CSV download opens cleanly in Excel. Spending weights and contributions are
+they never overlap; with more lines the legend names them. When a period has no figures for the measure (e.g. Bahraini households before May 2019, or a yearly change before its first year), one note at the top says why and what to choose, and each empty chart says why in one line, for its own measure filter; contributions and the watch list say from which month they exist (January 2018 nationally; May 2020 for the watch list by nationality). The CSV download opens cleanly in Excel. Spending weights and contributions are
 national only (iGA publishes no weights by nationality), and the page says so. Why each chart type was chosen
 is recorded in [`docs/chart_choices.md`](chart_choices.md). A glossary ("What do these numbers mean?")
 explains index, base period, the three changes, weights and contributions in plain words.
