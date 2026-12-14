@@ -4,6 +4,7 @@
     python -m scripts.scores_from_workbook v2
     python -m scripts.scores_from_workbook all          # control, baseline, v1, v2
     python -m scripts.scores_from_workbook v3           # only if the v3 draft is run and its rows are scored
+    python -m scripts.scores_from_workbook v4           # the same for the v4 draft
 
 The group scores every answer in the Results sheet of the workbook (brief 7.3).
 scripts/run_evaluation.py writes results/<run>_scores.csv with the answers but empty
@@ -30,7 +31,7 @@ from src.pipeline import config
 
 RESULTS = config.REPO_ROOT / "results"
 WORKBOOK = RESULTS / "IT8413 - Group Project Test Set and Results (G2).xlsx"
-RUN_LABEL = {"control": "Control", "baseline": "Baseline", "v1": "v1", "v2": "v2", "v3": "v3"}
+RUN_LABEL = {"control": "Control", "baseline": "Baseline", "v1": "v1", "v2": "v2", "v3": "v3", "v4": "v4"}
 ALL = ("control", "baseline", "v1", "v2")                # what "all" copies: the four configurations
 
 ACCURACY = {"correct": "correct", "partially correct": "partial", "incorrect": "incorrect"}

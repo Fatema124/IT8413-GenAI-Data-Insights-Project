@@ -4,23 +4,30 @@ The evaluation compares v1 with v2, and v2 changes exactly one of these
 settings (brief 7.5). `as_dict()` is what the app shows and what each answer
 record stores, so a logged answer always says which settings produced it.
 
-v3 (a draft for a possible second intervention, not run) changes the prompt only: VERSION "v3" selects
-the v3 prompt through PROMPT_VERSIONS; v1 and v2 keep the v1 prompt. Every other setting here is the
-same for all three. v3's prompt is the candidate change named by src/qa/prompts.py V3_ASPECT, and an
-answer records it ("v3-everyday-words"). The app's settings panel offers v1 and v2 only; v3 is run by
-scripts/run_evaluation.py.
+v3 (a draft for a possible second intervention, not run) makes one change, named by src/qa/prompts.py
+V3_ASPECT: a change to the prompt (V3_ASPECTS: VERSION "v3" selects the v3 prompt through PROMPT_VERSIONS), or
+"tool-sources" (V3_OTHER_ASPECTS: the two data tools that returned no source return one, tool_sources()). An
+answer records the change ("v3-everyday-words"). v1 and v2 keep the v1 prompt and the tools as measured.
+
+v4 (a draft for a possible third intervention, not run) is v3 with one more change: temperature 1.0 instead
+of 0 (TEMPERATURES; tutor feedback of 06/12/2026, and Google's default for Gemini 3 models). It keeps v3's
+change, so it can only be run after v3 (brief 7.5: interventions in sequence).
+
+Every other setting here is the same for all versions. The app's settings panel offers v1 and v2 only; v3 and
+v4 are run by scripts/run_evaluation.py.
 """
 from __future__ import annotations
 
 VERSION = "v1"
 PROMPT_VERSION = "v1"      # src/qa/prompts.py: the prompt of v1 and v2 (the default)
-PROMPT_VERSIONS = {"v1": "v1", "v2": "v1", "v3": "v3"}    # settings version -> prompt version
+PROMPT_VERSIONS = {"v1": "v1", "v2": "v1", "v3": "v3", "v4": "v3"}    # settings version -> prompt version
 
 # Proposal Section 5: Gemini 3.5 Flash-Lite (stable) through the Gemini API, free tier.
 MODEL = "gemini-3.5-flash-lite"
 MODEL_LABEL = "Gemini 3.5 Flash-Lite"
 
-TEMPERATURE = 0.0          # the same question should get the same answer
+TEMPERATURE = 0.0          # the same question should get the same answer (v1, v2, v3 and the control and baseline)
+TEMPERATURES = {"v4": 1.0}  # v4's one change (draft, not run): Google's default temperature for Gemini 3
 MAX_OUTPUT_TOKENS = 1024   # answers are short replies, not reports
 MAX_TOOL_ROUNDS = 6        # model -> tools -> model steps before the app gives up
 HISTORY_TURNS = 3          # earlier questions and answers sent with a new question (follow-ups, F8)
@@ -39,8 +46,20 @@ NOT_AVAILABLE_SENTENCE = "This is not available in the sources."
 
 
 def prompt_version() -> str:
-    """The prompt version of the active settings version (VERSION): "v1" for v1 and v2, "v3" for v3."""
+    """The prompt version of the active settings version (VERSION): "v1" for v1 and v2, "v3" for v3 and v4."""
     return PROMPT_VERSIONS[VERSION]
+
+
+def temperature() -> float:
+    """The temperature of the active settings version: 0 for v1 - v3, 1.0 for v4."""
+    return TEMPERATURES.get(VERSION, TEMPERATURE)
+
+
+def tool_sources() -> bool:
+    """True when the active version is v3 or v4 and v3's change is "tool-sources": compare_households and
+    get_contributions then return the datasets they used, as the other data tools do."""
+    from .prompts import V3_ASPECT        # imported here: src/qa/prompts.py imports this module
+    return VERSION in ("v3", "v4") and V3_ASPECT == "tool-sources"
 
 
 def prompt_label() -> str:
@@ -53,6 +72,6 @@ def prompt_label() -> str:
 
 
 def as_dict() -> dict:
-    return {"version": VERSION, "model": MODEL, "temperature": TEMPERATURE,
+    return {"version": VERSION, "model": MODEL, "temperature": temperature(),
             "max_output_tokens": MAX_OUTPUT_TOKENS, "max_tool_rounds": MAX_TOOL_ROUNDS,
             "history_turns": HISTORY_TURNS, "prompt": prompt_label()}

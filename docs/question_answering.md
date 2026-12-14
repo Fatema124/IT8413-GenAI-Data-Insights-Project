@@ -50,15 +50,15 @@ From [`src/qa/settings.py`](../src/qa/settings.py), stored with every answer:
 | Max tool rounds | 6 |
 | History turns | 3 |
 | Retries when busy | 2 (after 3 s and 10 s) |
-| Prompt | v1 (`src/qa/prompts.py`); the v3 draft adds one of two candidate changes to it (see "Everyday wording" below) |
+| Prompt | v1 (`src/qa/prompts.py`); the v3 draft makes one of three candidate changes, two of them to the prompt (see "Everyday wording" below) |
 
 Candidates considered for the intervention (brief 7.5), before the failure analysis: a repair step that asks the
 model to rewrite an answer whose numbers fail the check (this also fits the "self-verification" enhancement in
 brief Section 10), more specific tool descriptions, or a change to the system prompt's rules. The failure
 analysis found that most failures came from document search, not from these settings, so the intervention (v2)
 was made there: the document search also uses the user's own question
-([`failure_analysis.md`](failure_analysis.md)). The settings above are the same in v1 and v2; the v3 draft changes only
-the prompt (see "Everyday wording" below).
+([`failure_analysis.md`](failure_analysis.md)). The settings above are the same in v1 and v2; the v3 draft changes the
+prompt or two data tools, and the v4 draft the temperature (see "Everyday wording" below).
 
 ## How the prompt was refined on the development set
 
@@ -82,15 +82,18 @@ declined). Q10 and Q30 need Dataset 3's weights, which were not loaded in that r
 failure analysis: when expenditure weights were not loaded (Q10, run without Dataset 3), the model declined the
 weight but then offered a different figure (the highest index level) in its place, despite the rule against it.
 
-## Everyday wording and broader questions (feedback of 06/12/2026; v3 draft, not run)
+## Everyday wording and broader questions (feedback of 06/12/2026; v3 and v4 drafts, not run)
 
 The feedback of 06/12/2026 asked for answers that generalise better to broader questions and different wordings.
 Brief 7.5 makes a further intervention aim at the failure category with the greatest number of failures, one
 aspect at a time, and brief 7.1 keeps the held-out questions from guiding any change. So the order is:
 
-1. **Re-run the 8 reworded development questions** ([`evaluation_plan.md`](evaluation_plan.md), Section 1, steps
-   1 – 6), so that v2's failures are counted on the current wording.
-2. **Measure v2 on the everyday-wording check (status on 11/12/2026: not yet run).**
+1. **Re-run the 8 reworded development questions** ([`evaluation_plan.md`](evaluation_plan.md), Section 9.2, steps
+   1 – 6), so that v2's failures are counted on the current wording. *Done on 11/12/2026: the 32 answers and
+   NotebookLM's 8 are scored in the workbook.*
+2. **Measure v2 on the everyday-wording check.** *Done on 11/12/2026 (sheet* Wording check*): 10 of 10 correct and
+   complete, both unanswerable ones declined, 9 of 10 grounded (P10 cites no source, as Q10: get_contributions
+   returns none).*
    [`results/phrasing_check.csv`](../results/phrasing_check.csv) holds 10 development questions (P08 – P30, each
    based on the development question with the same number) asked in everyday words, with that question's ground
    truth, type and source location. Each wording is meant to have one reading, the one the ground truth answers:
@@ -115,20 +118,26 @@ aspect at a time, and brief 7.1 keeps the held-out questions from guiding any ch
    - an answered unanswerable question (P16, P19): "The sources do not contain the answer";
    - anything else: its own category, as on the test set.
 
-   On the 30/11 scores v2's development failures were 2 "right passage, and the model did not use it" (Q02, Q12)
-   and 1 "wrong passage" (Q25) ([`results/v2_failures.csv`](../results/v2_failures.csv)); the re-run can change
-   both. v3 aims at the category with the most failures:
+   v3 aims at the category with the most failures:
 
    | Largest category | v3 |
    |---|---|
    | Other: everyday word not matched to its category | the draft's change `everyday-words` (rule 10) |
    | The sources do not contain the answer | the draft's change `refusal-scope` (rule 9) |
    | Retrieval returned the wrong passage | English titles for the Arabic articles ([`failure_analysis.md`](failure_analysis.md)) |
+   | Other: the tool result carries no source | the draft's change `tool-sources` |
    | Right passage, and the model did not use it, or any other | a change for that category, still to be designed |
 
    If two categories tie, the group chooses one and records why (brief 7.5 asks for the category and the
    reasoning). Either way the check is reported as the evidence on the feedback, and v3's expected effect is
    written down before v3 is run.
+
+   **The count on 11/12/2026** (workbook, *Results* and *Wording check*): v2's development failures are 2 "wrong
+   passage" (Q04: MO 14/2008 Art. 1, Arabic; Q25: Know Your Right p. 7, English), 1 "right passage, and the model
+   did not use it" (Q12) and 1 "Other: the tool result carries no source" (Q10); the check adds P10 to the last.
+   No check answer failed on an everyday word or answered an unanswerable question. So "wrong passage" and "the
+   tool result carries no source" are **tied at 2**: the group chooses between English titles (which would reach
+   Q04 only, as Q25's page is in English) and `tool-sources`, and records why.
 
 **Checked in the code on 06/12 and 10/12/2026, before any run:**
 
@@ -145,12 +154,16 @@ aspect at a time, and brief 7.1 keeps the held-out questions from guiding any ch
 - v1 rule 10 tells the model to ask the user back when a question is unclear. The draft's `everyday-words`
   change says that an everyday word for a category does not make a question unclear.
 
-**The v3 draft (not run): two candidate changes, one aspect each.** Brief 7.5 allows one aspect per
-intervention, so [`src/qa/prompts.py`](../src/qa/prompts.py) holds two candidates (`V3_ASPECTS`), and v3 = v2's
-settings with the v1 prompt plus the one that step 3 chooses (`V3_ASPECT`). Until `V3_ASPECT` is set there is no
-v3 prompt, and `scripts/run_evaluation.py` refuses to run v3. Each candidate keeps the whole v1 text and adds
-sentences to one rule (`tests/test_qa.py` checks this), and an answer records which one it used
-(`v3-everyday-words` or `v3-refusal-scope`):
+**The v3 draft (not run): three candidate changes, one aspect each.** Brief 7.5 allows one aspect per
+intervention, so [`src/qa/prompts.py`](../src/qa/prompts.py) holds three candidates, and v3 = v2's settings plus
+the one that step 3 chooses (`V3_ASPECT`). Until `V3_ASPECT` is set there is no v3, and
+`scripts/run_evaluation.py` refuses to run it. Two candidates change the prompt (`V3_ASPECTS`): each keeps the
+whole v1 text and adds sentences to one rule (`tests/test_qa.py` checks this). The third, `tool-sources`
+(`V3_OTHER_ASPECTS`, added 13/12/2026), keeps the v1 prompt and changes two data tools: compare_households and
+get_contributions return the datasets they used in a `sources` field, as every other data tool does
+(`src/pipeline/tools.py`, `Toolbox(sources_everywhere=True)`; nothing else in their results changes, and v1 and
+v2 call them as measured, which `tests/test_run_evaluation.py` checks). An answer records the change it used
+(`v3-everyday-words`, `v3-refusal-scope` or `v3-tool-sources`):
 
 | Change | Rule | Adds | Prompt (characters; with the document rules) |
 |---|---|---|---|
@@ -162,13 +175,25 @@ question's most likely reading instead of asking back (rule 10), and a sentence 
 (rule 12). The check has no items for them, so step 3 could never choose them; they would need items first, away
 from held-out content.
 
-**What does not change.** Model, temperature, the output limit (1,024 tokens), tools, tool rounds (6), history,
-retrieval (v2's settings), the document rules (`docs-v1`), the refusal sentence and the number check. v1 and v2
+**What does not change.** Model, temperature, the output limit (1,024 tokens), tool rounds (6), history,
+retrieval (v2's settings), the document rules (`docs-v1`), the refusal sentence and the number check; the tools
+too, except the two that `tool-sources` changes, and the prompt, except with a prompt change. v1 and v2
 send exactly the prompt they were measured with: `tests/test_qa.py` pins its SHA-256 with and without the
 document rules, and `tests/test_documents_qa.py` checks what v1 and v2 send. The app's settings panel offers v1
 and v2 only; v3 would be added to it once evaluated.
 
+**The v4 draft (not run): v3 at temperature 1.0.** The tutor's feedback of 06/12/2026 asked for temperature 1,
+which is also Google's default for Gemini 3 models (v1 – v3 use 0, so the same question gets the same answer). v4
+is v3 with that one change (`src/qa/settings.py`, `TEMPERATURES`), so it is measured against v3 and only after it:
+`scripts/run_evaluation.py` refuses `v4` until v3's development questions have answers. It is run and frozen the
+same way as v3 (`python -m scripts.run_evaluation v4 --split development`, then `--split held-out` once), and
+scored in the *v4* rows of the workbook. With temperature 1 the same question can get different answers, so a
+repeat of a few development questions shows how much the answers vary.
+
 **Expected effect, to be completed at step 3, before any v3 run.**
+- `tool-sources`: the answers that use compare_households or get_contributions get a citation (Q10 and P10 on the
+  development material become grounded); accuracy, refusals and completeness are not expected to change, and the
+  prompt does not grow (each of the two tool results gains one short field).
 - The document rules are added after the prompt's 13 rules, so `refusal-scope` can change document answers too, for example a
   document question declined although its passage was given (Q02). `everyday-words` concerns data questions, and
   every v2 failure on the development questions is a passage failure (Q02, Q12, Q25), so no gain is expected from

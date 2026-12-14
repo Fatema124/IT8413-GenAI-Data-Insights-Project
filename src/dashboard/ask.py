@@ -27,7 +27,9 @@ works and this section asks for a key.
 """
 from __future__ import annotations
 
+import html
 import os
+import re
 import uuid
 
 import streamlit as st
@@ -119,7 +121,8 @@ def call_summary(name: str, result: dict) -> str:
     status = result.get("status")
     if status != "ok":
         return f"{label}: {status.replace('_', ' ') if status else 'no result'}. {result.get('message', '')}".strip()
-    what = " · ".join(str(result[k]) for k in ("name", "population", "period") if result.get(k))
+    what = " · ".join(workings.month(result[k]) if k == "period" else str(result[k])
+                      for k in ("name", "population", "period") if result.get(k))
     figure = result.get("display")
     return f"{label}: {what} → **{figure}**" if figure and what else f"{label}: **{figure}**" if figure else label
 
@@ -127,7 +130,32 @@ def call_summary(name: str, result: dict) -> str:
 # --------------------------------------------------------------------------
 # Streamlit section
 # --------------------------------------------------------------------------
-def _show_answer(ans: Answer, cpi=None) -> None:
+def _bold_result(text: str) -> str:
+    """Bold the result of a formula: the figure after its last "=" (only when a formula comes before it)."""
+    i = text.rfind(" = ")
+    if i < 0 or not any(op in text[:i] for op in "÷×+−"):
+        return text
+    m = re.match(r"[^\s,;]+", text[i + 3:])
+    if not m:
+        return text
+    j = i + 3 + m.end()
+    return f"{text[:i + 3]}<b>{text[i + 3:j]}</b>{text[j:]}"
+
+
+def calculation_html(lines: list[str]) -> str:
+    """A step's calculation as clean lines in the page's own font: each result in bold, the stored values
+    it used in a quieter line below (src/dashboard/workings.py builds the lines from the tool results)."""
+    rows = []
+    for line in lines:
+        main, _, used = line.partition("  [")
+        row = _bold_result(html.escape(main))
+        if used:
+            row += f"<span class='pl-calc-src'>{html.escape(used.rstrip(']'))}</span>"
+        rows.append(f"<div>{row}</div>")
+    return "<div class='pl-calc'>" + "".join(rows) + "</div>"
+
+
+def _show_answer(ans: Answer, cpi=None, turn: int = 0) -> None:
     if ans.status == ERROR:
         st.error(ans.answer)
     else:
@@ -146,11 +174,15 @@ def _show_answer(ans: Answer, cpi=None) -> None:
         with st.expander(f"How this answer was worked out ({len(ans.tool_calls)} step"
                          f"{'s' if len(ans.tool_calls) != 1 else ''})",
                          expanded=ans.status != DECLINED and any(lines for _, lines in steps)):
+            raw = st.toggle("Show the data each step returned", value=False,
+                            key=f"qa_raw_{st.session_state.get(SESSION_KEY, '')}_{turn}")
             for i, (call, lines) in enumerate(steps, 1):
                 st.markdown(f"{i}. {safe_markdown(call_summary(call.name, call.result))}")
                 if lines:
-                    st.code("\n".join(lines), language=None, wrap_lines=True)
-                st.json({"tool": call.name, "arguments": call.arguments, "result": call.result}, expanded=False)
+                    st.markdown(calculation_html(lines), unsafe_allow_html=True)
+                if raw:                           # the tool's own record, for checking every figure
+                    st.json({"tool": call.name, "arguments": call.arguments, "result": call.result},
+                            expanded=False)
     st.caption(model_line(ans))
 
 
@@ -195,11 +227,11 @@ def render_ask(data) -> None:
     turns: list[Answer] = st.session_state.setdefault(TURNS_KEY, [])
     conversation = st.container()          # earlier turns, and a new question as soon as it is asked
     with conversation:
-        for ans in turns:
+        for n, ans in enumerate(turns, 1):
             with st.chat_message("user"):
                 st.markdown(safe_markdown(ans.question))
             with st.chat_message("assistant"):
-                _show_answer(ans, data.cpi)
+                _show_answer(ans, data.cpi, turn=n)
 
     intro = st.empty()                     # examples and privacy note, removed as soon as a question is asked
     if not turns:
@@ -222,9 +254,8 @@ def render_ask(data) -> None:
                               query_log.conversation_jsonl(turns, session),
                               file_name=f"pricelens_questions_{session}.jsonl", mime="application/json",
                               key="dl_qa_log")
-        st.caption("Each answer is saved to the query log (logs/queries.jsonl) and the usage database with its "
-                   "citations, response time, tokens and settings. To save it with the dashboard figures, use "
-                   "**Download the summary report** in the sidebar.")
+        st.caption("To keep these answers with the dashboard figures, use **Download the summary report** "
+                   "in the sidebar.")
     if asked and question.strip():
         intro.empty()
         with conversation:                 # the question appears at once, with the answer being worked out below it

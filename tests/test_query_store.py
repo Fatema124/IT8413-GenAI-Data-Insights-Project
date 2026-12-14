@@ -7,6 +7,7 @@ psycopg is installed (see docs/enhancement_query_store.md).
 """
 from __future__ import annotations
 
+import json
 import os
 import threading
 import uuid
@@ -267,10 +268,37 @@ def test_topics_households_documents_tools_and_statuses(stored):
     assert dict(U.statuses(stored).values) == {"Answered": 2, "Declined": 1}
 
 
+def test_online_and_local_use_are_measured_separately(stored):
+    e = U.by_environment(stored).set_index("where")
+    online, local = e.loc["Online (pricelens-bh.streamlit.app)"], e.loc["On a member's computer"]
+    assert (online["questions"], online["conversations"], online["answered %"]) == (2, 1, 100.0)
+    assert online["median response (s)"] == 4.1 and online["90th percentile (s)"] == 4.8   # 3.25 s and 5.0 s
+    assert (local["questions"], local["conversations"], local["answered %"]) == (1, 1, 0.0)
+    assert local["median response (s)"] == 1.0
+
+
+def test_an_error_is_counted_but_never_timed(db):
+    S.save(rec(session="a", latency_s=2.0), url=db, environment="online")
+    S.save(rec(session="a", turn=2, status="error", answer="", tool_calls=[], latency_s=60.0), url=db,
+           environment="online")
+    e = U.by_environment(S.load(db)).set_index("where").loc["Online (pricelens-bh.streamlit.app)"]
+    assert e["questions"] == 2 and e["answered %"] == 50.0
+    assert e["median response (s)"] == 2.0 and e["90th percentile (s)"] == 2.0     # the 60 s error is left out
+
+
+def test_the_analysis_page_compares_online_and_local_use(stored):
+    from scripts import analyse_query_log as AQ
+    text = AQ.report(stored, "SQLite (queries.db)")
+    assert "## Online and on a member's computer" in text
+    assert "| Online (pricelens-bh.streamlit.app) | 2 | 1 | 100 | 4.1 | 4.8 |" in text   # like the other tables
+    assert "| On a member's computer | 1 | 1 | 0 | 1 | 1 |" in text
+
+
 def test_the_analysis_works_on_an_empty_record(db):
     t = S.load(db)
     assert U.summary(t) == {"questions": 0, "conversations": 0}
-    for fn in (U.by_day, U.by_version, U.topics, U.households, U.documents, U.tools, U.statuses):
+    for fn in (U.by_day, U.by_version, U.by_environment, U.topics, U.households, U.documents, U.tools,
+               U.statuses):
         assert fn(t).empty
 
 
@@ -344,3 +372,30 @@ def test_the_analysis_can_leave_out_the_test_questions_asked_before_a_day(stored
     assert AQ.since(stored, None) is stored
     text = AQ.report(later, "SQLite (queries.db)", date(2026, 12, 3))
     assert "--since 2026-12-03" in text and "before 03 December 2026" in text and "**1 question** in **1 conversation** over **1 day**" in text
+
+
+def test_the_copy_for_the_tutor_holds_every_row_and_opens_like_the_database(db, tmp_path):
+    # feedback of 6 December 2026: give the tutor a copy of the database he can open on his own computer
+    import sqlite3
+    import zipfile
+    from scripts import export_query_db as X
+    assert S.save(rec("s1", 1), url=db) and S.save(rec("s1", 2), url=db) and S.save(rec("measure-x", 1), url=db)
+    path = X.export(db, out_dir=tmp_path / "out")
+    with zipfile.ZipFile(path) as z:
+        assert set(z.namelist()) == {X.DB_NAME, "README.txt", *(f"{t}.csv" for t in S.TABLES)}
+        readme = z.read("README.txt").decode("utf-8")
+        z.extract(X.DB_NAME, tmp_path / "open")
+    copy = str(tmp_path / "open" / X.DB_NAME)
+    original, copied = S.load(db, include_measurements=True), S.load(copy, include_measurements=True)
+    for t in S.TABLES:                                       # every row, measurement sessions included
+        key = list(original[t].columns[:2])
+        pd.testing.assert_frame_equal(original[t].sort_values(key).reset_index(drop=True),
+                                      copied[t].sort_values(key).reset_index(drop=True), check_dtype=False)
+    con = sqlite3.connect(copy)
+    record = con.execute("SELECT record FROM questions WHERE turn = 2 AND session_id = 's1'").fetchone()[0]
+    con.close()
+    assert json.loads(record)["question"].startswith("How much did food prices rise")    # the full record too
+    assert "Neon" in readme and "logs/queries.db" in readme and "not on GitHub" in readme
+    import re
+    assert set(re.findall(r"([a-z]+)://", readme)) == {"https"}            # web links only, never the address
+    S.close_all()

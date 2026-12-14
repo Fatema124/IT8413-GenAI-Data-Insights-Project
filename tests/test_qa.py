@@ -561,7 +561,7 @@ def version():
 
 def test_v1_and_v2_keep_the_v1_prompt_word_for_word(data, version):
     from src.qa.prompts import system_prompt
-    assert system_prompt("v1") is SYSTEM_PROMPT and settings.PROMPT_VERSIONS == {"v1": "v1", "v2": "v1", "v3": "v3"}
+    assert system_prompt("v1") is SYSTEM_PROMPT and settings.PROMPT_VERSIONS == {"v1": "v1", "v2": "v1", "v3": "v3", "v4": "v3"}
     for v in ("v1", "v2"):
         version(v)
         client = FakeClient(turn(text("It was 102.4.")))

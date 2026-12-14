@@ -199,6 +199,23 @@ Without `QUERY_DB_URL` the app uses `logs/queries.db`, so the enhancement also w
 To run the database tests against PostgreSQL too, set `QUERY_DB_URL_TEST` to a connection string before
 `python -m pytest`; the test writes only "measure-test-..." sessions and deletes them.
 
+## A copy for the tutor (12 December 2026)
+
+The tutor asked where the database is and how he could look at it on his own computer (feedback of
+6 December 2026). The online database is on Neon (PostgreSQL, free plan, AWS US East); its address stays in
+the Secrets, so it is not shared. Instead, `python -m scripts.export_query_db` copies every row of the four
+tables into `logs/query_log_copy.zip`:
+
+| In the zip | What it is |
+|---|---|
+| `pricelens_query_log.db` | One SQLite file with the same tables and columns as the online database |
+| `sessions.csv`, `questions.csv`, `tool_calls.csv`, `citations.csv` | The same rows, for Excel |
+| `README.txt` | Where the database is, what each table holds, and how to open the copy |
+
+The script only reads the database. The zip goes to Moodle, not GitHub, because it holds the questions people
+typed (`logs/` is git-ignored). The copy works with the group's analysis:
+`python -m scripts.analyse_query_log --file pricelens_query_log.db --since 2026-12-05`.
+
 ## Files
 
 | File | What it does |
@@ -208,4 +225,5 @@ To run the database tests against PostgreSQL too, set `QUERY_DB_URL_TEST` to a c
 | [`src/dashboard/ask.py`](../src/dashboard/ask.py) | Saves each answer to the database, in the background, after the JSONL line |
 | [`scripts/measure_query_store.py`](../scripts/measure_query_store.py) | Measures the write time and how long the answer waits |
 | [`scripts/analyse_query_log.py`](../scripts/analyse_query_log.py) | Writes the analysis page for the report |
-| [`tests/test_query_store.py`](../tests/test_query_store.py) | 24 tests: storing, saving in the background, safeguards, analysis and both scripts |
+| [`scripts/export_query_db.py`](../scripts/export_query_db.py) | Writes the copy of the database for the tutor |
+| [`tests/test_query_store.py`](../tests/test_query_store.py) | 28 tests: storing, saving in the background, safeguards, analysis, the copy and the scripts |

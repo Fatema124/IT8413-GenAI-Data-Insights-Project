@@ -3,12 +3,13 @@
 Lead: Member 3 (Abrar Alawadhi). Tools: `src/evaluation/failures.py`, `scripts/failure_analysis.py`,
 `scripts/diagnose_retrieval.py`, `scripts/compare_runs.py`.
 
-**Final result in brief** (all 31 questions, after the test-set revision of 30/11/2026; details in
-[Final results](#final-results-after-the-test-set-revision-30112026)): v1 has 6 failures, 5 of them "retrieval
-returned the wrong passage"; v2, which also searches with the user's own question, has 5 (3 wrong passage, 2 where
-the right passage was supplied and not used). Held-out accuracy rose from 73% (v1) to 87% (v2); on the
-development set it fell from 88% to 81% (one question, Q02). The sections are in the order the work was done: the
-development trial that chose the intervention (27/11), then the final evaluation.
+**Final result in brief** (all 31 questions, after the test-set revision of 30/11/2026 and the re-run of the 8
+reworded development questions on 11/12/2026; details in
+[Final results](#final-results-revision-of-30112026-re-run-of-11122026)): v1 has 10 failures, 7 of them
+"retrieval returned the wrong passage"; v2, which also searches with the user's own question, has 6 (4 wrong
+passage, 1 where the right passage was supplied and not used, 1 correct answer that cites no source). Held-out
+accuracy rose from 73% (v1) to 87% (v2), and development accuracy from 75% to 81%. The sections are in the order
+the work was done: the development trial that chose the intervention (27/11), then the final evaluation.
 
 ## How a failure is found and classified
 
@@ -135,25 +136,27 @@ two runs differ in that setting only. The marks were drafted with AI assistance 
 described in [`evaluation_plan.md`](evaluation_plan.md), section 4, step 5; the final marks are those in the results
 workbook.
 
-**How to read this section.** The final results are in the next subsection, *Final results after the test-set
-revision (30/11/2026)*, and in the results workbook. The subsections marked *Record of 28/11* come after it: they
+**How to read this section.** The final results are in the next subsection, *Final results (revision of
+30/11/2026, re-run of 11/12/2026)*, and in the results workbook. The subsections marked *Record of 28/11* come after it: they
 show the runs on the questions as they were before the revision, and how the results moved. Their numbers are
 not the final ones, and their Q12 and Q25 rows refer to the old wording of those questions.
 
-### Final results after the test-set revision (30/11/2026)
+### Final results (revision of 30/11/2026, re-run of 11/12/2026)
 
 After the tutor's feedback, 10 development questions were rewritten (among them Q12 and Q25) and rerun in all
 four configurations on 30/11 with the tool unchanged, and five ground truths were corrected (Q01, Q07, Q14,
-Q20, Q30; see [`evaluation_plan.md`](evaluation_plan.md), section 1). The tables in this subsection are the
-current results; the subsections below it describe the runs of 28/11 on the questions as they were then, so
-their Q12 and Q25 rows refer to the old wording.
+Q20, Q30; see [`evaluation_plan.md`](evaluation_plan.md), section 9). After the feedback of 06/12/2026, 8
+development questions were reworded (Q02, Q04, Q06, Q08, Q10, Q21, Q25, Q30) and rerun on 11/12/2026, and the
+rule that an answer citing no source is ungrounded was applied to v1's held-out Q09 (re-scored, not re-run). The
+tables in this subsection are the current results, from the workbook; the subsections below it describe the runs
+of 28/11 on the questions as they were then, so their Q12 and Q25 rows refer to the old wording.
 
 | Category | v1 development | v1 held-out | v2 development | v2 held-out |
 |---|---|---|---|---|
-| Retrieval returned the wrong passage | 2 (Q12, Q25) | 3 (Q03, Q05, Q07) | 1 (Q25) | 2 (Q01, Q03) |
-| Retrieval returned the right passage, and the model did not use it | – | – | 2 (Q02, Q12) | – |
-| Other cause | – | 1 (Q14) | – | – |
-| **Total** | **2** | **4** | **3** | **2** |
+| Retrieval returned the wrong passage | 4 (Q02, Q04, Q12, Q25) | 3 (Q03, Q05, Q07) | 2 (Q04, Q25) | 2 (Q01, Q03) |
+| Retrieval returned the right passage, and the model did not use it | – | – | 1 (Q12) | – |
+| Other cause | 1 (Q10) | 2 (Q09, Q14) | 1 (Q10) | – |
+| **Total** | **5** | **5** | **4** | **2** |
 
 | Run | Q | Set | What the answer lacked | Where it went wrong |
 |---|---|---|---|---|
@@ -161,22 +164,30 @@ their Q12 and Q25 rows refer to the old wording.
 | v2 | Q12 | development | The annual collection of education prices, and the p. 4 note | **The model.** The p. 8 passage listing education under annual collection was supplied, and the model said no frequency was given. The p. 4 passage supplied was the other half of the page, without the note. |
 | v1, v2 | Q25 | development | That a shop must keep to its own return policy | **Search ranking.** Know Your Right p. 7 ("non-compliance with shops selling policy") was not returned; v2 received the other half of p. 7. |
 | v1 | Q14 | held-out | The condition on the advertiser's exemption | **The model.** Law 35/2012 Art. 6 was retrieved and cited, but the answer states as a fact that the agency could not verify the specifications, which the question does not say. Counted as "other" because the passage was used. |
+| v1 | Q02 | development | The whole answer (declined) | **Search.** The one search ("instalment invoice used mobile information") found no passage above the 0.40 minimum, so Executive Regulation Art. 4 was not supplied. On 30/11 v1 answered it; v2 answers it on 11/12. |
+| v1, v2 | Q04 | development | One of MO 14/2008's two duties | **Search ranking.** Each found one of the two articles: v1 missed Art. 2 (prices advertised in newspapers), v2 missed Art. 1 (keeping to announced prices at payment). |
+| v1, v2 | Q10 | development | A citation | **The tool.** The figure is right (−0.53 points, from get_contributions), but get_contributions returns no source, so the answer cites none and is ungrounded. Counted as "other". |
+| v1 | Q09 | held-out | A citation | **The tool.** The figures are right (compare_households), but compare_households returns no source, so the answer cites none. Re-scored on 11/12/2026 under the same rule; counted as "other". |
 
 | Metric | Held-out v1 | Held-out v2 | Development v1 | Development v2 |
 |---|---|---|---|---|
-| Accuracy (correct) | 73% | 87% | 88% | 81% |
-| Groundedness | 100% | 100% | 100% | 100% |
-| Refusal behaviour | 80% | 100% | 94% | 88% |
-| Completeness | 73% | 87% | 88% | 81% |
-| Cost per 1,000 questions | $4.55 | $4.33 | $4.80 | $4.38 |
-| Mean latency | 5.6 s | 4.8 s | 4.9 s | 5.4 s |
+| Accuracy (correct) | 73% | 87% | 75% | 81% |
+| Groundedness | 92% | 100% | 92% | 92% |
+| Refusal behaviour | 80% | 100% | 88% | 94% |
+| Completeness | 73% | 87% | 75% | 81% |
+| Cost per 1,000 questions | $4.55 | $4.33 | $4.34 | $4.51 |
+| Mean latency | 5.6 s | 4.8 s | 7.5 s | 7.4 s |
 
-**What changed since 28/11.** On the held-out set v2 now leads by two questions (13 against 11): v1's Q14 answer
-is unchanged, but it no longer matches the corrected ground truth, while v2's answer states the exemption as a
-condition. On the development set v1 leads by one (14 against 13); the difference is Q02, which v2 declined
-on 28/11 although the right passage was supplied. The largest category for v1 and v2 is still "retrieval returned
-the wrong passage" (5 of 6 failures in v1, 3 of 5 in v2), so the conclusion below and the v3 candidate are
-unchanged. The control fails 27 questions (all "other") and the baseline 9 (7 where the needed text was in the
+**What changed since 28/11.** On the held-out set v2 leads by two questions (13 against 11): v1's Q14 answer is
+unchanged, but it no longer matches the corrected ground truth, while v2's answer states the exemption as a
+condition. On the development set v2 now leads by one (13 against 12): after the rewording v2 answers Q02 and v1
+declines it, the reverse of 30/11, which shows how much one question can vary between runs. The largest category
+for v1 and v2 is still "retrieval returned the wrong passage" (7 of 10 failures in v1, 4 of 6 in v2). New is
+"other: the tool result carries no source" (Q10 in both, and v1's held-out Q09): compare_households and
+get_contributions are the only data tools that return no source, so a correct answer that uses them cites
+nothing. On v2's development material (the 16 development questions and the everyday-wording check) this ties
+with "wrong passage" at 2 failures each, which the group decides for v3 ([`evaluation_plan.md`](evaluation_plan.md),
+section 6). The control fails 27 questions (all "other") and the baseline 10 (8 where the needed text was in the
 prompt and not used, 2 where it gave the values but did not compute the change).
 
 ### Record of 28/11: failures per category (brief 7.4), before the revision
@@ -189,10 +200,10 @@ prompt and not used, 2 where it gave the values but did not compute the change).
 | **Total** | **2** | **3** | **2** | **2** |
 
 On 28/11 the largest category in v1 on the full test set was the one v2 was chosen to reduce on the development
-set: retrieval returned the wrong passage (4 of 5 failures then; 5 of 6 in the final results above). For
+set: retrieval returned the wrong passage (4 of 5 failures then; 7 of 10 in the final results above). For
 comparison, on 28/11 the control run failed 25 questions, 26 if Control Q25 (correct but uncited) is counted
 (all "other": answers from general knowledge, never from our sources), and the baseline 8 (7 where the needed
-text was in the prompt and not used, 1 calculation wrong). The final counts are 27 and 9 (above).
+text was in the prompt and not used, 1 calculation wrong). The final counts are 27 and 10 (above).
 
 ### Record of 28/11: each failure traced through the pipeline
 
@@ -244,8 +255,9 @@ the prompt tokens.
 | Q01 | held-out | correct → partial | **Side effect of v2** | The first search already held relevant passages, and the model stopped after 2 searches instead of 4. |
 | Q02 | development | correct → declined | **v2 or model variation** | The question search supplied Art. 4 in the first search, among 8 passages; the model declined. In v1 it found Art. 4 at the 4th search, among 4. |
 
-**Cost.** The prompt tokens fell instead of rising: 13,007 per question in v2 against 13,719 in v1 in the final
-results (all 31 questions, -5.2%; on 28/11, 12,566 against 13,065, -3.8%). v2 makes fewer searches (0.48 against 0.68 per question) and fewer model calls (2.45 against
+**Cost.** The prompt tokens fell instead of rising: 13,002 per question in v2 against 13,165 in v1 in the final
+results (all 31 questions, workbook of 11/12/2026, -1.2%; on 30/11, 13,007 against 13,719, -5.2%; on 28/11,
+12,566 against 13,065, -3.8%). v2 makes fewer searches (0.48 against 0.68 per question) and fewer model calls (2.45 against
 2.61), because the first search more often already holds the passage. Each search returns more passages, but
 the model searches less.
 
@@ -253,15 +265,18 @@ the model searches less.
 against 11 correct; one question is 6.7 points), and the traces do not attribute that gain to the intervention
 alone: Q05 was gained through v2, Q01 was lost through its side effect, Q07 was gained through run-to-run
 variation, and Q14 counts for v2 because its answer meets the corrected ground truth and v1's does not. On the
-development set v1 leads by one question, Q02, which v2 declined although the right passage was supplied; the
-rewritten Q12 and Q25 fail in both runs. The intervention works as designed when the model's
+development set v2 leads by one question since the re-run of 11/12/2026: v2 answers the reworded Q02 and v1
+declines it (on 30/11 it was the reverse), and Q04, Q12 and Q25 fail in part in both runs. The intervention works as designed when the model's
 query misses a passage that the question matches (Q05, Q25), but supplying more passages earlier can make the
 model stop searching too soon (Q01) or overlook a passage it was given (Q02). The brief accepts an intervention
 without a clear improvement when it is reported accurately (7.5); this is that case.
 
-**Next candidate (v3), not part of this evaluation.** The remaining wrong-passage failures (Q01, Q03, Q25) all
-miss an Arabic article for an English question. Giving each Arabic article an English title for the search is
-the next single change to test, on its own and on new runs.
+**Next candidate (v3), not part of this evaluation.** On 30/11 the remaining wrong-passage failures (Q01, Q03,
+Q25) all missed an Arabic article for an English question, which pointed to an English title for each Arabic
+article. Since the re-run of 11/12/2026, v2's development failures (the material that may guide v3) are tied: 2
+wrong passage (Q04, an Arabic article; Q25, now an English page, Know Your Right p. 7) and 2 correct answers that
+cite no source (Q10 and the everyday-wording check's P10), for which the candidate is `tool-sources`. The group
+chooses between them ([`evaluation_plan.md`](evaluation_plan.md), section 6).
 
 ### Reproducing
 

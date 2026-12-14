@@ -94,6 +94,29 @@ def by_version(t: dict) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=cols)
 
 
+def by_environment(t: dict) -> pd.DataFrame:
+    """Online (the deployed app) against a member's computer: how much each is used, and how
+    long an answer takes in each. The same question costs the same tokens in both, so only use and speed differ."""
+    q, s = t["questions"].copy(), t["sessions"]
+    cols = ["where", "questions", "conversations", "answered %", "median response (s)", "90th percentile (s)"]
+    if q.empty:
+        return pd.DataFrame(columns=cols)
+    q = q.merge(s[["session_id", "environment"]], on="session_id", how="left")
+    q["latency_s"] = pd.to_numeric(q["latency_s"], errors="coerce")
+    names = {"online": "Online (pricelens-bh.streamlit.app)", "local": "On a member's computer"}
+    rows = []
+    for env in ("online", "local"):
+        g = q[q["environment"] == env]
+        if g.empty:
+            continue
+        ok = g[g["status"] != "error"]["latency_s"]        # an error has no answer to wait for
+        rows.append([names[env], len(g), int(g["session_id"].nunique()),
+                     _share(int((g["status"] == "answered").sum()), len(g)),
+                     round(float(ok.median()), 1) if not ok.empty else None,
+                     round(float(ok.quantile(0.9)), 1) if not ok.empty else None])
+    return pd.DataFrame(rows, columns=cols)
+
+
 def topics(t: dict, top: int = 10) -> pd.DataFrame:
     """The categories asked about most: questions whose tool calls looked the category up."""
     c = t["tool_calls"]

@@ -6,8 +6,9 @@ search over Docs 4-10, used by a consumer affairs department that answers minist
 the public. Evidence comes from the development runs of 27/11/2026 and from the final evaluation on all 31 test
 questions (runs of 28/11 and 30/11/2026, scored in the results workbook; see `docs/evaluation_plan.md` and
 `docs/failure_analysis.md`). PriceLens BH runs on members' computers and, for data questions, as a live app on
-Streamlit Community Cloud (pricelens-bh.streamlit.app). Two enhancements support it: a query log kept in a database
-(`docs/enhancement_query_store.md`) and a weekly check of the published data (`docs/enhancement_refresh.md`).
+Streamlit Community Cloud (pricelens-bh.streamlit.app). Three enhancements support it: a query log kept in a database
+(`docs/enhancement_query_store.md`), a weekly check of the published data (`docs/enhancement_refresh.md`) and a
+one-page brief for managers (`docs/enhancement_brief.md`).
 
 ## 1. Potential harm
 
@@ -44,14 +45,16 @@ Streamlit Community Cloud (pricelens-bh.streamlit.app). Two enhancements support
   (enhancement 2) reports when iGA publishes new or revised data, so the app's figures cannot go out of date
   unnoticed.
 
-**Remaining exposure.** On the 15 held-out questions v2 answered 87% correctly and v1 73%, and every answer
-either version gave was supported by its cited passage (groundedness 100% for both). The errors that remain are
+**Remaining exposure.** On the 15 held-out questions v2 answered 87% correctly and v1 73%. Every answer v2 gave
+was supported by its cited passage (groundedness 100%); so was every answer of v1 except one correct answer that
+cites no source (Q09, groundedness 92%). The errors that remain are
 omissions, not invented facts, and they are the kind that cost a consumer a deadline: the two held-out answers v2
 got only partly right both left out a time limit, the 15 days to return a faulty product (Q01) and the 15-day
 minimum length of a sale (Q03), because the Arabic article holding it was not retrieved. On the development
 questions v2 also left out a shop's duty to keep to its own return policy (Q25), said the sources give no
-collection frequency for education prices although the retrieved passage gives it (Q12), declined one answerable question although the right passage was supplied (Q02), and
-once slightly overstated a rule (it said the consumer's consent must be in writing, Q06). An answer that looks
+collection frequency for education prices although the retrieved passage gives it (Q12), named only one of the
+two duties of Ministerial Order 14/2008 (Q04), gave a correct figure without a citation (Q10), and once slightly
+overstated a rule (it said the consumer's consent must be in writing, Q06). An answer that looks
 complete can therefore still miss a condition, which is why limits 1 and 2 below ask users to check the cited
 article. On the live app the documents are not loaded, because the publishers' terms do not allow uploading them,
 so it answers from the data only. Questions about consumer rights must be asked on a member's computer, where the
@@ -95,6 +98,7 @@ What the published data does not record, and how it shows in answers:
 | Query log (F10) | `logs/queries.jsonl` on each computer (with `logs/queries.db`, SQLite, when no database address is set), and the group's PostgreSQL database on Neon (AWS US East) for the live app (enhancement 1) | Neon Terms of Service (Databricks, last updated 14 October 2026, checked 04/12/2026) | Holds each question and answer with its citations, settings, tokens and response time, to analyse how the tool is used. When documents are used on a member's computer, the stored record also includes the passages used; it stays private to the group and is never published. The Ask tab tells users that questions are stored and asks them not to type personal information; the analysis of the record shows totals only, never the questions; only the group holds the database address. `logs/` is git-ignored. The record is kept until the marks are released; then the Neon project and the local logs are deleted. |
 | Evaluation runs | Locally, as files | | Hold questions, answers and the passages used. Because they contain document text, the raw run files (`results/*.jsonl`, `results/final/`) stay out of the repository and only the scores are committed. |
 | Weekly data check (enhancement 2) | GitHub Actions, on GitHub's servers | Datasets 1-2: Bahrain Open Government Data License (v1.1) | Downloads only the public Datasets 1-2 from data.gov.bh, compares them with `data/raw/` and reports what changed in a GitHub issue. It changes no file and holds no secret. Its first live run (3 December 2026) found October 2026 and opened issue #2, which stays open on purpose: when a new version is published, the check adds a comment there instead of opening a new issue every week. The group keeps the app on data to August 2026 so the evaluation stays valid. |
+| One-page brief for managers (enhancement 3) | In the user's browser, as a downloaded file | Datasets 1-2: Bahrain Open Government Data License (v1.1); MOIC and iGA website Terms of Use | It is the page most likely to be sent outside the department, so it carries the licence statement and the label on our own analysis word for word, cites the documents without quoting them, and keeps the app's warning word for word when a number was not produced by its calculations. It is built from the report's own functions, with no model call. |
 
 **Where questions go.** On the live app a question is processed outside Bahrain at three points: Streamlit's
 servers in the United States, which run the app; Google's servers, for the answer; and the group's database in
@@ -128,9 +132,10 @@ volume, so a paid tier would be needed. At the paid price ($0.30 input and $2.50
 28/11/2026), 1,000 held-out questions cost $4.33 with v2 and $4.55 with v1, against $71.28 with the baseline,
 about 16 times more. At 1,000 questions a day, v2 would cost about $1,580 a year. Ways to reduce the footprint:
 answer repeated questions from the log, keep top_k small, and use the smallest model that keeps accuracy, which
-is why Flash-Lite was chosen. The two enhancements add little. Each answer makes one database write (median 372 ms
-on the live app, done in the background, so the answer waits 0.07 ms), and the weekly check is one GitHub Actions
-run a week that downloads two CSV files (4.4 s in its first live run).
+is why Flash-Lite was chosen. The enhancements add little. Each answer makes one database write (median 372 ms
+on the live app, done in the background, so the answer waits 0.07 ms), the weekly check is one GitHub Actions
+run a week that downloads two CSV files (4.4 s in its first live run), and the one-page brief is built from
+figures already computed, with no model call.
 
 ## 5. Limits of use: instructions for users
 

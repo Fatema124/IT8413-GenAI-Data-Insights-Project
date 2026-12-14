@@ -47,7 +47,7 @@ def rows_of(path: Path) -> list[dict]:
 
 
 def test_the_four_configurations_stay_as_run_and_v3_runs_on_its_own():
-    assert E.RUNS == ("control", "baseline", "v1", "v2") and E.EXTRA_RUNS == ("v3",)
+    assert E.RUNS == ("control", "baseline", "v1", "v2") and E.EXTRA_RUNS == ("v3", "v4")
     assert set(E.RUN_LABEL) == set(E.RUNS + E.EXTRA_RUNS)
 
 
@@ -255,3 +255,67 @@ def test_a_named_run_writes_its_own_files_and_labels_its_rows(out_dirs, monkeypa
 
 def test_question_labels():
     assert (E.qid_label("5"), E.qid_label("13a"), E.qid_label("P08")) == ("Q05", "Q13", "P08")
+
+
+# ---------------------------------------------------------------- the v4 draft and the "tool-sources" candidate
+def test_v1_and_v2_keep_temperature_0_and_the_tools_as_measured(monkeypatch):
+    # the evaluated versions must give the results they were measured with (brief 7.5: reproducible)
+    from src.qa import prompts
+    from src.qa import settings as qs
+    for aspect in (None, "tool-sources", "everyday-words"):
+        monkeypatch.setattr(prompts, "V3_ASPECT", aspect)
+        for version in ("v1", "v2"):
+            monkeypatch.setattr(qs, "VERSION", version)
+            assert qs.temperature() == 0.0 and qs.tool_sources() is False and qs.prompt_label() == "v1"
+            assert qs.as_dict()["temperature"] == 0.0
+    assert qs.TEMPERATURE == 0.0 and qs.TEMPERATURES == {"v4": 1.0}
+
+
+def test_v4_is_v3_with_temperature_1_only(monkeypatch):
+    from src.qa import prompts
+    from src.qa import settings as qs
+    monkeypatch.setattr(prompts, "V3_ASPECT", "tool-sources")
+    monkeypatch.setattr(qs, "VERSION", "v3")
+    v3 = qs.as_dict()
+    monkeypatch.setattr(qs, "VERSION", "v4")
+    v4 = qs.as_dict()
+    assert {k for k in v3 if v3[k] != v4[k]} == {"version", "temperature"}
+    assert (v3["temperature"], v4["temperature"]) == (0.0, 1.0) and v4["prompt"] == "v3-tool-sources"
+    assert qs.tool_sources() and prompts.system_prompt(qs.prompt_version()) == prompts.SYSTEM_PROMPT
+
+
+def test_an_unknown_v3_change_is_refused(monkeypatch):
+    from src.qa import prompts
+    monkeypatch.setattr(prompts, "V3_ASPECT", "a-typo")
+    with pytest.raises(ValueError, match="not one of the v3 candidates"):
+        prompts.system_prompt("v3")
+
+
+def test_v4_runs_only_after_v3s_development_questions(items, out_dirs, monkeypatch, v3_chosen):
+    monkeypatch.setattr(E, "Tool", FakeEngine)
+    dev = E.selection(items, "", "development")
+    with pytest.raises(SystemExit, match="v3 comes first"):
+        E.check_plan("v4", items, dev, None, TEST_SET, "development", False)
+    E.run("v3", None, items, {q: "" for q in items}, dev)
+    E.check_plan("v4", items, dev, None, TEST_SET, "development", False)                  # now allowed
+
+
+def test_v4_is_refused_until_v3s_change_is_chosen(items, out_dirs):
+    dev = E.selection(items, "", "development")
+    with pytest.raises(SystemExit, match="v3 has no prompt yet"):
+        E.check_plan("v4", items, dev, None, TEST_SET, "development", False)
+
+
+def test_tool_sources_add_the_datasets_to_the_two_tools_that_had_none():
+    from src.pipeline.run import build
+    from src.pipeline.tools import Toolbox
+    data = build()
+    as_measured, with_sources = Toolbox(data), Toolbox(data, sources_everywhere=True)
+    for name, args in [("compare_households", {"category": "09", "month": "2026-08"}),
+                       ("get_contributions", {"month": "2026-08"})]:
+        before, after = as_measured.call(name, args), with_sources.call(name, args)
+        assert before["status"] == after["status"] == "ok" and "sources" not in before     # v1 and v2: unchanged
+        assert {k: v for k, v in after.items() if k != "sources"} == before                   # nothing else changes
+        assert "Dataset 1" in after["sources"]
+    assert "Dataset 2" in with_sources.call("compare_households", {"category": "09", "month": "2026-08"})["sources"]
+    assert "Table 2.01" in with_sources.call("get_contributions", {"month": "2026-08"})["sources"]

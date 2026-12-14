@@ -9,9 +9,9 @@ tool returned is flagged to the user.
 v1 and v2 use SYSTEM_PROMPT, unchanged since v1 was measured. The v3 draft, for a possible second
 intervention (brief 7.5), is not run. It holds two candidate changes, each one aspect of the tool
 (V3_ASPECTS): everyday words for categories (rule 10) and refusals for everyday questions (rule 9).
-v3 is the candidate chosen from v2's development and everyday-wording failures, if one of them aims at
-the largest category (docs/question_answering.md, "Everyday wording"). Until V3_ASPECT names it, v3 has
-no prompt. `system_prompt(version)` returns the prompt of a prompt version (src/qa/settings.py
+A third candidate, "tool-sources" (V3_OTHER_ASPECTS), is not a prompt change: v3 then keeps the v1 prompt.
+v3 is the candidate chosen from v2's development and everyday-wording failures that aims at the largest
+category (docs/question_answering.md, "Everyday wording"). Until V3_ASPECT names it, v3 has no prompt. `system_prompt(version)` returns the prompt of a prompt version (src/qa/settings.py
 PROMPT_VERSIONS).
 """
 from __future__ import annotations
@@ -118,7 +118,15 @@ V3_ASPECTS = {
    be answered). A cause or rule that a document passage states is answered from that passage.
 """),
 }
-V3_ASPECT: str | None = None     # set to one key of V3_ASPECTS at step 3, before any v3 run
+# A v3 change that is not in the prompt: the prompt stays the v1 prompt, and the change is made elsewhere.
+# "tool-sources": compare_households and get_contributions return the datasets they used, as every other data
+# tool does (src/pipeline/tools.py, Toolbox(sources_everywhere=True)). Without a source their answers carry no
+# citation, so a correct answer is scored ungrounded: v1 and v2's development Q10 and the everyday-wording
+# check's P10 ("Other cause: the tool result carries no source", docs/evaluation_plan.md, Section 6).
+V3_OTHER_ASPECTS = {
+    "tool-sources": "compare_households and get_contributions return their sources, as the other data tools do",
+}
+V3_ASPECT: str | None = None     # set to one key of V3_ASPECTS or V3_OTHER_ASPECTS at step 3, before any v3 run
 
 
 def _replace_once(text: str, old: str, new: str) -> str:
@@ -128,18 +136,24 @@ def _replace_once(text: str, old: str, new: str) -> str:
 
 
 def v3_prompt(aspect: str) -> str:
-    """SYSTEM_PROMPT with the one candidate change `aspect` of the v3 draft."""
+    """SYSTEM_PROMPT with the one candidate change `aspect` of the v3 draft (unchanged for a change that is not
+    in the prompt, V3_OTHER_ASPECTS)."""
+    if aspect in V3_OTHER_ASPECTS:
+        return SYSTEM_PROMPT
     old, new = V3_ASPECTS[aspect]
     return _replace_once(SYSTEM_PROMPT, old, new)
 
 
 def system_prompt(prompt_version: str = "v1") -> str:
-    """The system prompt of a prompt version ("v1" for settings v1 and v2, "v3" for settings v3)."""
+    """The system prompt of a prompt version ("v1" for settings v1 and v2, "v3" for settings v3 and v4)."""
     if prompt_version == "v1":
         return SYSTEM_PROMPT
     if prompt_version == "v3":
         if V3_ASPECT is None:
             raise ValueError("v3 has no prompt yet: set V3_ASPECT in src/qa/prompts.py to the change chosen at "
                              'step 3 of docs/question_answering.md ("Everyday wording").')
+        if V3_ASPECT not in V3_ASPECTS and V3_ASPECT not in V3_OTHER_ASPECTS:
+            raise ValueError(f"V3_ASPECT {V3_ASPECT!r} is not one of the v3 candidates: "
+                             f"{', '.join([*V3_ASPECTS, *V3_OTHER_ASPECTS])}.")
         return v3_prompt(V3_ASPECT)
     raise KeyError(prompt_version)

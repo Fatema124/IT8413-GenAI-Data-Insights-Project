@@ -1,0 +1,101 @@
+case,households,period,categories,answer,figures_compared,figures_identical,findings_in_report,findings_in_brief,citations_in_report,citations_in_brief,inline_citations,inline_citations_in_brief,answer_unchanged,words_report,words_brief,pages_report,pages_brief
+National · Last 12 months · default (4),National,Last 12 months,default (4),,12,12,4,4,0,0,,,,600,310,3,1
+National · Last 12 months · largest (9),National,Last 12 months,largest (9),,27,27,4,4,0,0,,,,718,342,3,1
+National · Last 12 months · one (1),National,Last 12 months,one (1),,3,3,3,3,0,0,,,,498,268,2,1
+National · Last 3 years · default (4),National,Last 3 years,default (4),,12,12,4,4,0,0,,,,606,310,3,1
+National · Last 3 years · largest (9),National,Last 3 years,largest (9),,27,27,4,4,0,0,,,,722,342,3,1
+National · Last 3 years · one (1),National,Last 3 years,one (1),,3,3,3,3,0,0,,,,505,268,2,1
+National · Since April 2019 · default (4),National,Since April 2019,default (4),,12,12,4,4,0,0,,,,599,310,3,1
+National · Since April 2019 · largest (9),National,Since April 2019,largest (9),,27,27,4,4,0,0,,,,717,342,3,1
+National · Since April 2019 · one (1),National,Since April 2019,one (1),,3,3,3,3,0,0,,,,498,268,2,1
+National · All years · default (4),National,All years,default (4),,16,16,4,4,0,0,,,,600,320,3,1
+National · All years · largest (9),National,All years,largest (9),,36,36,4,4,0,0,,,,718,362,3,1
+National · All years · one (1),National,All years,one (1),,4,4,3,3,0,0,,,,500,272,2,1
+Bahraini · Last 12 months · default (4),Bahraini,Last 12 months,default (4),,12,12,4,4,0,0,,,,599,309,3,1
+Bahraini · Last 12 months · largest (9),Bahraini,Last 12 months,largest (9),,27,27,4,4,0,0,,,,716,341,3,1
+Bahraini · Last 12 months · one (1),Bahraini,Last 12 months,one (1),,3,3,3,3,0,0,,,,497,267,2,1
+Bahraini · Last 3 years · default (4),Bahraini,Last 3 years,default (4),,12,12,4,4,0,0,,,,602,309,3,1
+Bahraini · Last 3 years · largest (9),Bahraini,Last 3 years,largest (9),,27,27,4,4,0,0,,,,744,341,3,1
+Bahraini · Last 3 years · one (1),Bahraini,Last 3 years,one (1),,3,3,3,3,0,0,,,,503,267,2,1
+Bahraini · Since April 2019 · default (4),Bahraini,Since April 2019,default (4),,16,16,4,4,0,0,,,,632,319,3,1
+Bahraini · Since April 2019 · largest (9),Bahraini,Since April 2019,largest (9),,36,36,4,4,0,0,,,,750,361,3,1
+Bahraini · Since April 2019 · one (1),Bahraini,Since April 2019,one (1),,4,4,3,3,0,0,,,,528,271,2,1
+Bahraini · All years · default (4),Bahraini,All years,default (4),,12,12,4,4,0,0,,,,620,309,3,1
+Bahraini · All years · largest (9),Bahraini,All years,largest (9),,27,27,4,4,0,0,,,,738,341,3,1
+Bahraini · All years · one (1),Bahraini,All years,one (1),,3,3,3,3,0,0,,,,516,267,2,1
+Non-Bahraini · Last 12 months · default (4),Non-Bahraini,Last 12 months,default (4),,12,12,4,4,0,0,,,,598,309,3,1
+Non-Bahraini · Last 12 months · largest (9),Non-Bahraini,Last 12 months,largest (9),,27,27,4,4,0,0,,,,716,341,3,1
+Non-Bahraini · Last 12 months · one (1),Non-Bahraini,Last 12 months,one (1),,3,3,3,3,0,0,,,,499,267,2,1
+Non-Bahraini · Last 3 years · default (4),Non-Bahraini,Last 3 years,default (4),,12,12,4,4,0,0,,,,625,309,3,1
+Non-Bahraini · Last 3 years · largest (9),Non-Bahraini,Last 3 years,largest (9),,27,27,4,4,0,0,,,,744,341,3,1
+Non-Bahraini · Last 3 years · one (1),Non-Bahraini,Last 3 years,one (1),,3,3,3,3,0,0,,,,527,267,2,1
+Non-Bahraini · Since April 2019 · default (4),Non-Bahraini,Since April 2019,default (4),,16,16,4,4,0,0,,,,633,319,3,1
+Non-Bahraini · Since April 2019 · largest (9),Non-Bahraini,Since April 2019,largest (9),,36,36,4,4,0,0,,,,751,361,3,1
+Non-Bahraini · Since April 2019 · one (1),Non-Bahraini,Since April 2019,one (1),,4,4,3,3,0,0,,,,533,271,2,1
+Non-Bahraini · All years · default (4),Non-Bahraini,All years,default (4),,12,12,4,4,0,0,,,,621,309,3,1
+Non-Bahraini · All years · largest (9),Non-Bahraini,All years,largest (9),,27,27,4,4,0,0,,,,739,341,3,1
+Non-Bahraini · All years · one (1),Non-Bahraini,All years,one (1),,3,3,3,3,0,0,,,,521,267,2,1
+answer v1 Q02 · default (4),National,Last 12 months,default (4),v1 Q02,12,12,4,4,0,0,0,0,1,696,392,3,1
+answer v1 Q04 · default (4),National,Last 12 months,default (4),v1 Q04,12,12,4,4,4,4,2,2,1,793,528,3,1
+answer v1 Q06 · default (4),National,Last 12 months,default (4),v1 Q06,12,12,4,4,4,4,2,2,1,765,500,3,1
+answer v1 Q08 · default (4),National,Last 12 months,default (4),v1 Q08,12,12,4,4,0,0,0,0,1,734,438,3,1
+answer v1 Q10 · default (4),National,Last 12 months,default (4),v1 Q10,12,12,4,4,0,0,0,0,1,705,401,3,1
+answer v1 Q12 · default (4),National,Last 12 months,default (4),v1 Q12,12,12,4,4,4,4,1,1,1,794,499,3,1
+answer v1 Q13 · default (4),National,Last 12 months,default (4),v1 Q13,12,12,4,4,0,0,0,0,1,727,431,3,1
+answer v1 Q16 · default (4),National,Last 12 months,default (4),v1 Q16,12,12,4,4,0,0,0,0,1,692,388,3,1
+answer v1 Q19 · default (4),National,Last 12 months,default (4),v1 Q19,12,12,4,4,0,0,0,0,1,695,391,3,1
+answer v1 Q20 · default (4),National,Last 12 months,default (4),v1 Q20,12,12,4,4,0,0,0,0,1,683,379,3,1
+answer v1 Q21 · default (4),National,Last 12 months,default (4),v1 Q21,12,12,4,4,0,0,0,0,1,689,393,3,1
+answer v1 Q23 · default (4),National,Last 12 months,default (4),v1 Q23,12,12,4,4,0,0,0,0,1,782,486,3,1
+answer v1 Q25 · default (4),National,Last 12 months,default (4),v1 Q25,12,12,4,4,1,1,1,1,1,737,460,3,1
+answer v1 Q26 · default (4),National,Last 12 months,default (4),v1 Q26,12,12,4,4,0,0,0,0,1,662,366,3,1
+answer v1 Q28 · default (4),National,Last 12 months,default (4),v1 Q28,12,12,4,4,0,0,0,0,1,657,361,3,1
+answer v1 Q30 · default (4),National,Last 12 months,default (4),v1 Q30,12,12,4,4,0,0,0,0,1,681,390,3,1
+answer v2 Q02 · default (4),National,Last 12 months,default (4),v2 Q02,12,12,4,4,7,7,1,1,1,1070,710,4,2
+answer v2 Q04 · default (4),National,Last 12 months,default (4),v2 Q04,12,12,4,4,7,7,2,2,1,831,569,3,1
+answer v2 Q06 · default (4),National,Last 12 months,default (4),v2 Q06,12,12,4,4,5,5,1,1,1,806,514,3,1
+answer v2 Q08 · default (4),National,Last 12 months,default (4),v2 Q08,12,12,4,4,0,0,0,0,1,742,446,3,1
+answer v2 Q10 · default (4),National,Last 12 months,default (4),v2 Q10,12,12,4,4,0,0,0,0,1,706,402,3,1
+answer v2 Q12 · default (4),National,Last 12 months,default (4),v2 Q12,12,12,4,4,6,6,1,1,1,847,548,4,1
+answer v2 Q13 · default (4),National,Last 12 months,default (4),v2 Q13,12,12,4,4,0,0,0,0,1,729,433,3,1
+answer v2 Q16 · default (4),National,Last 12 months,default (4),v2 Q16,12,12,4,4,0,0,0,0,1,679,375,3,1
+answer v2 Q19 · default (4),National,Last 12 months,default (4),v2 Q19,12,12,4,4,0,0,0,0,1,705,401,3,1
+answer v2 Q20 · default (4),National,Last 12 months,default (4),v2 Q20,12,12,4,4,0,0,0,0,1,678,374,3,1
+answer v2 Q21 · default (4),National,Last 12 months,default (4),v2 Q21,12,12,4,4,0,0,0,0,1,687,391,3,1
+answer v2 Q23 · default (4),National,Last 12 months,default (4),v2 Q23,12,12,4,4,0,0,0,0,1,781,485,3,1
+answer v2 Q25 · default (4),National,Last 12 months,default (4),v2 Q25,12,12,4,4,5,5,2,2,1,843,572,3,1
+answer v2 Q26 · default (4),National,Last 12 months,default (4),v2 Q26,12,12,4,4,0,0,0,0,1,661,365,3,1
+answer v2 Q28 · default (4),National,Last 12 months,default (4),v2 Q28,12,12,4,4,0,0,0,0,1,655,359,3,1
+answer v2 Q30 · default (4),National,Last 12 months,default (4),v2 Q30,12,12,4,4,0,0,0,0,1,687,396,3,1
+answer v1 Q02 · largest (9),National,Last 12 months,largest (9),v1 Q02,27,27,4,4,0,0,0,0,1,814,424,3,1
+answer v1 Q04 · largest (9),National,Last 12 months,largest (9),v1 Q04,27,27,4,4,4,4,2,2,1,911,560,4,1
+answer v1 Q06 · largest (9),National,Last 12 months,largest (9),v1 Q06,27,27,4,4,4,4,2,2,1,883,532,4,1
+answer v1 Q08 · largest (9),National,Last 12 months,largest (9),v1 Q08,27,27,4,4,0,0,0,0,1,852,470,3,1
+answer v1 Q10 · largest (9),National,Last 12 months,largest (9),v1 Q10,27,27,4,4,0,0,0,0,1,823,433,3,1
+answer v1 Q12 · largest (9),National,Last 12 months,largest (9),v1 Q12,27,27,4,4,4,4,1,1,1,912,531,4,1
+answer v1 Q13 · largest (9),National,Last 12 months,largest (9),v1 Q13,27,27,4,4,0,0,0,0,1,845,463,3,1
+answer v1 Q16 · largest (9),National,Last 12 months,largest (9),v1 Q16,27,27,4,4,0,0,0,0,1,810,420,3,1
+answer v1 Q19 · largest (9),National,Last 12 months,largest (9),v1 Q19,27,27,4,4,0,0,0,0,1,813,423,3,1
+answer v1 Q20 · largest (9),National,Last 12 months,largest (9),v1 Q20,27,27,4,4,0,0,0,0,1,801,411,3,1
+answer v1 Q21 · largest (9),National,Last 12 months,largest (9),v1 Q21,27,27,4,4,0,0,0,0,1,807,425,3,1
+answer v1 Q23 · largest (9),National,Last 12 months,largest (9),v1 Q23,27,27,4,4,0,0,0,0,1,900,518,4,1
+answer v1 Q25 · largest (9),National,Last 12 months,largest (9),v1 Q25,27,27,4,4,1,1,1,1,1,855,492,3,1
+answer v1 Q26 · largest (9),National,Last 12 months,largest (9),v1 Q26,27,27,4,4,0,0,0,0,1,780,398,3,1
+answer v1 Q28 · largest (9),National,Last 12 months,largest (9),v1 Q28,27,27,4,4,0,0,0,0,1,775,393,3,1
+answer v1 Q30 · largest (9),National,Last 12 months,largest (9),v1 Q30,27,27,4,4,0,0,0,0,1,799,422,3,1
+answer v2 Q02 · largest (9),National,Last 12 months,largest (9),v2 Q02,27,27,4,4,7,7,1,1,1,1188,742,4,2
+answer v2 Q04 · largest (9),National,Last 12 months,largest (9),v2 Q04,27,27,4,4,7,7,2,2,1,949,601,4,1
+answer v2 Q06 · largest (9),National,Last 12 months,largest (9),v2 Q06,27,27,4,4,5,5,1,1,1,924,546,4,1
+answer v2 Q08 · largest (9),National,Last 12 months,largest (9),v2 Q08,27,27,4,4,0,0,0,0,1,860,478,3,1
+answer v2 Q10 · largest (9),National,Last 12 months,largest (9),v2 Q10,27,27,4,4,0,0,0,0,1,824,434,3,1
+answer v2 Q12 · largest (9),National,Last 12 months,largest (9),v2 Q12,27,27,4,4,6,6,1,1,1,965,580,4,1
+answer v2 Q13 · largest (9),National,Last 12 months,largest (9),v2 Q13,27,27,4,4,0,0,0,0,1,847,465,3,1
+answer v2 Q16 · largest (9),National,Last 12 months,largest (9),v2 Q16,27,27,4,4,0,0,0,0,1,797,407,3,1
+answer v2 Q19 · largest (9),National,Last 12 months,largest (9),v2 Q19,27,27,4,4,0,0,0,0,1,823,433,3,1
+answer v2 Q20 · largest (9),National,Last 12 months,largest (9),v2 Q20,27,27,4,4,0,0,0,0,1,796,406,3,1
+answer v2 Q21 · largest (9),National,Last 12 months,largest (9),v2 Q21,27,27,4,4,0,0,0,0,1,805,423,3,1
+answer v2 Q23 · largest (9),National,Last 12 months,largest (9),v2 Q23,27,27,4,4,0,0,0,0,1,899,517,4,1
+answer v2 Q25 · largest (9),National,Last 12 months,largest (9),v2 Q25,27,27,4,4,5,5,2,2,1,961,604,4,1
+answer v2 Q26 · largest (9),National,Last 12 months,largest (9),v2 Q26,27,27,4,4,0,0,0,0,1,779,397,3,1
+answer v2 Q28 · largest (9),National,Last 12 months,largest (9),v2 Q28,27,27,4,4,0,0,0,0,1,773,391,3,1
+answer v2 Q30 · largest (9),National,Last 12 months,largest (9),v2 Q30,27,27,4,4,0,0,0,0,1,805,428,3,1

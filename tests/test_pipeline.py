@@ -765,7 +765,9 @@ def test_the_ask_tab_shows_each_steps_calculation_under_that_step():
     assert "workings.calculation_lines(call.name, call.result, cpi)" in src
     assert "expanded=ans.status != DECLINED and any(lines for _, lines in steps)" in src
     assert "How the numbers were calculated" not in src                    # one place, not two boxes
-    assert "_show_answer(ans, data.cpi)" in src
+    assert "_show_answer(ans, data.cpi, turn=n)" in src
+    assert "st.code(" not in src                                            # the page's own font, not code
+    assert 'st.toggle("Show the data each step returned"' in src           # raw records on request
 
 
 def test_the_sidebar_is_tidy_and_each_chart_has_its_own_filter():
@@ -790,3 +792,36 @@ def test_the_page_is_organised_in_tabs_at_the_top():
     from src.dashboard import explain as E
     assert {E.CHARTS[k]["type"].split(" · ")[0] for k in ("trend", "comparison", "heatmap")} == {
         "Line chart", "Bar chart", "Heat map"}
+
+
+def test_the_moodle_zip_holds_what_the_app_needs_and_refuses_a_different_copy(tmp_path, monkeypatch):
+    # feedback of 6 December 2026: the documents (and Dataset 3) go to Moodle, never to GitHub
+    import zipfile
+    from scripts import package_for_moodle as M
+    from src.documents.config import Document
+    docs = tmp_path / "data" / "documents"
+    for folder in (docs / "raw", docs / "transcribed", docs / "text", tmp_path / "data" / "raw"):
+        folder.mkdir(parents=True)
+    pdf = docs / "raw" / "a.pdf"
+    pdf.write_bytes(b"pdf")
+    (docs / "transcribed" / "doc4_p1.txt").write_text("text", encoding="utf-8")
+    (docs / "text" / "doc4.jsonl").write_text("{}", encoding="utf-8")
+    (docs / "passages.jsonl").write_text("{}", encoding="utf-8")
+    d3 = tmp_path / "data" / "raw" / "d3.xlsx"
+    d3.write_bytes(b"d3")
+    for name, value in {"ROOT": tmp_path, "RAW_DIR": docs / "raw", "TEXT_DIR": docs / "text",
+                        "TRANSCRIBED_DIR": docs / "transcribed", "PASSAGES": docs / "passages.jsonl", "DATASET3": d3,
+                        "DOCUMENTS": (Document(4, "A", "Doc A", "a.pdf", M._sha256(pdf), "en", "transcribed", (1,),
+                                               "2026"),)}.items():
+        monkeypatch.setattr(M, name, value)
+    monkeypatch.setattr(M.config, "D3_SHA256", M._sha256(d3))
+    with zipfile.ZipFile(M.package(tmp_path / "out.zip")) as z:
+        assert sorted(z.namelist()) == ["README.txt", "data/documents/passages.jsonl", "data/documents/raw/a.pdf",
+                                        "data/documents/text/doc4.jsonl", "data/documents/transcribed/doc4_p1.txt",
+                                        "data/raw/d3.xlsx"]
+        assert "github.com/Fatema124/IT8413-GenAI-Data-Insights-Project" in z.read("README.txt").decode("utf-8")
+    pdf.write_bytes(b"another copy")
+    with pytest.raises(SystemExit, match="not the group's copy"):
+        M.package(tmp_path / "out2.zip")
+    assert not (tmp_path / "out2.zip").exists()
+    assert "logs/" in (config.REPO_ROOT / ".gitignore").read_text(encoding="utf-8")

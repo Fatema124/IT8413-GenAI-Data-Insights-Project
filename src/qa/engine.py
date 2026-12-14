@@ -195,7 +195,7 @@ class DataQA:
     """Answers questions over the prepared data with Gemini and the Toolbox."""
 
     def __init__(self, data, client, model: str = settings.MODEL, sleep=time.sleep, documents=None):
-        self.toolbox = Toolbox(data)
+        self.toolbox = Toolbox(data, sources_everywhere=settings.tool_sources())    # v3 "tool-sources" only
         self.documents = documents                # src.documents.tool.DocumentTools, or None (data only)
         self.client = client
         self.model = model
@@ -233,7 +233,7 @@ class DataQA:
             prompt, extra = prompt + DOCUMENT_RULES, (DECLARATION,)
         return types.GenerateContentConfig(
             system_instruction=prompt,
-            temperature=settings.TEMPERATURE,
+            temperature=settings.temperature(),           # 0, or 1.0 for the v4 draft
             max_output_tokens=settings.MAX_OUTPUT_TOKENS,
             tools=[types.Tool(function_declarations=gemini_declarations(extra))],
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),

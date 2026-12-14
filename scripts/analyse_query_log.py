@@ -2,6 +2,7 @@
 
     python -m scripts.analyse_query_log                      # the database in .streamlit/secrets.toml (Neon)
     python -m scripts.analyse_query_log --sqlite             # the local SQLite file instead
+    python -m scripts.analyse_query_log --file copy.db       # a copy made by scripts.export_query_db
     python -m scripts.analyse_query_log --since 2026-12-05   # only questions asked from that day (Bahrain time)
 
 --since leaves out the group's own test questions, asked before real use began.
@@ -85,6 +86,9 @@ def report(t: dict, where: str, start: date | None = None) -> str:
               "## By app version", "", table(U.by_version(t)),
               f"Cost at the paid Gemini price (USD {U.PRICE_INPUT_PER_M:.2f} per million input tokens, "
               f"USD {U.PRICE_OUTPUT_PER_M:.2f} per million output tokens), the evaluation's formula.", "",
+              "## Online and on a member's computer", "", table(U.by_environment(t)), "",
+              "Online is the deployed app on Streamlit Community Cloud; on a member's computer is run_app.bat or "
+              "run_app.sh. Response times leave out errors.", "",
               "## Questions per day", "", table(U.by_day(t)),
               "## Most-asked categories", "", table(U.topics(t)),
               "## Households asked about", "", table(U.households(t)),
@@ -97,10 +101,11 @@ def report(t: dict, where: str, start: date | None = None) -> str:
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--sqlite", action="store_true", help="use the local SQLite file, not QUERY_DB_URL")
+    ap.add_argument("--file", metavar="PATH", help="a SQLite copy of the database (scripts.export_query_db)")
     ap.add_argument("--since", type=date.fromisoformat, metavar="YYYY-MM-DD",
                     help="only questions asked on or after this day (Bahrain time)")
     args = ap.parse_args(argv)
-    url = str(query_store.SQLITE_PATH) if args.sqlite else query_store.database_url()
+    url = args.file or (str(query_store.SQLITE_PATH) if args.sqlite else query_store.database_url())
     text = report(since(query_store.load(url), args.since), query_store.where(url), args.since)
     OUT.write_text(text, encoding="utf-8")
     query_store.close_all()

@@ -46,6 +46,7 @@ import pandas as pd
 import streamlit as st
 
 from src.dashboard import ask
+from src.dashboard import brief as B
 from src.dashboard import chart_data as cd
 from src.dashboard import report as R
 from src.dashboard import settings_view as SV
@@ -82,20 +83,22 @@ CSS = """
 <style>
   /* Official look: navy header, white panels on a light grey page, one calm blue accent, cool greys. */
   html, body, [class*="css"] { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-  .block-container, [data-testid="stMainBlockContainer"] { padding-top: 2.2rem; padding-bottom: 3rem;
+  /* the top padding clears Streamlit's toolbar, so the header is never cut off at the top */
+  .block-container, [data-testid="stMainBlockContainer"] { padding-top: 3.4rem; padding-bottom: 3rem;
       max-width: 1280px; }
   /* header: navy band */
-  .pl-hero { position: relative; overflow: hidden; border-radius: 12px; padding: 1.45rem 1.7rem 1.25rem;
-      margin-bottom: 1rem; color: #ffffff;
+  .pl-hero { position: relative; overflow: hidden; border-radius: 12px; padding: 1.05rem 1.5rem 0.95rem;
+      margin-bottom: 0.8rem; color: #ffffff;
       background: radial-gradient(900px 260px at 90% -30%, rgba(120,165,230,0.22), transparent 60%),
                   linear-gradient(120deg, #13264a 0%, #183763 55%, #1f4f8f 100%);
-      box-shadow: 0 6px 18px rgba(19,38,74,0.18); display: grid; grid-template-columns: 1.15fr 1fr;
+      box-shadow: 0 6px 18px rgba(19,38,74,0.18); display: grid; grid-template-columns: 1.35fr 1fr;
       gap: 1.2rem; align-items: center; border-bottom: 3px solid #c9a227; }
   .pl-hero .pl-kicker { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
       color: #a9c6ee; margin: 0 0 0.35rem; }
-  .pl-hero .pl-title { font-size: 2.2rem; font-weight: 700; margin: 0; color: #ffffff;
+  .pl-hero .pl-title { font-size: 1.85rem; font-weight: 700; margin: 0; color: #ffffff;
       letter-spacing: -0.02em; line-height: 1.1; }
-  .pl-hero .pl-lead { color: #d9e2ef; font-size: 1rem; margin: 0.5rem 0 0.9rem; line-height: 1.45; }
+  .pl-hero .pl-lead { color: #d9e2ef; font-size: 0.95rem; margin: 0.35rem 0 0.7rem; line-height: 1.45;
+      max-width: 40rem; }
   .pl-hero .pl-chip { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.20); color: #e1e8f2; }
   .pl-hero .pl-chip b { color: #ffffff; }
   .pl-hero .pl-hc { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
@@ -170,6 +173,12 @@ CSS = """
   .pl-chart-h { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; margin: 1.1rem 0 0.1rem; }
   .pl-chart-h .t { font-size: 1.08rem; font-weight: 650; color: #13264a; }
   .pl-chart-h .pl-when { color: #5b6475; font-size: 0.85rem; font-weight: 500; }
+  .pl-calc { background: #f6f8fb; border: 1px solid #e1e6ee; border-left: 3px solid #1f5fae; border-radius: 8px;
+      padding: 0.5rem 0.85rem; margin: 0.1rem 0 0.7rem 1.4rem; font-size: 0.93rem; color: #1b2433;
+      line-height: 1.55; font-variant-numeric: tabular-nums; }
+  .pl-calc div + div { margin-top: 0.2rem; }
+  .pl-calc b { color: #13264a; font-weight: 700; }
+  .pl-calc-src { display: block; font-size: 0.78rem; color: #6b7486; margin-top: 0.05rem; }
   .pl-kind { display: inline-block; background: #eef1f5; color: #4a5468; border-radius: 6px;
       padding: 0.06rem 0.5rem; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em; }
   [data-testid="stMarkdownContainer"] p.pl-chart-read, .pl-chart-read { color: #5b6475; font-size: 0.84rem; margin: 0.05rem 0 0.4rem; }
@@ -1029,7 +1038,8 @@ def series_colours(codes: list[str]) -> dict[str, str]:
 
 
 def report_step(data: PreparedData, f: A.Filters, by_nat: bool) -> None:
-    """Sidebar step 5: download a summary report of what is on screen, with the last answer."""
+    """Sidebar step 4: download a summary report of what is on screen, with the last answer, and the one-page
+    brief for managers (enhancement 3)."""
     turns = st.session_state.get(ask.TURNS_KEY) or []
     last = turns[-1] if turns else None
     version = st.session_state.get(SV.STATE_KEY, SV.DEFAULT_VERSION)
@@ -1047,6 +1057,15 @@ def report_step(data: PreparedData, f: A.Filters, by_nat: bool) -> None:
     _show(st.download_button, "Download the summary report", data=page.encode("utf-8"),
           file_name=R.file_name(f), mime="text/html", key="dl_report", type="primary")
     st.caption("Opens in any browser; print it to save a PDF.")
+    # Enhancement 3: the same figures, findings and sources on one A4 page, for a manager (docs/enhancement_brief.md)
+    try:
+        one_page = B.build(data, f, answer=last)
+    except Exception as exc:              # the brief must never break the dashboard either
+        st.caption(f"The one-page brief could not be built for this selection ({exc.__class__.__name__}).")
+        return
+    _show(st.download_button, "Download the one-page brief (for managers)", data=one_page.encode("utf-8"),
+          file_name=B.file_name(f), mime="text/html", key="dl_brief")
+    st.caption("The headline, the key figures and the answer with its sources, on one A4 page.")
 
 
 # --------------------------------------------------------------------------

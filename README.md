@@ -13,7 +13,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.12-1f5fae?style=flat-square&logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-dashboard-1f5fae?style=flat-square&logo=streamlit&logoColor=white)](https://streamlit.io)
-[![Tests](https://img.shields.io/badge/tests-358%20passing-0f7a5c?style=flat-square)](tests/test_pipeline.py)
+[![Tests](https://img.shields.io/badge/tests-384%20passing-0f7a5c?style=flat-square)](tests/test_pipeline.py)
 [![Development checks](https://img.shields.io/badge/development%20checks-33%2F33-0f7a5c?style=flat-square)](scripts/check_dev_answers.py)
 [![Data](https://img.shields.io/badge/data-iGA%2C%20Kingdom%20of%20Bahrain-c9a227?style=flat-square)](https://www.data.gov.bh)
 
@@ -32,7 +32,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/stats-dark.svg">
-  <img src="docs/images/stats.svg" alt="At a glance: 10,376 monthly records prepared; 3 official iGA datasets; 68 spending categories plus the overall index; prices from 2010 to 2026; 100% match with iGA's own table (5,574 values); 358 automated tests" width="100%">
+  <img src="docs/images/stats.svg" alt="At a glance: 10,376 monthly records prepared; 3 official iGA datasets; 68 spending categories plus the overall index; prices from 2010 to 2026; 100% match with iGA's own table (5,574 values); 384 automated tests" width="100%">
 </picture>
 
 <br><br>
@@ -51,7 +51,7 @@
 
 PriceLens BH turns Bahrain's official consumer price index into answers analysts can quote with confidence.
 The data pipeline and analytics dashboard (F1 – F3) are live. Questions over the data and the documents (F4 – F8) are answered by Gemini, with every number computed by the app and every document statement cited to its article or page.
-Every question is recorded with the settings that produced its answer (F10) in a database that survives restarts, a summary report can be downloaded (F9), and a weekly check reports when iGA publishes new or revised data.
+Every question is recorded with the settings that produced its answer (F10) in a database that survives restarts, a summary report can be downloaded (F9) with a one-page brief for managers, and a weekly check reports when iGA publishes new or revised data.
 
 <table>
   <tr>
@@ -97,11 +97,12 @@ Every question is recorded with the settings that produced its answer (F10) in a
 | Question answering over data, combined questions and follow-ups | F4 · F6 · F8 | ✅ Done ([`src/qa/`](src/qa/)) |
 | Document retrieval, citations and refusal | F5 · F7 | ✅ Done ([`src/documents/`](src/documents/)) |
 | Query log, configuration display and report export | F9 · F10 | ✅ Done ([how they work](docs/query_log_and_report.md)) |
-| Evaluation runs (control, baseline, v1, v2) | – | ✅ Done; 8 development questions reworded after the feedback of 06/12/2026 are to be re-run ([evaluation plan and results](docs/evaluation_plan.md)) |
+| Evaluation runs (control, baseline, v1, v2) | – | ✅ Done; the 8 development questions reworded after the feedback of 06/12/2026 were re-run and scored on 11/12/2026, and v2 was run on the everyday-wording check (10 of 10 correct) ([evaluation plan and results](docs/evaluation_plan.md)) |
 | Responsible AI assessment | – | ✅ Done ([harm, bias, governance and limits of use](docs/responsible_ai.md)) |
 | Vendor benchmark (NotebookLM) | – | ✅ Done ([results and our choice](docs/benchmark.md)) |
 | Enhancement 1: query log in a database, with an analysis of the record | – | 🔄 Built and measured: 10 of 10 questions kept across a restart, and answers no longer wait for the save. The analysis of real use follows after a few days ([how it works and results](docs/enhancement_query_store.md)) |
 | Enhancement 2: automated refresh of the sources | – | ✅ Done: every planted change found with no false alarms; the live check found October 2026 and a new Arabic column ([how it works and results](docs/enhancement_refresh.md)) |
+| Enhancement 3: one-page brief for managers | – | ✅ Done: keeps every figure, finding and citation of the summary report (1,794 of 1,794 figures identical) on one A4 page in 98 of 100 cases, against a median of 3 pages for the report ([how it works and results](docs/enhancement_brief.md)) |
 | Presentation and live demo | – | ⏳ Week 14 |
 | Project report | – | ⏳ Due 31 December 2026 |
 
@@ -115,7 +116,7 @@ Every question is recorded with the settings that produced its answer (F10) in a
 | Dataset 2 vs iGA's Table 3 | **179** inconsistent values found in 2022, kept as published and flagged in the dashboard |
 | 2010 headline, derived from iGA's 12-month changes | December 2010 computed two ways agrees to **0.000** points |
 | Dataset 3 version | SHA-256 fingerprint matches the group's copy on every build |
-| Automated tests | **358** (all pass; 8 need the prepared documents and 1 needs a test PostgreSQL database, and are skipped without them) |
+| Automated tests | **384** (all pass; 8 need the prepared documents, 1 a test PostgreSQL database and 1 Chrome or Edge to print the brief, and are skipped without them) |
 
 The 15 held-out test questions were run once, in the final evaluation, after v2 was frozen.
 
@@ -134,6 +135,12 @@ older than 3.14 (its embedding library does not install on 3.14); with only 3.14
 documents cannot be answered.
 
 #### 1 · Add Dataset 3 (from the Moodle submission)
+
+**Quickest:** the group's Moodle submission includes `files_for_moodle.zip` with Dataset 3, the seven documents,
+the transcriptions and the prepared search passages. Extract it **into the project folder** (its `data` folder
+merges with the project's) and go to step 2: no poppler or Tesseract needed. The group makes the zip with
+`python -m scripts.package_for_moodle`, which checks every file's fingerprint first. The steps below do the same
+by hand.
 
 iGA's Terms of Use don't allow this file to be republished, so it is **not in the repository**. Save it as:
 
@@ -210,6 +217,20 @@ streamlit run src/dashboard/page.py
 ```
 </details>
 
+#### Where the query log database is
+
+| Where the app runs | Where each question and answer is stored |
+|---|---|
+| Online ([pricelens-bh.streamlit.app](https://pricelens-bh.streamlit.app)) | PostgreSQL on **Neon** (free plan, AWS US East), tables `sessions`, `questions`, `tool_calls`, `citations`. Its address and password are only in the app's Secrets and in members' `.streamlit/secrets.toml`, never on GitHub |
+| On a computer, with `QUERY_DB_URL` set | The same Neon database |
+| On a computer, without `QUERY_DB_URL` | SQLite: `logs/queries.db` in the project folder (git-ignored) |
+
+**A copy to open on your own computer:** `python -m scripts.export_query_db` writes `logs/query_log_copy.zip`: the
+whole database as one SQLite file with the same tables, one CSV per table, and a README. It is submitted on
+Moodle, not GitHub, because it holds the questions people typed. Open the `.db` file with
+[DB Browser for SQLite](https://sqlitebrowser.org) or Python, or analyse it with
+`python -m scripts.analyse_query_log --file pricelens_query_log.db`.
+
 ## 🧭 How it works
 
 <picture>
@@ -233,11 +254,11 @@ year in July 2026?"*.
 | **Model** | Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`) through the Gemini API, free tier; temperature 0. Shown in the app. |
 | **Numbers** | The model never sees the data. It calls the tools in [`src/pipeline/tools.py`](src/pipeline/tools.py), which compute every figure from the stored values, plus a `calculate` tool for gaps between figures. |
 | **Checked** | Every number in an answer is matched against the tool results. A number that no tool returned is shown with a warning. |
-| **Traceable** | Under each answer, *How this answer was worked out* lists every tool call and, under each step, its calculation with the stored values put in, for example `(104.3 − 104.4108) ÷ 104.4108 × 100 = −0.11%`, built by code from the tool result, never by the model ([`src/dashboard/workings.py`](src/dashboard/workings.py)); then the call's arguments and the figures it returned. It opens by itself when the answer holds a calculation. |
+| **Traceable** | Under each answer, *How this answer was worked out* lists every tool call and, under each step, its calculation with the stored values put in, for example `(104.3 − 104.4108) ÷ 104.4108 × 100 = −0.11%`, built by code from the tool result, never by the model ([`src/dashboard/workings.py`](src/dashboard/workings.py)), with the result in bold. *Show the data each step returned* adds each call's arguments and the figures it returned. It opens by itself when the answer holds a calculation. |
 | **Declines** | When the data does not hold the answer (forecasts, causes, shop prices, governorates, before 2010) it says *"This is not available in the sources."* |
 | **Recorded** | Every question is saved to `logs/queries.jsonl` (one JSON line each) with the answer, citations, tool calls, response time, tokens and settings (F10), and stored in a database that survives restarts (enhancement 1). *Download this conversation's log* gives the same records for your own questions; `python -m scripts.analyse_query_log` analyses the whole record (totals only). |
 | **Reproducible** | *Model and settings* in the Ask tab shows the model's name and every setting, and the one setting that differs between v1 and v2; a visitor can choose v2 for their own questions (F10). |
-| **Report** | *Download the summary report* (sidebar, step 4): key figures for the current filters, two charts, the findings in plain words, and the last question with its answer and the document passages it cites (ask a question about the documents first, so the report includes passages). One HTML file; print it to save a PDF (F9). |
+| **Report** | *Download the summary report* (sidebar, step 4): key figures for the current filters, two charts, the findings in plain words, and the last question with its answer and the document passages it cites (ask a question about the documents first, so the report includes passages). One HTML file; print it to save a PDF (F9). Below it, *Download the one-page brief (for managers)* puts the headline, the key figures and the answer with its sources on one A4 page (enhancement 3). |
 
 Design decisions and the settings that v2 may change: [`docs/question_answering.md`](docs/question_answering.md).
 Questions over the documents (F5, F7) and combined questions (F6) use the document search tool: see
@@ -261,7 +282,7 @@ temperature 0). Held-out questions were run once, after v2 was frozen. Full plan
 | NotebookLM (vendor benchmark) | its own notebook with the same 10 sources | 87% | 93% | free plan, capped | 39.8 s |
 
 Cost uses Gemini 3.5 Flash-Lite paid-tier prices ($0.30 input / $2.50 output per 1M tokens, checked 28 Nov 2026).
-NotebookLM's latency was timed with a stopwatch, and its token use is not shown, so its cost cannot be measured. The group chose PriceLens BH v2: the six criteria and the reasons are in [`docs/benchmark.md`](docs/benchmark.md). The two enhancements and their measured effects are in [`docs/enhancement_query_store.md`](docs/enhancement_query_store.md) and [`docs/enhancement_refresh.md`](docs/enhancement_refresh.md).
+NotebookLM's latency was timed with a stopwatch, and its token use is not shown, so its cost cannot be measured. The group chose PriceLens BH v2: the six criteria and the reasons are in [`docs/benchmark.md`](docs/benchmark.md). The three enhancements and their measured effects are in [`docs/enhancement_query_store.md`](docs/enhancement_query_store.md), [`docs/enhancement_refresh.md`](docs/enhancement_refresh.md) and [`docs/enhancement_brief.md`](docs/enhancement_brief.md).
 
 <details>
 <summary><b>Running the evaluation yourself</b></summary>
@@ -275,6 +296,7 @@ python -m scripts.run_evaluation v2 --only 2,13   # re-run some questions (a hel
 python -m scripts.run_evaluation v2 --testset results/phrasing_check.csv --name v2-phrasing   # everyday-wording check
 python -m scripts.run_evaluation v3 --split development   # v3 draft: only once V3_ASPECT is chosen (docs/question_answering.md)
 python -m scripts.run_evaluation v3 --split held-out      # then, once v3 is frozen, its held-out questions once
+python -m scripts.run_evaluation v4 --split development   # v4 draft (v3 at temperature 1.0): only after v3
 ```
 
 The questions are read from `results/test_set.csv`. Each run writes:
@@ -330,8 +352,10 @@ python -m scripts.check_dev_answers   # development questions that use the data 
 python -m scripts.run_evaluation all  # final evaluation, all 31 test questions (see Evaluation)
 python -m scripts.check_against_iga   # our % changes vs iGA's own published % changes
 python -m scripts.measure_query_store # time each database save takes (enhancement 1)
+python -m scripts.analyse_query_log --since 2026-12-05  # how the tool is used, online and locally (enhancement 1)
 python -m scripts.refresh_sources     # compare Datasets 1-2 with what data.gov.bh publishes now (enhancement 2)
 python -m scripts.measure_refresh     # does the refresh check find every change, and only real ones? (enhancement 2)
+python -m scripts.measure_brief       # does the one-page brief keep the report's figures and sources, on one page? (enhancement 3)
 python -m pytest -q                   # automated tests
 ```
 </details>
@@ -343,7 +367,7 @@ python -m pytest -q                   # automated tests
 data/raw/          source files (Dataset 3 added locally)
 data/documents/    the seven documents and their prepared text (added locally, git-ignored)
 src/pipeline/      data loading, preparation, calculations, the model's tools and the data refresh check
-src/dashboard/     Streamlit dashboard: filters, charts and the "Ask a question" tab
+src/dashboard/     Streamlit dashboard: filters, charts, the "Ask a question" tab, the report and the one-page brief
 src/qa/            questions over the data: Gemini, prompt, settings and the number check
 src/documents/     document preparation, passages, search and citations
 src/evaluation/    test set reader and failure analysis

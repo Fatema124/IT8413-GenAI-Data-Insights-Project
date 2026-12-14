@@ -23,12 +23,15 @@ Options:
                  held-out questions are run once (brief 7.1).
 
 v3 is a draft for a possible second intervention (docs/question_answering.md, "Everyday wording"): one of
-two candidate prompt changes, run only once src/qa/prompts.py V3_ASPECT names the one chosen. It is not
-part of "all". On the test set its development and held-out questions are run in separate steps, the
-held-out ones only after every development question has an answer that is not a run error (and v3 has
-been frozen):
+the candidate changes in src/qa/prompts.py (two prompt changes, or "tool-sources"), run only once
+V3_ASPECT names the one chosen. v4 is a draft for a third: v3 with temperature 1.0 instead of 0
+(src/qa/settings.py TEMPERATURES). Neither is part of "all". On the test set their development and held-out
+questions are run in separate steps, the held-out ones only after every development question has an answer
+that is not a run error (and the version has been frozen); v4 only after v3's development questions:
     python -m scripts.run_evaluation v3 --split development
     python -m scripts.run_evaluation v3 --split held-out
+    python -m scripts.run_evaluation v4 --split development
+    python -m scripts.run_evaluation v4 --split held-out
 
 Configurations (brief 7.2):
 - control:  the model on its own. The question exactly as asked, no system prompt, no data,
@@ -39,10 +42,11 @@ Configurations (brief 7.2):
             no retrieval and no tools.
 - v1 / v2:  the tool (src/qa/engine.py with the document tool), retrieval settings v1 or v2
             (src/documents/settings.py, one setting differs).
-- v3:       draft (not run): v2's settings with the v1 prompt plus the one change V3_ASPECT names
-            (src/qa/prompts.py).
+- v3:       draft (not run): v2's settings with the one change V3_ASPECT names (src/qa/prompts.py).
+- v4:       draft (not run): v3 with temperature 1.0 instead of 0.
 
-Every configuration uses the same model and temperature (src/qa/settings.py). Question 13 is a
+Every configuration uses the same model, and the same temperature (0) except the v4 draft
+(src/qa/settings.py). Question 13 is a
 follow-up pair (F8): (a) and (b) are asked in one session and recorded as one answer.
 
 Writes results/final/<out>.jsonl (full record per question, kept out of git because it quotes MOIC
@@ -77,8 +81,8 @@ RESULTS = config.REPO_ROOT / "results"
 OUT = RESULTS / "final"
 TEST_SET = RESULTS / "test_set.csv"                     # the test set (the default question file)
 RUNS = ("control", "baseline", "v1", "v2")             # the four configurations ("all")
-EXTRA_RUNS = ("v3",)                                     # later interventions, each run on its own
-RUN_LABEL = {"control": "Control", "baseline": "Baseline", "v1": "v1", "v2": "v2", "v3": "v3"}
+EXTRA_RUNS = ("v3", "v4")                                # later interventions, each run on its own, in order
+RUN_LABEL = {"control": "Control", "baseline": "Baseline", "v1": "v1", "v2": "v2", "v3": "v3", "v4": "v4"}
 SPLITS = ("all", "development", "held-out")
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")                # lower case, digits, single hyphens
 RESERVED_NAMES = ("v1-dev", "v2-dev")                     # scored development runs (scripts/run_dev_documents.py)
@@ -188,7 +192,7 @@ class Plain:
 
 
 class Tool:
-    """v1, v2 or v3: the full tool (v3 = v2's retrieval settings with the v3 prompt)."""
+    """v1 - v4: the full tool (v3 = v2's retrieval settings with v3's one change; v4 = v3 at temperature 1.0)."""
 
     def __init__(self, client, version: str):
         from src.documents import settings as doc_settings
@@ -371,12 +375,18 @@ def held_out_done(path: Path, items: dict, chosen: set[str] | None) -> list[str]
 def check_plan(run_name: str, items: dict, chosen: set[str] | None, out: str | None, testset: Path,
                split: str, rerun_held_out: bool) -> None:
     """Stop before any model call if the run would break the order of the evaluation (brief 7.1, 7.5)."""
-    if run_name == "v3":
+    if run_name in ("v3", "v4"):
         from src.qa import prompts
         if prompts.V3_ASPECT is None:
-            raise SystemExit("v3 has no prompt yet: it is one of the candidate changes in src/qa/prompts.py "
-                             "V3_ASPECTS, chosen at step 3 of docs/question_answering.md (\"Everyday wording\"). "
-                             "Set V3_ASPECT to it first.")
+            raise SystemExit(f"{run_name}: v3 has no prompt yet: it is one of the candidate changes in "
+                             "src/qa/prompts.py (V3_ASPECTS or V3_OTHER_ASPECTS), chosen at step 3 of "
+                             "docs/question_answering.md (\"Everyday wording\"). Set V3_ASPECT to it first.")
+    if run_name == "v4" and is_test_set(testset):         # brief 7.5: interventions in sequence
+        v3_done = answered(OUT / "v3.jsonl", ok_only=True)
+        missing = [q for q, it in items.items() if it.split == "development" and q not in v3_done]
+        if missing:
+            raise SystemExit(f"v4 is v3 with one more change, so v3 comes first: v3's development question(s) "
+                             f"{', '.join(missing)} have no answer yet. Run and score v3 before v4.")
     if run_name in EXTRA_RUNS and is_test_set(testset):
         if chosen is None:
             raise SystemExit(f"{run_name} is run in two steps: --split development first, then, once {run_name} "

@@ -176,8 +176,11 @@ def to_json(obj):
 class Toolbox:
     """All model tools over one prepared dataset. `call` never raises."""
 
-    def __init__(self, data):
+    def __init__(self, data, sources_everywhere: bool = False):
         self.data = data
+        # v3 "tool-sources" (draft): compare_households and get_contributions also return their sources,
+        # as every other data tool does. False for v1 and v2, which keep the tools as measured.
+        self.sources_everywhere = sources_everywhere
         self.cpi = data.cpi
         self.weights = data.weights
         self.labels = data.labels
@@ -382,7 +385,11 @@ class Toolbox:
                 rows.append({"population": pop, "status": NOT_AVAILABLE, "message": str(exc)})
         if all(r.get("status") == NOT_AVAILABLE for r in rows):
             raise A.DataUnavailable(rows[0]["message"])
-        return {**cat, "month": p, "measure": m, "households": rows}
+        out = {**cat, "month": p, "measure": m, "households": rows}
+        if self.sources_everywhere:
+            out["sources"] = ", ".join(sorted({s.strip() for r in rows for s in str(r.get("sources", "")).split(",")
+                                               if s.strip()}))
+        return out
 
     def rank_categories(self, month, measure: str = "yoy", level: int = 1, household: str | None = None) -> dict:
         p, m, pop = resolve_month(month), resolve_measure(measure), resolve_household(household)
@@ -407,11 +414,17 @@ class Toolbox:
             raise A.DataUnavailable("Expenditure weights (Dataset 3) are not loaded.")
         p = resolve_month(month)
         t = A.contributions(self.cpi, self.weights, p)
-        return {"month": p, "headline_yoy": t.attrs["headline_yoy"],
-                "sum_of_contributions": t.attrs["sum_of_contributions"], "unit": "percentage points",
-                "contributions": t[["code", "name", "weight", "contribution_pts"]],
-                "method": "weight x (index now - index a year ago) / headline a year ago; an approximation",
-                "note": config.OWN_ANALYSIS_NOTE}
+        out = {"month": p, "headline_yoy": t.attrs["headline_yoy"],
+               "sum_of_contributions": t.attrs["sum_of_contributions"], "unit": "percentage points",
+               "contributions": t[["code", "name", "weight", "contribution_pts"]],
+               "method": "weight x (index now - index a year ago) / headline a year ago; an approximation",
+               "note": config.OWN_ANALYSIS_NOTE}
+        if self.sources_everywhere:
+            months = [p, p - pd.DateOffset(months=12)]
+            index_sources = {s.strip() for code in [config.HEADLINE_CODE, *t["code"]]
+                             for s in A._source_of(self.cpi, code, config.NATIONAL, months).split(",") if s.strip()}
+            out["sources"] = ", ".join([*sorted(index_sources), "Dataset 3 (iGA Table 2.01, expenditure weights)"])
+        return out
 
     def get_priorities(self, month, household: str | None = None) -> dict:
         p, pop = resolve_month(month), resolve_household(household)

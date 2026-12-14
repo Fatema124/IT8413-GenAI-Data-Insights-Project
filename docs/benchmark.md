@@ -81,12 +81,15 @@ On the held-out questions the two are level on accuracy, but they fail in differ
 Refusal behaviour is 100% for v2 and 93.3% for NotebookLM, which answered Q17 although the sources give no causes,
 presenting the sub-groups that rose most as what drove the rise.
 
-**Development (16 questions).** NotebookLM scores higher on accuracy and completeness (93.8% against 81.3%) and on
-refusal behaviour (100% against 87.5%), but lower on groundedness (92.3% against 100%). PriceLens BH was developed
-on these questions, so the held-out set is the fairer comparison.
+**Development (16 questions, after the re-run of the 8 reworded questions on 11/12/2026).** NotebookLM scores
+higher on accuracy and completeness (87.5% against 81.3%), the same on refusal behaviour (93.8% each), and
+slightly lower on groundedness (91.7% against 92.3%). On the reworded Q30 it declined, saying the datasets hold no
+expenditure weights, although Dataset 3 gives them; on the first wording it had answered correctly. PriceLens BH
+was developed on these questions, so the held-out set is the fairer comparison.
 
-**How each fails.** All five of v2's failures are retrieval: the search missed the passage (Q01, Q03, Q25) or the
-model did not use it (Q02, Q12). Only one of NotebookLM's four is retrieval (Q04). The other three come from the
+**How each fails.** Five of v2's six failures are retrieval: the search missed the passage (Q01, Q03, Q04, Q25) or
+the model did not use it (Q12). The sixth, Q10, is correct but cites no source, because get_contributions returns
+none. Two of NotebookLM's five are retrieval (Q04, and Q30 on its reworded wording). The other three come from the
 model itself: it added a cause that no source gives (lockdowns, Q13), treated a condition of the law as a fact (Q14,
 the same mistake as v1), and gave causes it did not have (Q17). With figures it was strong: it read iGA's ready-made
 tables in Dataset 3 where they existed (Q08, Q21, Q26), averaged 24 months of Dataset 1 correctly (Q22), and

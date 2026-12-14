@@ -65,7 +65,7 @@ that answers use the data only, because v1 and v2 differ only in document search
 **What the brief asks.** "A downloadable summary report for the current selection, containing computed
 figures, at least one visualization, and cited document passages."
 
-**What the app does.** *Download the summary report* is step 5 in the sidebar, so it is visible from every
+**What the app does.** *Download the summary report* is step 4 in the sidebar, so it is visible from every
 tab. `src/dashboard/report.py` builds one HTML page with:
 
 1. the selection (households, period, categories, measure);
@@ -86,6 +86,10 @@ shape Arabic text correctly. Other formats are one of the brief's listed enhance
 **Safe content.** All text from the model and the documents is escaped, so a passage or answer can never
 run code in the report. Passages are quoted only so the answer can be checked, and the report says the
 publishers' terms do not allow republishing them.
+
+**One-page brief (enhancement 3).** Under the report, *Download the one-page brief (for managers)* gives the same
+figures, findings and sources on one A4 page, built from the same functions, so the two always agree
+([`enhancement_brief.md`](enhancement_brief.md)).
 
 ## Tests
 
