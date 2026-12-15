@@ -101,10 +101,10 @@ PriceLens BH answers about eight times faster.
 
 **Response time.** On the held-out questions v2 took 4.8 seconds on average (median 2.5 s), measured by the app from
 sending the question to the full answer. NotebookLM took 39.8 seconds (median 29.4 s), timed with a stopwatch over
-the same span. Across all 31 questions the averages were 5.1 s and 41.5 s.
+the same span. Across all 31 questions the averages were 6.2 s and 48.2 s.
 
-**Slow answers.** Six NotebookLM answers took over a minute, the longest Q10 at 183 seconds, and the first attempt
-at Q16 gave nothing after 7 minutes. v2's slowest answer took 22 seconds.
+**Slow answers.** Six NotebookLM answers took over a minute (Q09, Q10, Q14, Q17, Q22 and Q30), the longest Q30 at
+246 seconds, and the first attempt at Q16 gave nothing after 7 minutes. v2's slowest answer took 30 seconds (Q08).
 
 **How fair the timing is.** A stopwatch adds about a second of error either way, far too little to explain the gap.
 Both times cover the same span, from sending the question to the end of the answer.
@@ -155,8 +155,8 @@ behind them, so we checked them by hand against Datasets 1 and 2 (Q15, Q17).
 **Reasoning and run details.** PriceLens BH shows the model name, response time and tokens with each answer, and
 its settings panel lists every v1 and v2 setting. NotebookLM shows no model name, token count or response time; we
 timed it with a stopwatch. It also keeps no run record of its own: the benchmark method deleted each chat before
-the next question, and the citations went with it, so the cited files of 12 questions (Q03-Q07, Q15-Q20, Q25) were
-not recorded. When Q16 ran for 7 minutes without an answer, nothing on screen showed why. Neither path shows the
+the next question, and the citations went with it, so the cited files of 14 questions (Q02-Q07, Q15-Q20, Q25,
+Q30) were not recorded. When Q16 ran for 7 minutes without an answer, nothing on screen showed why. Neither path shows the
 model's reasoning: NotebookLM has no view of it, and PriceLens BH counts the model's thinking tokens but does not
 display the thoughts.
 
@@ -177,7 +177,7 @@ other criteria, and v2 is ahead on four of them.
 **Answers the department can stand behind.** The department answers the public, so every figure must be traceable
 to iGA's data and every legal point to the law. v2 computes each figure in code, labels it as its own calculation
 and shows the passages and tool calls behind it. NotebookLM's figures were correct, but it does not show how it
-reached them, and three of its four failures came from the model itself: a cause no source gives (Q13), a condition
+reached them, and three of its five failures came from the model itself: a cause no source gives (Q13), a condition
 of the law treated as a fact (Q14) and causes it did not have (Q17). The group could not have seen these coming or
 fixed them.
 
@@ -209,7 +209,7 @@ Terms pages were checked on 1 December 2026.
 | Citations with passages, tool-call steps, number warning, model, time and tokens | [src/dashboard/ask.py](../src/dashboard/ask.py) (answer display); [query_log_and_report.md](query_log_and_report.md) (query log fields) |
 | v2's held-out Q01 and Q03 traced to Arabic articles | [responsible_ai.md](responsible_ai.md) (language bullet); [results/v2_failures.csv](../results/v2_failures.csv) |
 | Q04 failure category inferred | Results row 129, columns N and O |
-| 12 questions without recorded citations | Results rows 128-132, 140-145 and 150, column F |
+| 14 questions without recorded citations | Results rows 127-132, 140-145, 150 and 155, column F |
 | Q16 ran 7 minutes without an answer | Results row 141, column O |
 | Thinking tokens counted, thoughts not shown | [src/qa/engine.py](../src/qa/engine.py), lines 274 and 367 |
 
@@ -234,7 +234,7 @@ Prices and plan pages were checked on 2 December 2026.
 | Google AI Pro at USD 19.99 a month (US) | [9to5Google: Google AI Pro and Ultra features](https://9to5google.com/2026/01/16/google-ai-pro-ultra-features/) |
 | About 500 chats a day on Google AI Pro (third-party) | [fast.io: NotebookLM message limits](https://fast.io/resources/notebooklm-message-limit/) |
 | Accuracy, groundedness, refusal, completeness and times | Summary sheet, rows 10-26; Results rows 95-125 (v2) and 126-156 (NotebookLM) |
-| v2's five failures and their categories | Results rows 95, 96, 97, 106 and 119, column N; [results/v2_failures.csv](../results/v2_failures.csv) |
-| NotebookLM's four failures (Q04, Q13, Q14, Q17) | Results rows 129, 138, 139 and 142, columns N and O |
+| v2's six failures and their categories | Results rows 95, 97, 98, 104, 106 and 119, column N |
+| NotebookLM's five failures (Q04, Q13, Q14, Q17, Q30) | Results rows 129, 138, 139, 142 and 155, columns N and O |
 | Ready-made tables (Q08, Q21, Q26), 24-month average (Q22), Q12 in full | Results rows 133, 146, 151, 147 and 137, column O; Q12 for the baseline, v1 and v2 in rows 44, 75 and 106 |
-| Slowest answers (Q10 183 s; v2 at most 22 s) | Results column M |
+| Slowest answers (NotebookLM Q30 246 s; v2 at most 30 s) | Results column M |

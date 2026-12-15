@@ -100,7 +100,7 @@ Every question is recorded with the settings that produced its answer (F10) in a
 | Evaluation runs (control, baseline, v1, v2) | – | ✅ Done; the 8 development questions reworded after the feedback of 06/12/2026 were re-run and scored on 11/12/2026, and v2 was run on the everyday-wording check (10 of 10 correct) ([evaluation plan and results](docs/evaluation_plan.md)) |
 | Responsible AI assessment | – | ✅ Done ([harm, bias, governance and limits of use](docs/responsible_ai.md)) |
 | Vendor benchmark (NotebookLM) | – | ✅ Done ([results and our choice](docs/benchmark.md)) |
-| Enhancement 1: query log in a database, with an analysis of the record | – | 🔄 Built and measured: 10 of 10 questions kept across a restart, and answers no longer wait for the save. The analysis of real use follows after a few days ([how it works and results](docs/enhancement_query_store.md)) |
+| Enhancement 1: query log in a database, with an analysis of the record | – | ✅ Done: 10 of 10 questions kept across a restart (0 of 10 without the database); answers wait 0.07 ms for the save instead of 1.6 s; the analysis of real use covers 38 questions in 13 conversations, 5 – 12 December ([how it works and results](docs/enhancement_query_store.md)) |
 | Enhancement 2: automated refresh of the sources | – | ✅ Done: every planted change found with no false alarms; the live check found October 2026 and a new Arabic column ([how it works and results](docs/enhancement_refresh.md)) |
 | Enhancement 3: one-page brief for managers | – | ✅ Done: keeps every figure, finding and citation of the summary report (1,794 of 1,794 figures identical) on one A4 page in 98 of 100 cases, against a median of 3 pages for the report ([how it works and results](docs/enhancement_brief.md)) |
 | Presentation and live demo | – | ⏳ Week 14 |
@@ -112,7 +112,7 @@ Every question is recorded with the settings that produced its answer (F10) in a
 |---|---|
 | Development questions that use the data | **33 / 33** checks pass (12 questions; for 3 of them the checks confirm the data cannot answer, so the tool must decline) |
 | Dataset 1 vs iGA's own Table 2.01 | **5,574 / 5,574** values match |
-| Our month-on-month and year-on-year % vs iGA's published % | **4,744 / 4,746** and **4,777 / 4,779** (the exceptions are typos in iGA's tables) |
+| Our year-on-year and month-on-month % vs iGA's published % (Tables 2.02 and 2.03) | **4,744 / 4,746** and **4,777 / 4,779** (the exceptions are typos in iGA's tables) |
 | Dataset 2 vs iGA's Table 3 | **179** inconsistent values found in 2022, kept as published and flagged in the dashboard |
 | 2010 headline, derived from iGA's 12-month changes | December 2010 computed two ways agrees to **0.000** points |
 | Dataset 3 version | SHA-256 fingerprint matches the group's copy on every build |
@@ -133,6 +133,15 @@ The 15 held-out test questions were run once, in the final evaluation, after v2 
 Python 3.12 is what the document search and the evaluation script were run with. The document search needs a Python
 older than 3.14 (its embedding library does not install on 3.14); with only 3.14 the app runs, but questions about the
 documents cannot be answered.
+
+#### 0 · Get the code
+
+```bash
+git clone https://github.com/Fatema124/IT8413-GenAI-Data-Insights-Project.git
+cd IT8413-GenAI-Data-Insights-Project
+```
+
+Or, on GitHub, **Code → Download ZIP** and extract it.
 
 #### 1 · Add Dataset 3 (from the Moodle submission)
 
@@ -186,6 +195,8 @@ Needed by the question-answering features (F4 – F8); the dashboard runs withou
 
 A key pasted into the box is used before the saved one. On Streamlit Community Cloud, the same line under
 **App settings → Secrets** gives the live app a key of its own; without it, every visitor pastes her own.
+
+**No credential is in the repository or its history.** Keys and the database address are read only from `.streamlit/secrets.toml`, environment variables or the live app's Secrets. The history holds one made-up connection string, in a test that checks the app never shows a database password (commit e5943fa, 2 December 2026; replaced on 3 December by a reserved `example.invalid` address). It never belonged to a real database.
 
 Optional: to store the query log in PostgreSQL (enhancement 1), add a second line, `QUERY_DB_URL`, with your
 database's connection string ([setup](docs/enhancement_query_store.md#setting-it-up)). Without it, the app stores the log in a

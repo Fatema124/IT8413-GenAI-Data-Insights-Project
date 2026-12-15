@@ -58,8 +58,9 @@ From [`src/documents/settings.py`](../src/documents/settings.py):
 | Follow 2026 amendments | yes |
 | Document prompt | docs-v1 |
 
-Candidates for the intervention (brief 7.5), depending on what the failure analysis finds: top k, the
-minimum similarity, passage size, or a second (lexical) ranking for the English passages.
+Candidates for the intervention (brief 7.5) listed before the failure analysis: top k, the minimum similarity,
+passage size, or a second (lexical) ranking for the English passages. The analysis led to a different change:
+v2 also searches with the user's own question (see *v2 setting* below).
 
 ## Development check with the real model (27/11/2026)
 

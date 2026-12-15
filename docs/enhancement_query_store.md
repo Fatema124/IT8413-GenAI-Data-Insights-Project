@@ -170,21 +170,54 @@ On the online app, which runs on Streamlit Community Cloud, the median write tim
 
 ### 3. Analysis of the accumulated record
 
-`python -m scripts.analyse_query_log` turns the stored record into
-[`query_log_analysis.md`](query_log_analysis.md), with totals only and never the questions themselves.
+`python -m scripts.analyse_query_log --since 2026-12-05` turns the stored record into
+[`query_log_analysis.md`](query_log_analysis.md) (generated 15/12/2026), with totals only and never the questions
+themselves. The questions of 2-4 December were the group's own tests, including the restart test above, and are
+left out. (A first snapshot on 3 December, of those 17 test questions, checked that the analysis works from end to
+end.)
 
-**First snapshot (3 December 2026, 00:00).** 17 questions in 5 conversations, all on 2 December: 10 asked online
-and 7 on a member's computer, all with v1. They were the group's own test questions (including the restart test
-above), so they show that the analysis works from end to end rather than how the tool is used: 94.1% answered,
-5.9% declined, no errors, every number checked in all of them, a median response of 1.5 s, and every one of the
-16 tool calls successful.
+**The record, 5-12 December 2026.** 38 questions in 13 conversations, on 4 days: 19 on 5 December, 13 on
+6 December, 3 on 11 December and 3 on 12 December. 35 were asked on the live app and 3 on a member's computer;
+22 with v1 and 16 with v2, chosen under *Model and settings*.
 
-**Next.** The group uses the live app over several days from 5 December, with questions of every kind and with
-both v1 and v2 (chosen under *Model and settings*). Before the report is submitted,
-`python -m scripts.analyse_query_log --since 2026-12-05` writes the analysis without the group's test questions
-of 2-4 December. This section then reports what the record shows: which categories and households are asked
-about most, how often follow-up questions are used, how often the tool declines, and how v1 and v2 compare in
-real use.
+| Measure | Result |
+|---|---|
+| Follow-up questions | 25 of 38 (65.8%); 2.9 questions per conversation |
+| Answered, declined, error | 26 (68.4%), 12 (31.6%), 0 |
+| Answers in which every number was found in a tool result | v1: 21 of 22 (95.5%); v2: 13 of 16 (81.2%) |
+| Response time, median | 4.2 s overall; 4.8 s online, 1.9 s on a member's computer (3 questions) |
+| Cost per 1,000 questions, at the paid price | v1 $2.60, v2 $2.92 |
+| Category asked about most | the overall index (9 questions); no other category more than 2 |
+| Households asked about | national 15, non-Bahraini 2, Bahraini 0 |
+| Answers citing a document | none |
+| Tool calls | 48; all succeeded except 1 of the 5 `calculate` calls |
+
+**What the record shows.**
+
+1. **Follow-up questions are the usual way to ask.** Two in three questions built on the one before, so the
+   conversation memory (F8, the last 3 turns) is used in most conversations, not only in the test set's one
+   follow-up pair (Q13).
+2. **The overall index is what people ask about first.** It was looked up for 9 questions, and no other category
+   for more than 2. The dashboard's default selection, which starts with the overall index, fits this.
+3. **The number check works in real use.** It flagged 4 answers (1 from v1, 3 from v2), and each was shown with
+   the app's warning not to quote those numbers without checking. Without the check, these numbers would have
+   reached the user unmarked.
+4. **Real questions cost less than the test set's.** At the same prices, $2.60 (v1) and $2.92 (v2) per 1,000
+   questions, against $4.55 and $4.33 on the held-out questions, so everyday questions used fewer tokens. The
+   evaluation's cost estimate is therefore on the safe side.
+5. **No answer cited a document.** 35 of the 38 questions were asked on the live app, which does not hold the
+   documents because their publishers' terms do not allow republishing them. Questions about sellers' obligations
+   can only be answered on a member's computer, as the README and the Ask tab state.
+6. **One question in three was declined.** The analysis shows totals only, so it does not say which ones; the copy
+   for the tutor (below) holds the questions themselves.
+
+**Limits.** The record is small: 38 questions from the group and visitors to the live app in the review period,
+not a department's daily use. Topics are counted from the tool calls, because the analysis never shows the
+questions. A department would run the same script each month over weeks of use.
+
+**Effect.** 35 of the 38 questions were asked on the live app, whose own log file is emptied whenever the app
+restarts or goes to sleep (section 1 above). Only the database kept them, so without the enhancement this analysis
+of real use could not have been made.
 
 ## Setting it up
 

@@ -316,9 +316,9 @@ So:
   "instalment" (Q02, whose old wording had "instalments"). Step 2 below measures the effect on the search.
 - **No held-out question was reworded**, following the tutor's advice of 30/11 to keep the held-out questions that
   had already been run unchanged. Q09 and Q14 therefore still say "year-on-year", and Q11 "year on year".
-- **Re-run of the 8 questions** (status on 12/12/2026: the 32 answers of the four runs and NotebookLM's 8 answers are
-  run and scored in the workbook, committed 12/12/2026; still to do: `python -m scripts.scores_from_workbook all`,
-  step 5 and Section 6), on the computer that holds `results/final/` and
+- **Re-run of the 8 questions** (status on 15/12/2026: the 32 answers of the four runs and NotebookLM's 8 answers are
+  run and scored in the workbook, committed 12/12/2026, and Section 6 shows the results; still to do: step 5, which
+  regenerates the two failure files), on the computer that holds `results/final/` and
   the built documents (README step 1b), in this order:
   1. Copy `results/final/` to `results/final-2026-11-30/`. It is not in git, so the copy is the only full record
      (tool calls, passages, tokens) of the answers to the old wording. Do not rebuild the documents first: the
@@ -340,7 +340,7 @@ So:
      them with the workbook.
   6. NotebookLM: the same 8 questions under the benchmark's conditions (benchmark owner), scored the same way.
 
-  The figures in Section 6 are those of the 30/11 wording until steps 4 and 5 are done. The settings are those
+  Section 6 and [`failure_analysis.md`](failure_analysis.md) give the results after step 4. The settings are those
   of 28/11, and v1 and v2 send exactly the prompt they were measured with (`tests/test_qa.py` pins its SHA-256).
   Two code changes since 28/11 lie on the answer path. The number check (`src/qa/numbers.py`, 04/12 and
   05/12/2026) now reads a number glued to a word in a passage ("for2.8%") and a year in a result key
