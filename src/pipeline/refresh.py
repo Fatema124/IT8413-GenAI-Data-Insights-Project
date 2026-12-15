@@ -399,7 +399,7 @@ def advice(report: dict) -> list[str]:
                        f"working copy (to {end}), so its answers and the evaluation do not change. To use the new "
                        "months, the group would replace the file in data/raw/ with the downloaded copy, move "
                        "DATA_END in src/pipeline/config.py, run the pipeline and the tests, and recheck the "
-                       "Usage and dashboard figures.")
+                       "dashboard figures and the query log analysis.")
         if r["revised"]:
             inside = r["revised_in_working_copy"]
             text = (f"**{name}:** iGA revised {r['revised']:,} published values "

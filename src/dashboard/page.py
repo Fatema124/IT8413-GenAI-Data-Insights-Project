@@ -234,9 +234,7 @@ CSS = """
   html { scroll-behavior: smooth; }
   ::selection { background: #cfe0f7; }
   :focus-visible { outline: 2px solid #c9a227; outline-offset: 2px; }
-  /* Streamlit's thin bar at the very top, and its loading placeholders, in the app's colours */
-  [data-testid="stDecoration"] { background-image: linear-gradient(90deg, #13264a, #1f5fae, #c9a227, #1f5fae, #13264a) !important;
-      background-size: 300% 100% !important; animation: plPan 10s linear infinite; }
+  /* Streamlit's loading placeholders, in the app's colours */
   [data-testid="stSkeleton"] { background: linear-gradient(90deg, #eef2f7 25%, #f8fafc 50%, #eef2f7 75%) !important;
       background-size: 200% 100% !important; animation: plShimmer 1.4s linear infinite; border-radius: 10px; }
   /* header: the colours drift slowly, a light sweeps across once, and a live dot marks the latest month */
@@ -301,12 +299,10 @@ CSS = """
   [data-testid="stDataFrame"] { animation: plFade .5s ease .1s both; }
   .pl-calc { animation: plUp .4s ease both; }
   .pl-note { animation: plUp .4s ease both; }
-  /* tabs: an icon for each, a soft hover, a gold underline that slides to the chosen tab, content fades in */
+  /* tabs: an icon for each, a soft hover, the chosen tab tinted (Streamlit draws its underline), content fades in */
   div[data-testid="stTabs"] [role="tab"] { border-radius: 8px 8px 0 0; transition: background-color .2s ease; }
   div[data-testid="stTabs"] [role="tab"]:hover { background-color: #f3f7fc; }
   div[data-testid="stTabs"] [role="tab"][aria-selected="true"] { background: linear-gradient(180deg, #eef4fc, #ffffff); }
-  div[data-testid="stTabs"] [data-baseweb="tab-highlight"] { background: linear-gradient(90deg, #c9a227, #e9c75b) !important;
-      height: 3px; border-radius: 3px 3px 0 0; }
   div[data-testid="stTabs"] [role="tab"] p::before { content: ""; display: inline-block; width: 1.05em; height: 1.05em;
       margin-right: .45em; vertical-align: -0.17em; background-color: currentColor; opacity: .85;
       -webkit-mask: var(--pl-tab-ico) center / contain no-repeat; mask: var(--pl-tab-ico) center / contain no-repeat;
@@ -355,7 +351,6 @@ CSS = """
   @keyframes plGrow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
   @keyframes plSheen { to { transform: translateX(110%); } }
   @keyframes plBg { from { background-position: 0 0, 0% 50%; } to { background-position: 0 0, 100% 50%; } }
-  @keyframes plPan { to { background-position: 300% 0; } }
   @keyframes plShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
   @keyframes plDots { to { width: 1.1em; } }
   @keyframes plFloat { 50% { transform: translateY(-2px) rotate(-3deg); } }

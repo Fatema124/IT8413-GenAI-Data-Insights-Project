@@ -30,13 +30,13 @@ evaluated versions.
 | Header | Colours drift slowly; a light sweeps across once; a pulsing dot beside "Latest month" | Shows at once that the data is current |
 | Key-number cards | Each value counts up from zero and stops on the exact figure; the arrow appears after it; the small chart draws itself; the cards rise in one after another | Draws the eye to the four numbers first, in reading order |
 | Findings, panels, charts, tables | Fade in and rise slightly, one after another | The page builds in the order it is read |
-| Tabs | An icon for each tab; a gold underline slides to the chosen tab; the content fades in | Each tab is recognisable at a glance |
+| Tabs | An icon for each tab; the chosen tab is tinted and underlined; the content fades in | Each tab is recognisable at a glance |
 | Ask a question | Questions and answers appear as bubbles; while the model works, the waiting line shimmers with moving dots | Shows the app is working, so a wait of a few seconds does not look like a freeze |
 | Filter panel and buttons | Numbered steps in solid circles; buttons lift on hover and show a download icon | The filters read as steps 1-2-3-4 |
 
 **Rules.** Apart from a few slow background effects (the header's colour drift, the live dot, the pulse on the
-header chart's latest point, Streamlit's top bar and the waiting line), every motion plays once and has finished
+header chart's latest point and the waiting line), every motion plays once and has finished
 about 2.5 seconds after the page opens. The exact figure is always in the page: the counting copy is hidden from screen readers, and copying
 a card gives the figure itself. On a computer set to reduce motion, every animation stops at its last frame at
 once, so the finished page appears with the exact figures. The Watch list's bars are drawn by Streamlit's own table
-and are not animated.
+and are not animated. Checked on the live app (Streamlit 1.67) on 15 December 2026.
