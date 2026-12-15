@@ -145,9 +145,9 @@ Or, on GitHub, **Code → Download ZIP** and extract it.
 
 #### 1 · Add Dataset 3 (from the Moodle submission)
 
-**Quickest:** the group's Moodle submission includes `files_for_moodle.zip` with Dataset 3, the seven documents,
-the transcriptions and the prepared search passages. Extract it **into the project folder** (its `data` folder
-merges with the project's) and go to step 2: no poppler or Tesseract needed. The group makes the zip with
+**Quickest:** the group's Moodle submission includes `files_for_moodle.zip` (deliverable 6.2) with Datasets 1-3,
+the seven documents, the transcriptions, the prepared search passages and the sources file. Extract it **into the
+project folder** (its `data` and `docs` folders merge with the project's) and go to step 2: no poppler or Tesseract needed. The group makes the zip with
 `python -m scripts.package_for_moodle`, which checks every file's fingerprint first. The steps below do the same
 by hand.
 

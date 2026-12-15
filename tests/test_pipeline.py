@@ -809,8 +809,14 @@ def test_the_moodle_zip_holds_what_the_app_needs_and_refuses_a_different_copy(tm
     (docs / "passages.jsonl").write_text("{}", encoding="utf-8")
     d3 = tmp_path / "data" / "raw" / "d3.xlsx"
     d3.write_bytes(b"d3")
+    d12 = [tmp_path / "data" / "raw" / "d1.csv", tmp_path / "data" / "raw" / "d2.csv"]
+    for p in d12:
+        p.write_text("a,b", encoding="utf-8")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "sources.md").write_text("# Sources", encoding="utf-8")
     for name, value in {"ROOT": tmp_path, "RAW_DIR": docs / "raw", "TEXT_DIR": docs / "text",
                         "TRANSCRIBED_DIR": docs / "transcribed", "PASSAGES": docs / "passages.jsonl", "DATASET3": d3,
+                        "DATASETS_1_2": d12, "SOURCES": tmp_path / "docs" / "sources.md",
                         "DOCUMENTS": (Document(4, "A", "Doc A", "a.pdf", M._sha256(pdf), "en", "transcribed", (1,),
                                                "2026"),)}.items():
         monkeypatch.setattr(M, name, value)
@@ -818,7 +824,8 @@ def test_the_moodle_zip_holds_what_the_app_needs_and_refuses_a_different_copy(tm
     with zipfile.ZipFile(M.package(tmp_path / "out.zip")) as z:
         assert sorted(z.namelist()) == ["README.txt", "data/documents/passages.jsonl", "data/documents/raw/a.pdf",
                                         "data/documents/text/doc4.jsonl", "data/documents/transcribed/doc4_p1.txt",
-                                        "data/raw/d3.xlsx"]
+                                        "data/raw/d1.csv", "data/raw/d2.csv", "data/raw/d3.xlsx",
+                                        "docs/sources.md"]   # deliverable 6.2 complete in one zip
         assert "github.com/Fatema124/IT8413-GenAI-Data-Insights-Project" in z.read("README.txt").decode("utf-8")
     pdf.write_bytes(b"another copy")
     with pytest.raises(SystemExit, match="not the group's copy"):
