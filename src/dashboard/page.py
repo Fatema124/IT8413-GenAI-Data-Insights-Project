@@ -229,8 +229,144 @@ CSS = """
   @keyframes plFade { from { opacity: 0; } to { opacity: 1; } }
   @keyframes plDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
   @keyframes plPulse { 0% { transform: scale(1); opacity: .5; } 70%, 100% { transform: scale(2.4); opacity: 0; } }
+
+  /* ===== motion and polish: look only. Nothing here changes a number, a chart's data or an answer. ===== */
+  html { scroll-behavior: smooth; }
+  ::selection { background: #cfe0f7; }
+  :focus-visible { outline: 2px solid #c9a227; outline-offset: 2px; }
+  /* Streamlit's thin bar at the very top, and its loading placeholders, in the app's colours */
+  [data-testid="stDecoration"] { background-image: linear-gradient(90deg, #13264a, #1f5fae, #c9a227, #1f5fae, #13264a) !important;
+      background-size: 300% 100% !important; animation: plPan 10s linear infinite; }
+  [data-testid="stSkeleton"] { background: linear-gradient(90deg, #eef2f7 25%, #f8fafc 50%, #eef2f7 75%) !important;
+      background-size: 200% 100% !important; animation: plShimmer 1.4s linear infinite; border-radius: 10px; }
+  /* header: the colours drift slowly, a light sweeps across once, and a live dot marks the latest month */
+  .pl-hero { background-size: 100% 100%, 220% 220%; animation: plBg 18s ease-in-out infinite alternate; }
+  .pl-hero > * { position: relative; z-index: 1; }
+  .pl-hero::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.14) 50%, transparent 65%);
+      transform: translateX(-110%); animation: plSheen 2.2s ease .5s 1 both; }
+  .pl-hero .pl-kicker { animation: plFade .6s ease both; }
+  .pl-hero .pl-title { animation: plUp .6s ease .05s both; }
+  .pl-hero .pl-lead { animation: plUp .6s ease .15s both; }
+  .pl-hero .pl-chips { animation: plUp .6s ease .25s both; }
+  .pl-hero .pl-hc { animation: plZoom .7s ease .2s both; }
+  .pl-live { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: #4ade80;
+      margin-right: .4rem; vertical-align: .05rem; animation: plLive 2.4s ease-out infinite; }
+  /* key numbers: the value counts up to the exact figure (the figure itself stays in the page for screen
+     readers and copying), the arrow pops in after it, and the card lifts with a light sweep on hover */
+  @property --pl-i { syntax: "<integer>"; inherits: false; initial-value: 0; }
+  @property --pl-f { syntax: "<integer>"; inherits: false; initial-value: 0; }
+  .pl-sr { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+      clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .pl-cv { font-variant-numeric: tabular-nums; }
+  .pl-cv::before { content: attr(data-s); }
+  .pl-cv::after { content: attr(data-p); }
+  .pl-cv .cf::before { content: "."; }
+  .pl-cv .ci { --pl-i: var(--ti); counter-reset: pli var(--pl-i);
+      animation: plCountI 1.2s cubic-bezier(.16,.84,.3,1) var(--d, 0s) both; }
+  .pl-cv .cf { --pl-f: var(--tf); counter-reset: plf var(--pl-f);
+      animation: plCountF 1.2s cubic-bezier(.16,.84,.3,1) var(--d, 0s) both; }
+  .pl-cv .ci::after { content: counter(pli); }
+  .pl-cv .cf::after { content: counter(plf); }
+  .pl-cv .cf.two::after { content: counter(plf, decimal-leading-zero); }
+  .pl-card { position: relative; overflow: hidden; }
+  .pl-card:hover { transform: translateY(-4px); box-shadow: 0 12px 26px rgba(19,38,74,0.12); border-color: #d3deec; }
+  .pl-card::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,0.6) 50%, transparent 60%);
+      transform: translateX(-120%); }
+  .pl-card:hover::after { transform: translateX(120%); transition: transform .9s ease; }
+  .pl-ico { transition: transform .3s ease; }
+  .pl-card:hover .pl-ico { transform: scale(1.1) rotate(-8deg); }
+  .pl-card .pl-dir { animation: plPop .45s cubic-bezier(.3,1.5,.5,1) calc(var(--d, 0s) + .85s) both; }
+  /* the small charts in the cards draw themselves */
+  .pl-sline { stroke-dasharray: 1; animation: plDraw 1.3s cubic-bezier(.45,0,.2,1) calc(var(--d, 0s) + .25s) both; }
+  .pl-sarea { animation: plFade .8s ease calc(var(--d, 0s) + 1.1s) both; }
+  .pl-sdot { transform-box: fill-box; transform-origin: center;
+      animation: plPop .4s cubic-bezier(.3,1.6,.5,1) calc(var(--d, 0s) + 1.35s) both; }
+  .pl-sb { transform-box: fill-box; animation: plGrow .5s cubic-bezier(.2,.8,.3,1) both;
+      animation-delay: calc(var(--d, 0s) + var(--i, 0) * 35ms); }
+  .pl-sb.up { transform-origin: 50% 100%; }
+  .pl-sb.down { transform-origin: 50% 0%; }
+  /* findings, section titles, panels, charts and tables come in one after another */
+  .pl-find { animation: plLeft .45s ease both; }
+  .pl-findings .pl-find:nth-child(2) { animation-delay: .25s; }
+  .pl-findings .pl-find:nth-child(3) { animation-delay: .33s; }
+  .pl-findings .pl-find:nth-child(4) { animation-delay: .41s; }
+  .pl-findings .pl-find:nth-child(5) { animation-delay: .49s; }
+  .pl-findings .pl-find:nth-child(6) { animation-delay: .57s; }
+  [data-testid="stMarkdownContainer"] p.pl-section, .pl-section { animation: plLeft .45s ease both; }
+  div[class*="st-key-pl_panel"] { animation: plUp .45s ease both; transition: box-shadow .25s ease; }
+  div[class*="st-key-pl_panel"]:hover { box-shadow: 0 8px 22px rgba(16,24,40,0.07); }
+  [data-testid="stVegaLiteChart"], [data-testid="stArrowVegaLiteChart"] { animation: plZoom .55s ease .1s both; }
+  [data-testid="stDataFrame"] { animation: plFade .5s ease .1s both; }
+  .pl-calc { animation: plUp .4s ease both; }
+  .pl-note { animation: plUp .4s ease both; }
+  /* tabs: an icon for each, a soft hover, a gold underline that slides to the chosen tab, content fades in */
+  div[data-testid="stTabs"] [role="tab"] { border-radius: 8px 8px 0 0; transition: background-color .2s ease; }
+  div[data-testid="stTabs"] [role="tab"]:hover { background-color: #f3f7fc; }
+  div[data-testid="stTabs"] [role="tab"][aria-selected="true"] { background: linear-gradient(180deg, #eef4fc, #ffffff); }
+  div[data-testid="stTabs"] [data-baseweb="tab-highlight"] { background: linear-gradient(90deg, #c9a227, #e9c75b) !important;
+      height: 3px; border-radius: 3px 3px 0 0; }
+  div[data-testid="stTabs"] [role="tab"] p::before { content: ""; display: inline-block; width: 1.05em; height: 1.05em;
+      margin-right: .45em; vertical-align: -0.17em; background-color: currentColor; opacity: .85;
+      -webkit-mask: var(--pl-tab-ico) center / contain no-repeat; mask: var(--pl-tab-ico) center / contain no-repeat;
+      transition: transform .25s ease; }
+  div[data-testid="stTabs"] [role="tab"]:hover p::before { transform: scale(1.15); }
+  div[data-testid="stTabs"] [role="tab"]:nth-of-type(1) { --pl-tab-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='9' rx='1.5'/%3E%3Crect x='14' y='3' width='7' height='5' rx='1.5'/%3E%3Crect x='14' y='12' width='7' height='9' rx='1.5'/%3E%3Crect x='3' y='16' width='7' height='5' rx='1.5'/%3E%3C/svg%3E"); }
+  div[data-testid="stTabs"] [role="tab"]:nth-of-type(2) { --pl-tab-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.4A8 8 0 1 1 21 12z'/%3E%3Cpath d='M8.5 12h.01M12 12h.01M15.5 12h.01'/%3E%3C/svg%3E"); }
+  div[data-testid="stTabs"] [role="tab"]:nth-of-type(3) { --pl-tab-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3v18h18'/%3E%3Cpath d='M7 15l4-4 3 3 6-7'/%3E%3C/svg%3E"); }
+  div[data-testid="stTabs"] [role="tab"]:nth-of-type(4) { --pl-tab-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12A9 9 0 1 1 12 3v9z'/%3E%3Cpath d='M15 3.5A9 9 0 0 1 20.5 9H15z'/%3E%3C/svg%3E"); }
+  div[data-testid="stTabs"] [role="tab"]:nth-of-type(5) { --pl-tab-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E"); }
+  div[data-testid="stTabs"] [role="tab"]:nth-of-type(6) { --pl-tab-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cellipse cx='12' cy='5' rx='8' ry='3'/%3E%3Cpath d='M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5'/%3E%3Cpath d='M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3'/%3E%3C/svg%3E"); }
+  div[data-testid="stTabs"] [role="tabpanel"] { animation: plUp .4s ease both; }
+  /* Ask a question: chat bubbles slide in; the waiting message shimmers with moving dots */
+  [data-testid="stChatMessage"] { border-radius: 14px; padding: .8rem .95rem; margin-bottom: .45rem;
+      animation: plUp .4s ease both; }
+  [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) { background: #eef4fc;
+      border: 1px solid #d6e3f5; }
+  [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarAssistant"]) { background: #ffffff;
+      border: 1px solid #e3e8ef; box-shadow: 0 1px 3px rgba(16,24,40,0.05); }
+  [data-testid="stSpinner"] p { font-weight: 600; color: transparent;
+      background: linear-gradient(90deg, #6b7486 0%, #1f5fae 35%, #c9a227 50%, #1f5fae 65%, #6b7486 100%);
+      background-size: 200% 100%; -webkit-background-clip: text; background-clip: text;
+      animation: plShimmer 1.8s linear infinite; }
+  [data-testid="stSpinner"] p::after { content: "..."; display: inline-block; width: 0; overflow: hidden;
+      vertical-align: bottom; animation: plDots 1.2s steps(4, end) infinite; }
+  div[data-testid="stExpander"] details[open] > div { animation: plFade .35s ease both; }
+  div[data-testid="stExpander"] summary:hover p { color: #1f5fae; }
+  /* filter panel: numbered steps in solid circles, a gently floating logo, download buttons with an icon */
+  section[data-testid="stSidebar"] .pl-step-n { background: linear-gradient(135deg, #1f5fae, #13264a);
+      box-shadow: 0 0 0 3px #e8f0fa; animation: plPop .5s cubic-bezier(.3,1.6,.5,1) both; }
+  section[data-testid="stSidebar"] .pl-brand svg { animation: plFloat 6s ease-in-out infinite; }
+  [data-testid="stDownloadButton"] button, [data-testid="stButton"] button { transition: transform .15s ease,
+      box-shadow .2s ease, filter .2s ease; }
+  [data-testid="stDownloadButton"] button:hover, [data-testid="stButton"] button:hover { transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(31,95,174,0.18); }
+  [data-testid="stDownloadButton"] button:active, [data-testid="stButton"] button:active { transform: scale(.98); }
+  [data-testid="stDownloadButton"] button p::before { content: ""; display: inline-block; width: 1em; height: 1em;
+      margin-right: .4em; vertical-align: -0.14em; background-color: currentColor;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12'/%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3Cpath d='M5 21h14'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12'/%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3Cpath d='M5 21h14'/%3E%3C/svg%3E") center / contain no-repeat; }
+  button[kind="primary"], button[data-testid="stBaseButton-primary"] {
+      background: linear-gradient(135deg, #2a6cc0, #13264a) !important; border: none !important; }
+  button[kind="primary"]:hover, button[data-testid="stBaseButton-primary"]:hover { filter: brightness(1.08); }
+  @keyframes plLeft { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+  @keyframes plPop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+  @keyframes plZoom { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: none; } }
+  @keyframes plGrow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  @keyframes plSheen { to { transform: translateX(110%); } }
+  @keyframes plBg { from { background-position: 0 0, 0% 50%; } to { background-position: 0 0, 100% 50%; } }
+  @keyframes plPan { to { background-position: 300% 0; } }
+  @keyframes plShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  @keyframes plDots { to { width: 1.1em; } }
+  @keyframes plFloat { 50% { transform: translateY(-2px) rotate(-3deg); } }
+  @keyframes plLive { 0% { box-shadow: 0 0 0 0 rgba(74,222,128,0.6); } 70%, 100% { box-shadow: 0 0 0 .45rem rgba(74,222,128,0); } }
+  @keyframes plCountI { from { --pl-i: 0; } to { --pl-i: var(--ti); } }
+  @keyframes plCountF { from { --pl-f: 0; } to { --pl-f: var(--tf); } }
+  /* people who ask their computer for less motion get the finished page at once (every count ends on the
+     exact figure, because a finished animation stops at its last frame) */
   @media (prefers-reduced-motion: reduce) {
-    .pl-card, .pl-findings, .pl-hline, .pl-harea, .pl-hpulse { animation: none !important; }
+    *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0s !important;
+        animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
   }
 </style>
 """
@@ -493,7 +629,7 @@ def header(data: PreparedData, f: A.Filters) -> None:
         "<p class='pl-lead'>How prices are changing in Bahrain, by spending category and household group, "
         "and which categories to watch, from the official Consumer Price Index.</p><div class='pl-chips'>"
         "<span class='pl-chip'>Official data: <b>iGA, Kingdom of Bahrain</b></span>"
-        f"<span class='pl-chip'>Latest month: <b>{last:%B %Y}</b></span>"
+        f"<span class='pl-chip'><span class='pl-live'></span>Latest month: <b>{last:%B %Y}</b></span>"
         "<span class='pl-chip'>April 2019 = <b>100</b></span></div></div>"
         f"{chart_box}</div>")
 
@@ -559,6 +695,22 @@ def data_notes(data: PreparedData, f: A.Filters, by_nat: bool) -> None:
 # --------------------------------------------------------------------------
 # F3 - key numbers, findings and the summary table
 # --------------------------------------------------------------------------
+def _count_up(text: str) -> str:
+    """The value as it counts up from zero to the exact figure (CSS only, no script).
+
+    The figure itself stays in the page, hidden from view, for screen readers and copying; the counting copy is
+    hidden from screen readers. Anything that is not a plain number ("n/a") is shown as it is."""
+    m = re.fullmatch(r"([+-]?)(\d+)(?:\.(\d{1,2}))?(%?)", text)
+    if not m:
+        return _esc(text)
+    sign, whole, frac, pct = m.groups()
+    # sign, point and % are drawn by the style sheet too, so copying the card gives exactly the figure
+    tenths = f"<span class='cf{' two' if len(frac) == 2 else ''}'></span>" if frac else ""
+    return (f"<span class='pl-sr'>{_esc(text)}</span><span class='pl-cv' aria-hidden='true' data-s='{sign}' "
+            f"data-p='{pct}' style='--ti:{int(whole)};--tf:{int(frac) if frac else 0}'><span class='ci'></span>"
+            f"{tenths}</span>")
+
+
 def _card(label: str, fig: A.Figure | None, measure: str, say: str, tag: str, value_text: str | None = None,
           value: float | None = None, icon: str = "tag", spark: str = "", spark_cap: str = "",
           delay: float = 0.0) -> str:
@@ -574,7 +726,7 @@ def _card(label: str, fig: A.Figure | None, measure: str, say: str, tag: str, va
     sp = f"{spark}<p class='pl-spark-cap'>{_esc(spark_cap)}</p>" if spark else ""
     return (f"<div class='pl-card' style='--c:{c};--bg:{bg};--d:{delay:.2f}s'><div class='top'>"
             f"<p class='lbl'>{_esc(label)}</p>{ico}</div>"
-            f"<p class='val'>{_esc(shown)} {chip}</p>{sp}<p class='say'>{_esc(say)}</p>"
+            f"<p class='val'>{_count_up(shown)} {chip}</p>{sp}<p class='say'>{_esc(say)}</p>"
             f"<span class='pl-tag'>{_esc(tag)}</span></div>")
 
 

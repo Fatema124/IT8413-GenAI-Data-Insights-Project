@@ -62,11 +62,12 @@ def spark_line(values: list, colour: str, width: int = 150, height: int = 40, re
             continue
         line = " ".join(f"{x:.1f},{y:.1f}" for x, y in seg)
         area = f"{seg[0][0]:.1f},{height} " + line + f" {seg[-1][0]:.1f},{height}"
-        out.append(f"<polygon points='{area}' fill='url(#{gid})'/>")
-        out.append(f"<polyline points='{line}' fill='none' stroke='{colour}' stroke-width='2' "
-                   "stroke-linejoin='round' stroke-linecap='round'/>")
+        out.append(f"<polygon class='pl-sarea' points='{area}' fill='url(#{gid})'/>")
+        out.append(f"<polyline class='pl-sline' pathLength='1' points='{line}' fill='none' stroke='{colour}' "
+                   "stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/>")
     lx, ly = next((p for p in reversed(pts) if p[1] is not None))
-    out.append(f"<circle cx='{lx:.1f}' cy='{ly:.1f}' r='3' fill='{colour}' stroke='#ffffff' stroke-width='1.5'/>")
+    out.append(f"<circle class='pl-sdot' cx='{lx:.1f}' cy='{ly:.1f}' r='3' fill='{colour}' stroke='#ffffff' "
+               "stroke-width='1.5'/>")
     out.append("</svg>")
     return "".join(out)
 
@@ -92,7 +93,8 @@ def spark_bars(values: list, width: int = 150, height: int = 40, up: str = "#e34
             continue
         h = max(1.0, abs(v) / span * height)
         y = zero - h if v >= 0 else zero
-        out.append(f"<rect x='{i * (bw + gap):.1f}' y='{y:.1f}' width='{bw:.1f}' height='{h:.1f}' rx='1' "
+        out.append(f"<rect class='pl-sb {'up' if v >= 0 else 'down'}' style='--i:{i}' x='{i * (bw + gap):.1f}' "
+                   f"y='{y:.1f}' width='{bw:.1f}' height='{h:.1f}' rx='1' "
                    f"fill='{up if v >= 0 else down}' opacity='{1 if i == n - 1 else 0.6}'/>")
     out.append("</svg>")
     return "".join(out)

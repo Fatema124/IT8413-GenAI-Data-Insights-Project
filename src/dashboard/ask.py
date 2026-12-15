@@ -262,7 +262,7 @@ def render_ask(data) -> None:
             with st.chat_message("user"):
                 st.markdown(safe_markdown(question))
             with st.chat_message("assistant"):
-                with st.spinner("Working out the answer..."):
+                with st.spinner("Working out the answer"):      # the moving dots come from the page style
                     with SV.using(version):             # this visitor's v1/v2 choice, for this question only
                         ans = DataQA(data, make_client(key), documents=load_document_tools()).ask(
                             question, history=turns)

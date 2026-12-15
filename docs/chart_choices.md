@@ -17,3 +17,26 @@ presentation, so the page stays short (tutor feedback, 6 December 2026).
 Other views, all in the Overview tab except the last: four key-number cards (each with a plain-language sentence and the name of the measure),
 an "In plain words" summary generated from the data, a table of every selected category with a CSV
 download, and the monitoring-priorities table with a plain reason for each spending group.
+
+## Motion and finish (15 December 2026)
+
+The page uses short, purposeful motion so that a first-time user sees where to look, in the order the page is
+read. All of it is in the page's style sheet (`CSS` in [`src/dashboard/page.py`](../src/dashboard/page.py)) and
+changes only how things appear: no figure, chart data, prompt, tool or setting changes, so v1 and v2 remain the
+evaluated versions.
+
+| Where | What moves | Why |
+|---|---|---|
+| Header | Colours drift slowly; a light sweeps across once; a pulsing dot beside "Latest month" | Shows at once that the data is current |
+| Key-number cards | Each value counts up from zero and stops on the exact figure; the arrow appears after it; the small chart draws itself; the cards rise in one after another | Draws the eye to the four numbers first, in reading order |
+| Findings, panels, charts, tables | Fade in and rise slightly, one after another | The page builds in the order it is read |
+| Tabs | An icon for each tab; a gold underline slides to the chosen tab; the content fades in | Each tab is recognisable at a glance |
+| Ask a question | Questions and answers appear as bubbles; while the model works, the waiting line shimmers with moving dots | Shows the app is working, so a wait of a few seconds does not look like a freeze |
+| Filter panel and buttons | Numbered steps in solid circles; buttons lift on hover and show a download icon | The filters read as steps 1-2-3-4 |
+
+**Rules.** Apart from a few slow background effects (the header's colour drift, the live dot, the pulse on the
+header chart's latest point, Streamlit's top bar and the waiting line), every motion plays once and has finished
+about 2.5 seconds after the page opens. The exact figure is always in the page: the counting copy is hidden from screen readers, and copying
+a card gives the figure itself. On a computer set to reduce motion, every animation stops at its last frame at
+once, so the finished page appears with the exact figures. The Watch list's bars are drawn by Streamlit's own table
+and are not animated.
