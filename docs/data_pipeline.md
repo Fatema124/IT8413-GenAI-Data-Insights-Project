@@ -152,7 +152,7 @@ out and the user is told.
 
 The page is organised for employees (tutor feedback, 6 December 2026): the header and the current
 choices, then tabs at the top: **Overview** (key numbers, findings, the categories table and the year
-table), **Ask a question**, **Charts** (line and bar charts side by side, the heat map full width below),
+table), **Ask a question**, **Charts** (the line chart, the bar chart and the heat map, each full width),
 **Spending** (weights and contributions), **Watch list** and **Data & sources**. Each chart names its type
 in a small label beside its title; why each type was chosen is in `docs/chart_choices.md`.
 

@@ -33,6 +33,7 @@ is guaranteed; a chart's own filter changes only how that chart shows change.
 from __future__ import annotations
 
 import html
+import math
 import re
 import sys
 from dataclasses import replace
@@ -447,6 +448,19 @@ def _padded_domain(values, left: float = 0.3, right: float = 0.18) -> list[float
     lo, hi = min(0.0, v.min() if len(v) else 0.0), max(0.0, v.max() if len(v) else 0.0)
     span = (hi - lo) or 1.0
     return [float(lo - (left * span if lo < 0 else 0.0)), float(hi + right * span)]
+
+
+def _even_ticks(domain: list[float], n: int = 7) -> list[float]:
+    """About n round axis values (steps of 1, 2, 2.5 or 5 times a power of ten) inside the domain.
+
+    A full-width chart otherwise gets a grid line every few pixels.
+    """
+    lo, hi = domain
+    raw = (hi - lo) / max(n, 1) or 1.0
+    power = 10 ** math.floor(math.log10(raw))
+    step = next(m * power for m in (1, 2, 2.5, 5, 10) if m * power >= raw)
+    first = math.ceil(lo / step - 1e-9)
+    return [round(k * step, 6) for k in range(first, math.floor(hi / step + 1e-9) + 1)]
 
 
 def _keep_one(key: str, default: str) -> None:
@@ -876,8 +890,10 @@ def chart_trend(data: PreparedData, f: A.Filters) -> None:
     x = alt.X("period:T", title=None, axis=axis,
               scale=alt.Scale(domain=[alt.DateTime(year=first.year, month=first.month, date=1),
                                       alt.DateTime(year=end.year, month=end.month, date=1)]))
-    point = alt.OverlayMarkDef(size=36, filled=True, stroke=SURFACE, strokeWidth=2) if n_months <= 48 else False
-    # Legend in two columns under the chart: one long row of names would squeeze the half-width chart.
+    # Dots on every month only for a year or less; over longer periods they crowd the lines (the end labels and
+    # the tooltip still give each value).
+    point = alt.OverlayMarkDef(size=36, filled=True, stroke=SURFACE, strokeWidth=2) if n_months <= 13 else False
+    # Legend in two columns under the chart, so long category names stay short enough to read in one glance.
     colour = alt.Color("category:N", title=None, scale=_series_scale(codes, names),
                        legend=alt.Legend(columns=2, labelLimit=240, symbolType="stroke"))
     line = alt.Chart(df).mark_line(strokeWidth=2, strokeCap="round", strokeJoin="round", point=point).encode(
@@ -915,6 +931,11 @@ def chart_comparison(data: PreparedData, f: A.Filters, by_nat: bool) -> None:
     df["label"] = df["name"].map(E.display_name)
     df["text"] = df["value"].map(lambda v: E.fmt_value(v, f.measure))
     df["group"] = df["group"].map(lambda g: HOUSEHOLD_LABELS.get(g, g))
+    # Bars start at the reference line: 0 for changes, 100 for the price level (April 2019 = 100). From 0, every
+    # price-level bar would be about 100 long and the differences would be hard to see. So the bars are drawn
+    # as the distance from the reference, and the axis labels add the reference back (95, 100, 105 ...).
+    ref = 100 if f.measure == "index" else 0
+    df["dist"] = df["value"] - ref
     groups = [HOUSEHOLD_LABELS[g] for g in config.POPULATIONS if HOUSEHOLD_LABELS[g] in set(df["group"])]
     groups = groups or list(df["group"].unique())
     colours = {HOUSEHOLD_LABELS[k]: v for k, v in POPULATION_COLOURS.items()}
@@ -925,32 +946,37 @@ def chart_comparison(data: PreparedData, f: A.Filters, by_nat: bool) -> None:
     order = df.groupby("label")["value"].max().sort_values(ascending=False).index.tolist()
     y = alt.Y("label:N", sort=order, title=None,       # long names in full ("Housing, Water, Electricity ...")
               axis=alt.Axis(labelLimit=300, ticks=False, domain=False, labelFontSize=11.5))
-    base = alt.Chart(df).encode(y=y, x=alt.X("value:Q", title=MEASURE_LABELS[f.measure],
-                                             scale=alt.Scale(domain=_padded_domain(df["value"]), nice=False),
-                                             axis=alt.Axis(gridColor=GRID)))
+    domain = _padded_domain(df["dist"])
+    axis = alt.Axis(gridColor=GRID, values=_even_ticks(domain))
+    if ref:
+        axis = alt.Axis(gridColor=GRID, values=_even_ticks(domain), labelExpr=f"format(datum.value + {ref}, '.1~f')")
+    x = alt.X("dist:Q", title=MEASURE_LABELS[f.measure], axis=axis, scale=alt.Scale(domain=domain, nice=False))
+    base = alt.Chart(df).encode(y=y, x=x)
     if by_nat:   # National first, then Bahraini, then Non-Bahraini, in every group
         base = base.encode(yOffset=alt.YOffset("group:N", sort=groups))
     bars = base.mark_bar(size=14 if by_nat else 18, cornerRadiusEnd=4).encode(
         color=colour, tooltip=[alt.Tooltip("label:N", title="Category"), alt.Tooltip("group:N", title="Households"),
                                alt.Tooltip("text:N", title=MEASURE_LABELS[f.measure])])
-    pos = base.transform_filter("datum.value >= 0").mark_text(align="left", dx=5, color=INK_2, fontSize=11).encode(
+    pos = base.transform_filter("datum.dist >= 0").mark_text(align="left", dx=5, color=INK_2, fontSize=11).encode(
         text="text:N")
-    neg = base.transform_filter("datum.value < 0").mark_text(align="right", dx=-5, color=INK_2, fontSize=11).encode(
+    neg = base.transform_filter("datum.dist < 0").mark_text(align="right", dx=-5, color=INK_2, fontSize=11).encode(
         text="text:N")
-    zero = alt.Chart(pd.DataFrame({"x": [100 if f.measure == "index" else 0]})).mark_rule(
-        color=AXIS, strokeWidth=1).encode(x="x:Q")
+    zero = alt.Chart(pd.DataFrame({"dist": [0]})).mark_rule(color=AXIS, strokeWidth=1).encode(x=x)   # the reference
     n_rows = df["label"].nunique() * (3 if by_nat else 1)
     _chart(zero + bars + pos + neg, height=max(320, 34 * n_rows))
 
 
 def chart_composition(data: PreparedData, f: A.Filters) -> None:
+    """Spending tab: the weights, then the contributions, each in its own full-width panel (side by side, the
+    long group names left the bars too little room and the largest value label was cut off)."""
     if data.weights is None:
-        _note("caution", "The spending weights (Dataset 3) could not be loaded. Online, this means the file "
-                         "could not be fetched from iGA's website; on your computer, run "
-                         "<code>python -m scripts.download_sources</code>.")
-        if st.button("Try again to fetch Dataset 3 from iGA"):
-            _load.clear()
-            st.rerun()
+        with _panel("spending"):
+            _note("caution", "The spending weights (Dataset 3) could not be loaded. Online, this means the file "
+                             "could not be fetched from iGA's website; on your computer, run "
+                             "<code>python -m scripts.download_sources</code>.")
+            if st.button("Try again to fetch Dataset 3 from iGA"):
+                _load.clear()
+                st.rerun()
         return
     try:
         comp = cd.basket(data.cpi, data.weights, f)
@@ -964,21 +990,20 @@ def chart_composition(data: PreparedData, f: A.Filters) -> None:
     note = ("One fixed national basket (iGA Table 2.01): it does not change with the period"
             + (" and is also used for Bahraini and non-Bahraini households." if f.population != config.NATIONAL
                else "."))
-    left, right = st.columns(2, gap="large")
-
-    with left:
+    with _panel("weights"):
         chart_header("weights")
         st.caption(note)
-        y = alt.Y("label:N", sort="-x", title=None, axis=alt.Axis(labelLimit=260, ticks=False, domain=False))
-        base = alt.Chart(comp).encode(y=y, x=alt.X("weight:Q", title="Share of household spending (%)"))
+        y = alt.Y("label:N", sort="-x", title=None, axis=alt.Axis(labelLimit=380, ticks=False, domain=False))
+        base = alt.Chart(comp).encode(y=y, x=alt.X("weight:Q", title="Share of household spending (%)",
+                                                   axis=alt.Axis(values=_even_ticks([0.0, float(comp["weight"].max())]))))
         bars = base.mark_bar(size=16, cornerRadiusEnd=4).encode(
             color=alt.condition("datum.selected", alt.value(SERIES[0]), alt.value(AXIS)),
             tooltip=[alt.Tooltip("label:N", title="Spending group"),
                      alt.Tooltip("weight:Q", format=".1f", title="Share of spending (%)")])
         text = base.mark_text(align="left", dx=5, color=INK_2, fontSize=11).encode(text="w_text:N")
         _chart(bars + text, height=430)
-    
-    with right:
+
+    with _panel("contributions"):
         chart_header("contributions", f"{pd.Timestamp(f.end):%B %Y}")
         if not has_contrib:
             start = cd.contributions_from(data.cpi)
@@ -991,10 +1016,11 @@ def chart_composition(data: PreparedData, f: A.Filters) -> None:
                    f"{comp.attrs['sum_of_contributions']:+.2f} points (our approximation).")
         c = comp.dropna(subset=["contribution_pts"])
         order = c.sort_values("contribution_pts", ascending=False)["label"].tolist()
-        y = alt.Y("label:N", sort=order, title=None, axis=alt.Axis(labelLimit=260, ticks=False, domain=False))
+        y = alt.Y("label:N", sort=order, title=None, axis=alt.Axis(labelLimit=380, ticks=False, domain=False))
+        domain = _padded_domain(c["contribution_pts"])
         base = alt.Chart(c).encode(y=y, x=alt.X("contribution_pts:Q", title="Percentage points of the yearly change",
-                                                scale=alt.Scale(domain=_padded_domain(c["contribution_pts"]),
-                                                                nice=False)))
+                                                scale=alt.Scale(domain=domain, nice=False),
+                                                axis=alt.Axis(values=_even_ticks(domain))))
         bars = base.mark_bar(size=16, cornerRadiusEnd=4).encode(
             color=alt.condition("datum.contribution_pts >= 0", alt.value(UP), alt.value(DOWN)),
             opacity=alt.condition("datum.selected", alt.value(1.0), alt.value(0.35)),
@@ -1005,7 +1031,7 @@ def chart_composition(data: PreparedData, f: A.Filters) -> None:
         neg = base.transform_filter("datum.contribution_pts < 0").mark_text(
             align="right", dx=-5, color=INK_2, fontSize=11).encode(text="c_text:N")
         _chart(bars + pos + neg, height=430)
-    
+
 
 def year_table(data: PreparedData, f: A.Filters) -> None:
     """Annual averages for whole calendar years: how this year compares with earlier ones."""
@@ -1059,8 +1085,11 @@ def chart_heatmap(data: PreparedData, f: A.Filters) -> None:
     if n_months > 36:    # many months: label each January only
         x_axis = alt.Axis(labelExpr="month(datum.value) == 0 ? timeFormat(datum.value, '%Y') : ''",
                           labelAngle=0, ticks=False, domain=False)
-    else:
-        x_axis = alt.Axis(format="%b %y", labelAngle=-90, ticks=False, domain=False)
+    elif n_months > 13:  # up to 3 years: every third month (Jan, Apr, Jul, Oct), level, so it reads at a glance
+        x_axis = alt.Axis(labelExpr="month(datum.value) % 3 == 0 ? timeFormat(datum.value, '%b %Y') : ''",
+                          labelAngle=0, labelOverlap=False, ticks=False, domain=False)
+    else:                # a year or less: every month
+        x_axis = alt.Axis(format="%b %y", labelAngle=0, labelOverlap=False, ticks=False, domain=False)
     heat = alt.Chart(df).mark_rect(stroke=SURFACE, strokeWidth=1.5, cornerRadius=2).encode(
         x=alt.X("yearmonth(period):O", title=None, axis=x_axis),
         y=alt.Y("category:N", title=None, axis=alt.Axis(labelLimit=320, ticks=False, domain=False,
@@ -1242,15 +1271,14 @@ def render_dashboard(data: PreparedData | None = None, show_header: bool = True)
             year_table(data, f)
     with asking, _panel("ask"):
         ask.render_ask(data)
-    with charts:
-        left, right = st.columns(2, gap="medium")
-        with left, _panel("trend"):
+    with charts:                         # each chart full width, so names, values and buttons are never cut off
+        with _panel("trend"):
             chart_trend(data, f)
-        with right, _panel("comparison"):
+        with _panel("comparison"):
             chart_comparison(data, f, by_nat)
         with _panel("heatmap"):
             chart_heatmap(data, f)
-    with spending, _panel("spending"):
+    with spending:
         chart_composition(data, f)
     with watch, _panel("watch"):
         priority_section(data, f)

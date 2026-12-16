@@ -90,10 +90,11 @@ CHARTS = {
     },
     "contributions": {
         "title": "What pushed overall prices up or down?",
-        "short": "Red pushed overall prices up, blue pulled them down. Longer bars mattered more.",
+        "short": "Red pushed overall prices up, blue pulled them down. Longer bars mattered more; faded bars are "
+                 "groups you did not select.",
         "type": "Bar chart · contribution to inflation",
         "read": "Red bars pushed the overall yearly change up; blue bars pulled it down. "
-                "Longer bars mattered more.",
+                "Longer bars mattered more. Faded bars are groups you did not select.",
         "why": "A category matters by how much it changed AND how much households spend on it. "
                "This chart combines the two, so it explains the headline figure.",
     },
@@ -143,8 +144,8 @@ _BY_MEASURE = {
         "yoy": (None, "Each line is one category. The dashed line marks no change (0%)."),
     },
     "comparison": {
-        "index": (None, "Each bar is a category's price level at the end of your period. The grey line marks "
-                        "April 2019 = 100; bars that stop short of it are below that level."),
+        "index": (None, "Each bar is a category's price level at the end of your period, drawn from the grey "
+                        "line (April 2019 = 100): bars to the right are above that level, bars to the left below."),
         "base": (None, "Longer bars mean prices rose more since April 2019; bars left of zero mean prices "
                        "are lower than then."),
         "mom": (None, "Longer bars mean prices rose more since the month before; bars left of zero mean "

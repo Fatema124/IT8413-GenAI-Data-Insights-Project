@@ -7,16 +7,33 @@ presentation, so the page stays short (tutor feedback, 6 December 2026).
 
 | View | Question it answers | Chart type | Why this chart |
 |---|---|---|---|
-| Charts tab (top left) | How have prices changed over time? | Line chart · change over time | A line is the clearest way to show how a value moves month by month and to compare a few categories on one scale. Brief F3: change over time. |
-| Charts tab (top right) | How do the categories compare? | Bar chart · comparison between categories | Bars of the same width are compared by length, which people read more accurately than angles or colours. Brief F3: comparison between categories. |
-| Spending tab (left) | What do households spend their money on? | Bar chart · composition | With 12 groups, a sorted bar chart shows the shares far more clearly than a pie chart. Brief F3: composition. |
-| Spending tab (right) | What pushed overall prices up or down? | Bar chart · contribution to inflation | A category matters by how much it changed AND how much households spend on it. This chart combines the two, so it explains the headline figure. |
-| Charts tab (below, full width) | Which months saw the biggest changes? (with *Price level* chosen: How high were prices, month by month?) | Heat map · distribution across categories and months | A heat map shows many months and categories at once, so patterns such as a seasonal rise or one unusual month stand out. Red = above the reference (no change, or April 2019 = 100), blue = below, grey = about the same; the line under the title changes with the measure. Brief F3: distribution. |
+| Charts tab (1st) | How have prices changed over time? | Line chart · change over time | A line is the clearest way to show how a value moves month by month and to compare a few categories on one scale. Brief F3: change over time. |
+| Charts tab (2nd) | How do the categories compare? | Bar chart · comparison between categories | Bars of the same width are compared by length, which people read more accurately than angles or colours. Brief F3: comparison between categories. |
+| Spending tab (1st) | What do households spend their money on? | Bar chart · composition | With 12 groups, a sorted bar chart shows the shares far more clearly than a pie chart. Brief F3: composition. |
+| Spending tab (2nd) | What pushed overall prices up or down? | Bar chart · contribution to inflation | A category matters by how much it changed AND how much households spend on it. This chart combines the two, so it explains the headline figure. |
+| Charts tab (3rd) | Which months saw the biggest changes? (with *Price level* chosen: How high were prices, month by month?) | Heat map · distribution across categories and months | A heat map shows many months and categories at once, so patterns such as a seasonal rise or one unusual month stand out. Red = above the reference (no change, or April 2019 = 100), blue = below, grey = about the same; the line under the title changes with the measure. Brief F3: distribution. |
 | Overview tab (below the categories table) | How did whole years compare? | Table · annual averages | Replies often compare this year with earlier ones; the average of all 12 months smooths out single months, and a year is shown only when all 12 months are published. A table gives the exact figures to quote. Proposal: comparisons between periods, including annual averages. |
 
 Other views, all in the Overview tab except the last: four key-number cards (each with a plain-language sentence and the name of the measure),
 an "In plain words" summary generated from the data, a table of every selected category with a CSV
 download, and the monitoring-priorities table with a plain reason for each spending group.
+
+## Layout and readability (16 December 2026)
+
+The chart types stay as above: each is the standard type for its job, and the brief's three kinds (change over
+time, comparison between categories, composition or distribution) each have their own. What changed is how
+readable they are on a laptop or a projector, checked on the live app before the change:
+
+| Where | Before | Now | Why |
+|---|---|---|---|
+| Charts and Spending tabs | Two charts side by side | Every chart full width, one under the other | Side by side, the long category names left the bars little room: the largest value on the contributions chart (+1.54) and its axis title were cut off, and the chart buttons read "Yearly chan…" |
+| Line chart | A dot on every month | Dots only for a year or less; the end labels and the tooltip still give each value | Over three years, 36 dots on each line hid the trend |
+| Bar chart, *Price level* | Bars from 0, all about 100 long | Bars from the 100 line (April 2019 = 100): right is above that level, left below | The same reading as the other measures, where bars start at no change (0) |
+| Heat map, up to 3 years | Every month, turned on its side | Every third month (Jan, Apr, Jul, Oct), level | Reads at a glance; hover still gives each month |
+| Contributions chart | Faded bars not explained | The line above the chart says that faded bars are groups you did not select | One less thing to explain |
+
+Only how the charts look changed: no figure, chart data, prompt, tool or setting changed, so v1 and v2 remain
+the evaluated versions.
 
 ## Motion and finish (15 December 2026)
 
