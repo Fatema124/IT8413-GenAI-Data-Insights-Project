@@ -14,8 +14,12 @@ design section (brief Section 3: prompting, retrieval, tool use) and for reprodu
 4. Gemini may call more tools (at most 6 rounds), then writes the answer.
 5. The app checks every number in the answer against the tool results
    ([`src/qa/numbers.py`](../src/qa/numbers.py)) and shows a warning beside any number that no tool returned.
-6. The answer is shown with *How this answer was worked out* (every tool call, its arguments and its result),
-   the model, the time taken and the tokens used.
+6. The answer is shown after *How Gemini got this answer*, in the order it happened: Gemini's thinking in its
+   own words (a summary Gemini returns with each response, `include_thoughts`), each tool Gemini called with the
+   calculation the tool's code ran (the formula with the stored values), then Gemini writing the answer and the
+   result of the number check; below the answer, the model, the time taken and the tokens used. The thinking is
+   shown from 16 December 2026, after the evaluation runs: it changes what is shown, not the prompt, the tools,
+   the model or the temperature, and it is never part of the answer text, so the number check does not see it.
 
 Code: [`src/qa/engine.py`](../src/qa/engine.py) (the loop), [`src/dashboard/ask.py`](../src/dashboard/ask.py)
 (the *Ask a question* tab). Tests: [`tests/test_qa.py`](../tests/test_qa.py).

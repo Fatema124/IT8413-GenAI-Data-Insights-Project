@@ -29,6 +29,11 @@ MODEL_LABEL = "Gemini 3.5 Flash-Lite"
 TEMPERATURE = 0.0          # the same question should get the same answer (v1, v2, v3 and the control and baseline)
 TEMPERATURES = {"v4": 1.0}  # v4's one change (draft, not run): Google's default temperature for Gemini 3
 MAX_OUTPUT_TOKENS = 1024   # answers are short replies, not reports
+# Gemini returns a short summary of its own thinking with each response (include_thoughts), which the app shows
+# in each answer's steps ("How Gemini got this answer"). Added on 16 December 2026, after the evaluation runs:
+# it changes what is shown, not the prompt, the tools, the model or the temperature. The summaries are not
+# part of the answer text, so the number check and the scores do not see them.
+SHOW_THOUGHTS = True
 MAX_TOOL_ROUNDS = 6        # model -> tools -> model steps before the app gives up
 HISTORY_TURNS = 3          # earlier questions and answers sent with a new question (follow-ups, F8)
 MAX_QUESTION_CHARS = 500
@@ -74,4 +79,4 @@ def prompt_label() -> str:
 def as_dict() -> dict:
     return {"version": VERSION, "model": MODEL, "temperature": temperature(),
             "max_output_tokens": MAX_OUTPUT_TOKENS, "max_tool_rounds": MAX_TOOL_ROUNDS,
-            "history_turns": HISTORY_TURNS, "prompt": prompt_label()}
+            "history_turns": HISTORY_TURNS, "prompt": prompt_label(), "thought_summaries": SHOW_THOUGHTS}

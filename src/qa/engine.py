@@ -160,6 +160,9 @@ class Answer:
     retries: int = 0                              # busy-model retries (their wait is in latency_s)
     error: str | None = None
     retrieval: list[dict] = field(default_factory=list)   # ranks and scores of each document search (F5, F10)
+    # Gemini's own summary of its thinking, in order: {"before_call": n, "text": ...}, where n is the number of
+    # tool calls made before it (settings.SHOW_THOUGHTS). Shown in the app; never part of the answer text.
+    thoughts: list[dict] = field(default_factory=list)
     settings: dict = field(default_factory=settings.as_dict)
     asked_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat(timespec="seconds"))
 
@@ -231,12 +234,14 @@ class DataQA:
             from src.documents.prompt import DOCUMENT_RULES
             from src.documents.tool import DECLARATION
             prompt, extra = prompt + DOCUMENT_RULES, (DECLARATION,)
+        thinking = {"thinking_config": types.ThinkingConfig(include_thoughts=True)} if settings.SHOW_THOUGHTS else {}
         return types.GenerateContentConfig(
             system_instruction=prompt,
             temperature=settings.temperature(),           # 0, or 1.0 for the v4 draft
             max_output_tokens=settings.MAX_OUTPUT_TOKENS,
             tools=[types.Tool(function_declarations=gemini_declarations(extra))],
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+            **thinking,                                   # a summary of Gemini's thinking, shown in the app
         )
 
     @staticmethod
@@ -268,6 +273,9 @@ class DataQA:
                 ans.error = f"The model returned no answer ({_finish_reason(response)})."
                 ans.answer = "The model did not return an answer. Please try again or rephrase the question."
                 break
+            thought = _thought_text(content)
+            if thought:                           # what Gemini thought before this round's tool calls or answer
+                ans.thoughts.append({"before_call": len(ans.tool_calls), "text": thought})
             calls = [p.function_call for p in (content.parts or []) if getattr(p, "function_call", None)]
             if not calls:
                 text = "".join(p.text for p in (content.parts or [])
@@ -345,6 +353,12 @@ def for_model(result):
     if isinstance(result, list):
         return [for_model(v) for v in result]
     return result
+
+
+def _thought_text(content) -> str:
+    """The thought summaries Gemini returned in one response (parts marked thought=True), joined."""
+    return "\n\n".join(p.text.strip() for p in (content.parts or [])
+                       if getattr(p, "thought", False) and getattr(p, "text", None) and p.text.strip())
 
 
 def _first_content(response):

@@ -1,6 +1,7 @@
 """Tests for the data pipeline (F1) and analytics. Run: python -m pytest -q"""
 from __future__ import annotations
 
+import html
 import math
 
 import pandas as pd
@@ -763,11 +764,44 @@ def test_rankings_contributions_and_the_calculator_show_their_working(tools, dat
 def test_the_ask_tab_shows_each_steps_calculation_under_that_step():
     src = (config.REPO_ROOT / "src" / "dashboard" / "ask.py").read_text(encoding="utf-8")
     assert "workings.calculation_lines(call.name, call.result, cpi)" in src
-    assert "expanded=ans.status != DECLINED and any(lines for _, lines in steps)" in src
+    assert "expanded=ans.status != DECLINED and (bool(thoughts) or any(lines for _, lines in steps))" in src
     assert "How the numbers were calculated" not in src                    # one place, not two boxes
     assert "_show_answer(ans, data.cpi, turn=n)" in src
     assert "st.code(" not in src                                            # the page's own font, not code
     assert 'st.toggle("Show the data each step returned"' in src           # raw records on request
+
+
+def test_how_gemini_got_the_answer_comes_before_the_answer_in_order(data, tools):
+    # 16 December 2026: the answer shows how Gemini got it, in the order it happened: Gemini's thinking (its own
+    # summary), each tool it called with the calculation the tool's code ran, then Gemini writing the answer.
+    # Brief F4 still holds: Gemini decides and explains, the code computes every number.
+    from src.dashboard import ask
+    from src.dashboard import workings as W
+    from src.qa.engine import ANSWERED, DECLINED, ERROR, Answer, ToolCall
+    change = {"category": "01", "month": "2026-08", "measure": "yoy"}
+    calls = [ToolCall("get_change", change, tools.call("get_change", change)),
+             ToolCall("search_documents", {"query": "price display"}, {"status": "ok", "passages": [{"id": 1}, {"id": 2}]})]
+    steps = [(c, W.calculation_lines(c.name, c.result, data.cpi)) for c in calls]
+    thoughts = [{"before_call": 0, "text": "**Planning**\n\nI need the yearly change for food."},
+                {"before_call": 2, "text": "The change is known; now <the answer>."}]
+    page = ask.process_html(Answer("q", "It rose.", ANSWERED, tool_calls=calls, thoughts=thoughts), steps)
+    order = ["<b>Planning</b>", "get_change", "search_documents", "now &lt;the answer&gt;", "Gemini wrote the answer"]
+    assert [page.index(x) for x in order] == sorted(page.index(x) for x in order)     # in the order it happened
+    assert "× 100 = <b>" in page and "Number check passed" in page          # the formula, its result in bold
+    assert "“price display” → 2 passages found" in page and "Computed a % change" in page
+    assert page.count(html.escape(calls[0].result["name"])) == 1           # the step names it once, not twice
+    plain = ask.process_html(Answer("q", "It rose.", ANSWERED, tool_calls=calls), steps)
+    assert "Gemini's thinking" not in plain and "Gemini called" in plain   # an answer without thoughts still shows its steps
+    warn = ask.process_html(Answer("q", "x", ANSWERED, tool_calls=calls, unsupported_numbers=["12.5%"]), steps)
+    assert "12.5% did not come from the steps above" in warn and "class='s warn'" in warn
+    declined = ask.process_html(Answer("q", "x", DECLINED, tool_calls=calls[:1]), steps[:1])
+    assert "Gemini declined" in declined and "Number check" not in declined
+    assert "wrote the answer" not in ask.process_html(Answer("q", "x", ERROR, tool_calls=calls[:1]), steps[:1])
+    assert ask.step_subject("get_index", {}, {"status": "not_available", "message": "No data."}) == \
+        "Not available. No data."
+    src = (config.REPO_ROOT / "src" / "dashboard" / "ask.py").read_text(encoding="utf-8")
+    show = src.split("def _show_answer", 1)[1]
+    assert show.index("process_html(ans, steps)") < show.index("st.markdown(safe_markdown(ans.answer))")
 
 
 def test_the_sidebar_is_tidy_and_each_chart_has_its_own_filter():

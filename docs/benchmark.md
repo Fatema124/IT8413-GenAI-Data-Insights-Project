@@ -158,7 +158,8 @@ timed it with a stopwatch. It also keeps no run record of its own: the benchmark
 the next question, and the citations went with it, so the cited files of 14 questions (Q02-Q07, Q15-Q20, Q25,
 Q30) were not recorded. When Q16 ran for 7 minutes without an answer, nothing on screen showed why. Neither path shows the
 model's reasoning: NotebookLM has no view of it, and PriceLens BH counts the model's thinking tokens but does not
-display the thoughts.
+display the thoughts. (Since 16 December 2026, after this comparison, PriceLens BH shows Gemini's own summary of its
+thinking with each answer: see [question_answering.md](question_answering.md), step 6.)
 
 ## Our choice: PriceLens BH v2
 

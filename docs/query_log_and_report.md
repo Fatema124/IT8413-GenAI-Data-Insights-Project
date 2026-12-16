@@ -23,6 +23,7 @@ token usage, in a structured log file that can be used in evaluation."
 | `tokens` | Prompt, answer, thinking and total tokens |
 | `tool_calls` | Every tool call, its arguments and the figures it returned (so every number can be checked) |
 | `retrieval` | Ranks and scores of each document search |
+| `thoughts` | Gemini's own summary of its thinking, in order, each with the number of tool calls made before it (from 16 December 2026; shown in the app, never part of the answer) |
 | `settings` | The exact model and settings that produced the answer (v1 or v2) |
 | `asked_at` | Time asked (UTC) |
 | `session`, `turn` | A random id per browser session and the question's place in it, so a conversation reads back in order |

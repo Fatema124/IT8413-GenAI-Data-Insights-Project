@@ -158,6 +158,25 @@ def test_several_tool_calls_in_one_turn_are_all_answered(data):
     assert ans.verified, ans.unsupported_numbers
 
 
+def thought(t):
+    return types.Part(text=t, thought=True)
+
+
+def test_geminis_thinking_is_kept_in_order_and_never_becomes_the_answer(data):
+    # 16 December 2026: the app shows how Gemini got each answer, in Gemini's own words (thought summaries)
+    client = FakeClient(
+        turn(thought("**Finding the change**\n\nThe user wants food prices; I will ask get_change for 01."),
+             call("get_change", category="01", month="2026-03", measure="yoy")),
+        turn(thought("The tool returned the change; prices rose 99 points"), text("Food prices changed.")))
+    ans = DataQA(data, client).ask("Food prices this March?")
+    assert [t["before_call"] for t in ans.thoughts] == [0, 1]              # before the call, then after it
+    assert "get_change" in ans.thoughts[0]["text"] and ans.answer == "Food prices changed."
+    assert ans.unsupported_numbers == []                    # numbers in Gemini's thinking are not answer figures
+    config = client.models.requests[0]["config"]
+    assert config.thinking_config.include_thoughts is True and settings.SHOW_THOUGHTS
+    assert settings.as_dict()["thought_summaries"] is True and ans.to_record()["thoughts"] == ans.thoughts
+
+
 def test_a_number_no_tool_returned_is_flagged(data):
     client = FakeClient(
         turn(call("get_index", category="headline", month="2026-03")),

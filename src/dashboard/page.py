@@ -180,6 +180,34 @@ CSS = """
   .pl-calc div + div { margin-top: 0.2rem; }
   .pl-calc b { color: #13264a; font-weight: 700; }
   .pl-calc-src { display: block; font-size: 0.78rem; color: #6b7486; margin-top: 0.05rem; }
+  /* Ask a question: how Gemini got the answer, in order: its thinking, its tool calls with their calculation */
+  .pl-proc { margin: 0.2rem 0 0.1rem; }
+  .pl-proc .s { position: relative; display: grid; grid-template-columns: 1.6rem 1fr; column-gap: 0.7rem;
+      padding-bottom: 0.8rem; }
+  .pl-proc .s:last-child { padding-bottom: 0.2rem; }
+  .pl-proc .s:not(:last-child)::before { content: ""; position: absolute; left: calc(0.8rem - 1px); top: 1.75rem;
+      bottom: 0.15rem; width: 2px; background: #dfe6f0; border-radius: 2px; }
+  .pl-proc .n { width: 1.6rem; height: 1.6rem; border-radius: 50%; display: inline-flex; align-items: center;
+      justify-content: center; color: #ffffff; font-size: 0.78rem; font-weight: 700;
+      background: linear-gradient(135deg, #1f5fae, #13264a); box-shadow: 0 0 0 3px #e8f0fa; }
+  .pl-proc .s.ok .n { background: linear-gradient(135deg, #12916d, #0b5a44); box-shadow: 0 0 0 3px #e2f4ed; }
+  .pl-proc .s.warn .n { background: linear-gradient(135deg, #c98a10, #a86c00); box-shadow: 0 0 0 3px #fbf0dc; }
+  .pl-proc .h { font-weight: 650; color: #13264a; font-size: 0.95rem; line-height: 1.6rem; }
+  .pl-proc .w { color: #5b6475; font-size: 0.86rem; line-height: 1.45; }
+  .pl-proc .s.ok .w { color: #0b5a44; }
+  .pl-proc .s.warn .w { color: #8a5800; }
+  .pl-proc .r { font-size: 0.92rem; margin-top: 0.25rem; }
+  .pl-proc .pl-calc { margin: 0.4rem 0 0.1rem; }
+  .pl-proc .s.think .n { background: linear-gradient(135deg, #8a4fd0, #4b2a8a); box-shadow: 0 0 0 3px #f0e8fb;
+      font-size: 0.85rem; }
+  .pl-think { background: #faf7fe; border: 1px solid #ece3f8; border-left: 3px solid #7b3fb8; border-radius: 8px;
+      padding: 0.45rem 0.85rem; margin: 0.35rem 0 0.1rem; }
+  [data-testid="stMarkdownContainer"] .pl-think p, .pl-think p { margin: 0.1rem 0 0.35rem; color: #3b4456;
+      font-size: 0.9rem; line-height: 1.5; }
+  [data-testid="stMarkdownContainer"] .pl-think p:last-child, .pl-think p:last-child { margin-bottom: 0.1rem; }
+  .pl-think b { color: #4b2a8a; }
+  .pl-proc .fn { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.84rem;
+      background: #eef1f5; color: #13264a; padding: 0.05rem 0.38rem; border-radius: 5px; font-weight: 600; }
   .pl-kind { display: inline-block; background: #eef1f5; color: #4a5468; border-radius: 6px;
       padding: 0.06rem 0.5rem; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em; }
   [data-testid="stMarkdownContainer"] p.pl-chart-read, .pl-chart-read { color: #5b6475; font-size: 0.84rem; margin: 0.05rem 0 0.4rem; }
@@ -299,6 +327,9 @@ CSS = """
   [data-testid="stVegaLiteChart"], [data-testid="stArrowVegaLiteChart"] { animation: plZoom .55s ease .1s both; }
   [data-testid="stDataFrame"] { animation: plFade .5s ease .1s both; }
   .pl-calc { animation: plUp .4s ease both; }
+  .pl-proc .s { animation: plUp .4s ease both; }
+  .pl-proc .s:nth-child(2) { animation-delay: .1s; } .pl-proc .s:nth-child(3) { animation-delay: .2s; }
+  .pl-proc .s:nth-child(4) { animation-delay: .3s; } .pl-proc .s:nth-child(n+5) { animation-delay: .4s; }
   .pl-note { animation: plUp .4s ease both; }
   /* tabs: an icon for each, a soft hover, the chosen tab tinted (Streamlit draws its underline), content fades in */
   div[data-testid="stTabs"] [role="tab"] { border-radius: 8px 8px 0 0; transition: background-color .2s ease; }

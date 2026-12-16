@@ -5,10 +5,13 @@
 
 The user types a question, Gemini answers it by calling the data tools, and
 the app shows:
+  * "How Gemini got this answer", between the question and the answer, in the order it happened: Gemini's
+    thinking in its own words (a summary Gemini returns, src/qa/settings.py SHOW_THOUGHTS), each tool Gemini
+    called with the calculation the tool's code ran (the formula with the real numbers,
+    src/dashboard/workings.py), then Gemini writing the answer, with the result of the number check.
+    Brief F4: Gemini decides what to calculate and writes the explanation, and code computes every number,
+    so the arithmetic is exact and can be checked;
   * the answer, with a warning if it holds a number no tool returned;
-  * "How this answer was worked out": every tool call, the calculation it did (the formula with the
-    real numbers, src/dashboard/workings.py), its arguments and the figures it returned, so every
-    number can be checked;
   * the model, the time taken and the tokens used (F10);
   * "Model and settings": every setting, and the one that differs between v1 and v2 (F10).
 
@@ -38,6 +41,7 @@ from src.dashboard import query_log, query_store, workings
 from src.dashboard import settings_view as SV
 from src.qa import settings
 from src.documents.display import load_document_tools, show_sources
+from src.documents.tool import SEARCH
 from src.qa.engine import DECLINED, ERROR, Answer, DataQA, make_client
 
 TURNS_KEY = "qa_turns"
@@ -67,6 +71,7 @@ TOOL_NAMES = {
     "get_priorities": "Read the monitoring criteria",
     "calculate": "Calculated from the figures above",
 }
+SEARCH_LABEL = "Searched the documents"          # the document tool (src/documents/tool.py)
 
 
 # --------------------------------------------------------------------------
@@ -155,7 +160,105 @@ def calculation_html(lines: list[str]) -> str:
     return "<div class='pl-calc'>" + "".join(rows) + "</div>"
 
 
+def step_subject(name: str, arguments: dict, result: dict) -> str:
+    """What one step was about, in plain words: the category, households and month, or the search."""
+    result = result if isinstance(result, dict) else {}
+    if name == SEARCH:
+        found = len(result.get("passages") or []) if result.get("status") == "ok" else 0
+        query = str((arguments or {}).get("query") or "").strip()
+        return (f"“{query}” → " if query else "") + f"{found} passage{'s' if found != 1 else ''} found"
+    if result.get("status") != "ok":
+        status = str(result.get("status") or "no result").replace("_", " ")
+        return f"{status.capitalize()}. {result.get('message', '')}".strip()
+    return " · ".join(workings.month(result[k]) if k in ("period", "month") else str(result[k])
+                      for k in ("name", "population", "period", "month", "year") if result.get(k))
+
+
+def _without_subject(lines: list[str], result: dict) -> list[str]:
+    """A single figure's line without the category and households it starts with: the step already names them."""
+    if len(lines) != 1 or not isinstance(result, dict):
+        return lines
+    who = ", ".join(str(result[k]) for k in ("name", "population") if result.get(k))
+    for prefix in (f"{who}, {workings.month(result.get('period'))}: ", f"{who}: "):
+        if who and lines[0].startswith(prefix):
+            rest = lines[0][len(prefix):]
+            return [rest[:1].upper() + rest[1:]]
+    return lines
+
+
+def thought_html(text: str) -> str:
+    """Gemini's own summary of its thinking: short paragraphs, its **headings** in bold."""
+    paras = [p.strip() for p in re.split(r"\n\s*\n", text or "") if p.strip()]
+    out = []
+    for para in paras:
+        line = re.sub(r"\*\*(.+?)\*\*", lambda m: f"<b>{m.group(1)}</b>", html.escape(para))
+        out.append("<p>" + line.replace("\n", "<br>") + "</p>")
+    return "<div class='pl-think'>" + "".join(out) + "</div>"
+
+
+def process_html(ans: Answer, steps: list) -> str:
+    """How Gemini got the answer, in the order it happened: Gemini's thinking (its own summary), each tool it
+    called with the calculation the tool's code ran (brief F4: the code computes every number), then Gemini
+    writing the answer and the number check.
+
+    steps: (tool call, calculation lines) pairs, in the order Gemini made the calls.
+    """
+    thoughts = list(getattr(ans, "thoughts", None) or [])
+    rows = []
+
+    def think(upto: int) -> None:                 # Gemini's thinking before tool call number `upto`
+        while thoughts and thoughts[0].get("before_call", 0) <= upto:
+            rows.append("<div class='s think'><span class='n'>✦</span><div class='b'><div class='h'>Gemini's "
+                        f"thinking</div>{thought_html(thoughts.pop(0).get('text', ''))}</div></div>")
+
+    for i, (call, lines) in enumerate(steps):
+        think(i)
+        label = SEARCH_LABEL if call.name == SEARCH else TOOL_NAMES.get(call.name, call.name)
+        subject = step_subject(call.name, call.arguments, call.result)
+        lines = _without_subject(lines, call.result)
+        body = (calculation_html(lines) if lines else
+                f"<div class='r'>Result: <b>{html.escape(str(call.result.get('display')))}</b></div>"
+                if call.result.get("status") == "ok" and call.result.get("display") else "")
+        rows.append(f"<div class='s'><span class='n'>{i + 1}</span><div class='b'><div class='h'>Gemini called "
+                    f"<span class='fn'>{html.escape(call.name)}</span></div><div class='w'>{html.escape(label)}"
+                    + (f": {html.escape(subject)}" if subject else "") + f"</div>{body}</div></div>")
+    think(len(steps) + 1)
+    if ans.status != ERROR:
+        if ans.status == DECLINED:
+            kind, head, say = "", "Gemini declined", "The data does not hold this answer, so Gemini says so."
+        elif ans.unsupported_numbers:
+            kind, head = " warn", "Gemini wrote the answer"
+            say = ("Number check: " + ", ".join(ans.unsupported_numbers) + " did not come from the steps above. "
+                   "Check before quoting.")
+        else:
+            kind, head = " ok", "Gemini wrote the answer"
+            say = "Number check passed: every figure in the answer comes from the steps above."
+        mark = "✓" if kind == " ok" else "!" if kind == " warn" else str(len(steps) + 1)
+        rows.append(f"<div class='s{kind}'><span class='n'>{mark}</span><div class='b'><div class='h'>{head}</div>"
+                    f"<div class='w'>{html.escape(say)}</div></div></div>")
+    return "<div class='pl-proc'>" + "".join(rows) + "</div>"
+
+
 def _show_answer(ans: Answer, cpi=None, turn: int = 0) -> None:
+    thoughts = getattr(ans, "thoughts", None) or []
+    if ans.tool_calls or thoughts:
+        # How Gemini got the answer comes first, between the question and the answer: its thinking in its own
+        # words, each tool it called with the calculation the tool's code ran (the formula with the stored
+        # values put in, built from the tool result, never by the model: brief F4, src/dashboard/workings.py;
+        # feedback of 6 December 2026), then Gemini writing the answer and the number check. It opens by
+        # itself when there is thinking or a calculation to show.
+        steps = [(call, workings.calculation_lines(call.name, call.result, cpi)) for call in ans.tool_calls]
+        n = len(steps) + len(thoughts) + (ans.status != ERROR)
+        with st.expander(f"How Gemini got this answer · {n} step{'s' if n != 1 else ''}",
+                         expanded=ans.status != DECLINED and (bool(thoughts) or any(lines for _, lines in steps))):
+            st.markdown(process_html(ans, steps), unsafe_allow_html=True)
+            raw = st.toggle("Show the data each step returned", value=False,
+                            key=f"qa_raw_{st.session_state.get(SESSION_KEY, '')}_{turn}")
+            if raw:                               # the tools' own records, for checking every figure
+                for i, (call, _) in enumerate(steps, 1):
+                    st.caption(f"Step {i}")
+                    st.json({"tool": call.name, "arguments": call.arguments, "result": call.result},
+                            expanded=False)
     if ans.status == ERROR:
         st.error(ans.answer)
     else:
@@ -166,23 +269,6 @@ def _show_answer(ans: Answer, cpi=None, turn: int = 0) -> None:
             st.warning("Check this answer: these numbers were not produced by the app's calculations: "
                        + ", ".join(ans.unsupported_numbers) + ". Do not quote them without checking.")
     show_sources(ans)                             # F5: citations and the passages behind them
-    if ans.tool_calls:
-        # Each step, then its calculation: the formula with the stored values put in, built by code from the
-        # tool result, never by the model (src/dashboard/workings.py; feedback of 6 December 2026). The box
-        # opens by itself when an answer holds a calculation, so the working is seen without a click.
-        steps = [(call, workings.calculation_lines(call.name, call.result, cpi)) for call in ans.tool_calls]
-        with st.expander(f"How this answer was worked out ({len(ans.tool_calls)} step"
-                         f"{'s' if len(ans.tool_calls) != 1 else ''})",
-                         expanded=ans.status != DECLINED and any(lines for _, lines in steps)):
-            raw = st.toggle("Show the data each step returned", value=False,
-                            key=f"qa_raw_{st.session_state.get(SESSION_KEY, '')}_{turn}")
-            for i, (call, lines) in enumerate(steps, 1):
-                st.markdown(f"{i}. {safe_markdown(call_summary(call.name, call.result))}")
-                if lines:
-                    st.markdown(calculation_html(lines), unsafe_allow_html=True)
-                if raw:                           # the tool's own record, for checking every figure
-                    st.json({"tool": call.name, "arguments": call.arguments, "result": call.result},
-                            expanded=False)
     st.caption(model_line(ans))
 
 
@@ -262,7 +348,7 @@ def render_ask(data) -> None:
             with st.chat_message("user"):
                 st.markdown(safe_markdown(question))
             with st.chat_message("assistant"):
-                with st.spinner("Working out the answer"):      # the moving dots come from the page style
+                with st.spinner("Gemini is working out the answer"):      # the moving dots come from the page style
                     with SV.using(version):             # this visitor's v1/v2 choice, for this question only
                         ans = DataQA(data, make_client(key), documents=load_document_tools()).ask(
                             question, history=turns)
