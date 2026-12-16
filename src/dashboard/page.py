@@ -1086,10 +1086,11 @@ def chart_heatmap(data: PreparedData, f: A.Filters) -> None:
         x_axis = alt.Axis(labelExpr="month(datum.value) == 0 ? timeFormat(datum.value, '%Y') : ''",
                           labelAngle=0, ticks=False, domain=False)
     elif n_months > 13:  # up to 3 years: every third month (Jan, Apr, Jul, Oct), level, so it reads at a glance
-        x_axis = alt.Axis(labelExpr="month(datum.value) % 3 == 0 ? timeFormat(datum.value, '%b %Y') : ''",
-                          labelAngle=0, labelOverlap=False, ticks=False, domain=False)
-    else:                # a year or less: every month
-        x_axis = alt.Axis(format="%b %y", labelAngle=0, labelOverlap=False, ticks=False, domain=False)
+        # "greedy" drops a label only where it would overlap the one before (on a narrow screen: every other one)
+        x_axis = alt.Axis(labelExpr="month(datum.value) % 3 == 0 ? timeFormat(datum.value, '%b %y') : ''",
+                          labelAngle=0, labelOverlap="greedy", ticks=False, domain=False)
+    else:                # a year or less: every month that fits
+        x_axis = alt.Axis(format="%b %y", labelAngle=0, labelOverlap="greedy", ticks=False, domain=False)
     heat = alt.Chart(df).mark_rect(stroke=SURFACE, strokeWidth=1.5, cornerRadius=2).encode(
         x=alt.X("yearmonth(period):O", title=None, axis=x_axis),
         y=alt.Y("category:N", title=None, axis=alt.Axis(labelLimit=320, ticks=False, domain=False,

@@ -29,7 +29,7 @@ readable they are on a laptop or a projector, checked on the live app before the
 | Charts and Spending tabs | Two charts side by side | Every chart full width, one under the other | Side by side, the long category names left the bars little room: the largest value on the contributions chart (+1.54) and its axis title were cut off, and the chart buttons read "Yearly chan…" |
 | Line chart | A dot on every month | Dots only for a year or less; the end labels and the tooltip still give each value | Over three years, 36 dots on each line hid the trend |
 | Bar chart, *Price level* | Bars from 0, all about 100 long | Bars from the 100 line (April 2019 = 100): right is above that level, left below | The same reading as the other measures, where bars start at no change (0) |
-| Heat map, up to 3 years | Every month, turned on its side | Every third month (Jan, Apr, Jul, Oct), level | Reads at a glance; hover still gives each month |
+| Heat map, up to 3 years | Every month, turned on its side | Every third month (Jan, Apr, Jul, Oct), level; on a narrow screen, every other one of these, so labels never overlap | Reads at a glance; hover still gives each month |
 | Contributions chart | Faded bars not explained | The line above the chart says that faded bars are groups you did not select | One less thing to explain |
 
 Only how the charts look changed: no figure, chart data, prompt, tool or setting changed, so v1 and v2 remain
