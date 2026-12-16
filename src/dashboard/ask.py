@@ -304,7 +304,7 @@ def _show_answer(ans: Answer, cpi=None, turn: int = 0) -> None:
                             key=f"qa_raw_{st.session_state.get(SESSION_KEY, '')}_{turn}")
             if raw:                               # the tools' own records, for checking every figure
                 for i, (call, _) in enumerate(steps, 1):
-                    st.caption(f"Step {i}")
+                    st.caption(f"Tool call {i} · {call.name}")   # tool calls, not the numbered steps above
                     st.json({"tool": call.name, "arguments": call.arguments, "result": call.result},
                             expanded=False)
     if ans.status == ERROR:
