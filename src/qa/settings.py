@@ -29,7 +29,7 @@ MODEL_LABEL = "Gemini 3.5 Flash-Lite"
 TEMPERATURE = 0.0          # the same question should get the same answer (v1, v2, v3 and the control and baseline)
 TEMPERATURES = {"v4": 1.0}  # v4's one change (draft, not run): Google's default temperature for Gemini 3
 MAX_OUTPUT_TOKENS = 1024   # answers are short replies, not reports
-# Gemini returns a short summary of its own thinking with each response (include_thoughts), which the app shows
+# When Gemini thinks before answering, it returns a short summary of that thinking (include_thoughts), which the app shows
 # in each answer's steps ("How Gemini got this answer"). Added on 16 December 2026, after the evaluation runs:
 # it changes what is shown, not the prompt, the tools, the model or the temperature. The summaries are not
 # part of the answer text, so the number check and the scores do not see them.

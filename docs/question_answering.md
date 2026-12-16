@@ -15,9 +15,12 @@ design section (brief Section 3: prompting, retrieval, tool use) and for reprodu
 5. The app checks every number in the answer against the tool results
    ([`src/qa/numbers.py`](../src/qa/numbers.py)) and shows a warning beside any number that no tool returned.
 6. The answer is shown after *How Gemini got this answer*, in the order it happened: Gemini's thinking in its
-   own words (a summary Gemini returns with each response, `include_thoughts`), each tool Gemini called with the
-   calculation the tool's code ran (the formula with the stored values), then Gemini writing the answer and the
-   result of the number check; below the answer, the model, the time taken and the tokens used. The thinking is
+   own words (when Gemini thinks before answering, it returns a summary: `include_thoughts`), each tool Gemini
+   called with the calculation the tool's code ran (the formula with the stored values), then Gemini writing the
+   answer and the result of the number check; below the answer, the model, the time taken and the tokens used.
+   When Gemini calls one tool for three or more categories in a row, those calls are one step with a row for each
+   category (each yearly average shortened to its result; the monthly values stay in *Show the data each step
+   returned*). The thinking is
    shown from 16 December 2026, after the evaluation runs: it changes what is shown, not the prompt, the tools,
    the model or the temperature, and it is never part of the answer text, so the number check does not see it.
 

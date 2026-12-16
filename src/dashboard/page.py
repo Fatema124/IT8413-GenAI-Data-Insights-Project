@@ -206,6 +206,14 @@ CSS = """
       font-size: 0.9rem; line-height: 1.5; }
   [data-testid="stMarkdownContainer"] .pl-think p:last-child, .pl-think p:last-child { margin-bottom: 0.1rem; }
   .pl-think b { color: #4b2a8a; }
+  .pl-proc .x { color: #5b6475; font-weight: 600; font-size: 0.86rem; margin-left: 0.2rem; }
+  .pl-group { margin: 0.4rem 0 0.1rem; background: #f7f9fc; border: 1px solid #e3e8ef; border-left: 3px solid #1f5fae;
+      border-radius: 8px; padding: 0.15rem 0.8rem; font-size: 0.88rem; }
+  .pl-group .g { display: grid; grid-template-columns: minmax(8rem, 30%) 1fr; column-gap: 0.9rem;
+      padding: 0.32rem 0; border-bottom: 1px solid #edf0f4; }
+  .pl-group .g:last-child { border-bottom: 0; }
+  .pl-group .c { color: #13264a; font-weight: 600; }
+  .pl-group .v { color: #3b4456; }
   .pl-proc .fn { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.84rem;
       background: #eef1f5; color: #13264a; padding: 0.05rem 0.38rem; border-radius: 5px; font-weight: 600; }
   .pl-kind { display: inline-block; background: #eef1f5; color: #4a5468; border-radius: 6px;

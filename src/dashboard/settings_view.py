@@ -70,9 +70,9 @@ def rows(version: str = DEFAULT_VERSION, documents_loaded: bool = True) -> list[
         ("Tool steps per question", f"{q['max_tool_rounds']}", "Rounds of look-ups the model may make before the app stops"),
         ("Earlier questions sent along", f"{q['history_turns']}", "So that a follow-up question works"),
         ("Prompt version", prompt, "The instructions the model is given (src/qa/prompts.py, src/documents/prompt.py)"),
-        ("Gemini's thinking shown", _yes(q["thought_summaries"]),
-         "Gemini returns a short summary of its own reasoning, shown in each answer's steps (added after the "
-         "evaluation; it changes what is shown, not the prompt, tools or temperature)"),
+        ("Gemini's thinking shown", "when Gemini thinks" if q["thought_summaries"] else "no",
+         "When Gemini thinks before answering, it returns a short summary of its reasoning, shown in the answer's "
+         "steps (added after the evaluation; it changes what is shown, not the prompt, tools or temperature)"),
     ]
     if documents_loaded:
         out += [

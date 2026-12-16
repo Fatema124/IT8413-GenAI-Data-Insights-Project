@@ -804,6 +804,28 @@ def test_how_gemini_got_the_answer_comes_before_the_answer_in_order(data, tools)
     assert show.index("process_html(ans, steps)") < show.index("st.markdown(safe_markdown(ans.answer))")
 
 
+def test_the_same_tool_called_for_many_categories_is_one_step_with_a_row_each(data, tools):
+    # 17 December 2026: "Which costs went up the most in 2024?" made Gemini call compare_annual_averages for each
+    # of the 12 groups; 14 steps, each with 12 monthly values written out, buried the answer.
+    from src.dashboard import ask
+    from src.dashboard import workings as W
+    from src.qa.engine import ANSWERED, Answer, ToolCall
+    codes = ["01", "04", "0"]
+    calls = [ToolCall("list_categories", {}, tools.call("list_categories", {}))]
+    for c in codes:
+        a = {"category": c, "year_a": 2023, "year_b": 2024}
+        calls.append(ToolCall("compare_annual_averages", a, tools.call("compare_annual_averages", a)))
+    steps = [(c, W.calculation_lines(c.name, c.result, data.cpi)) for c in calls]
+    assert [len(g) for _, g in ask._groups(steps)] == [1, 3]
+    page = ask.process_html(Answer("q", "x", ANSWERED, tool_calls=calls), steps)
+    assert page.count("<span class='fn'>compare_annual_averages</span>") == 1 and "× 3" in page
+    assert page.count("class='g'") == 3 and "once for each of 3 categories" in page
+    assert " ÷ 12 = " not in page and "Average 2023 = " in page and "× 100 = <b>" in page   # short, results in bold
+    assert ">1</span>" in page and ">2</span>" in page and ">3</span>" not in page           # 2 steps, then ✓
+    two = ask.process_html(Answer("q", "x", ANSWERED, tool_calls=calls[:3]), steps[:3])
+    assert "× " not in two.replace("× 100", "") and " ÷ 12 = " in two                       # 2 calls: each shown in full
+
+
 def test_the_sidebar_is_tidy_and_each_chart_has_its_own_filter():
     # feedback of 6 December 2026: a tidy filter panel, and "add filter to the chart itself"
     src = (config.REPO_ROOT / "src" / "dashboard" / "page.py").read_text(encoding="utf-8")

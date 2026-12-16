@@ -6,7 +6,7 @@
 The user types a question, Gemini answers it by calling the data tools, and
 the app shows:
   * "How Gemini got this answer", between the question and the answer, in the order it happened: Gemini's
-    thinking in its own words (a summary Gemini returns, src/qa/settings.py SHOW_THOUGHTS), each tool Gemini
+    thinking in its own words (when it thinks: src/qa/settings.py SHOW_THOUGHTS), each tool Gemini
     called with the calculation the tool's code ran (the formula with the real numbers,
     src/dashboard/workings.py), then Gemini writing the answer, with the result of the number check.
     Brief F4: Gemini decides what to calculate and writes the explanation, and code computes every number,
@@ -186,6 +186,45 @@ def _without_subject(lines: list[str], result: dict) -> list[str]:
     return lines
 
 
+GROUP_FROM = 3      # this many calls of one tool in a row are shown as one step, with one row per category
+
+
+def _groups(steps: list) -> list[tuple[int, list]]:
+    """The steps in order, with each run of GROUP_FROM or more calls of the same tool joined into one group.
+    Returns (index of the group's first call, [(call, lines), ...]) pairs."""
+    out, i = [], 0
+    while i < len(steps):
+        j = i
+        while j < len(steps) and steps[j][0].name == steps[i][0].name:
+            j += 1
+        if j - i >= GROUP_FROM:
+            out.append((i, steps[i:j]))
+        else:
+            out.extend((k, [steps[k]]) for k in range(i, j))
+        i = j
+    return out
+
+
+def _short(lines: list[str], result: dict) -> list[str]:
+    """A step's calculation for a row of a group: without the line naming the category (the row names it), and
+    each yearly average shortened to its result (the 12 monthly values stay in the data each step returned)."""
+    lines = [line for line in _without_subject(lines, result) if not line.endswith(":")]
+    averages = [re.sub(r"^(Average \d{4}) = \(.*\) ÷ \d+ = ", r"\1 = ", line) for line in lines
+                if line.startswith("Average ")]
+    rest = [line for line in lines if not line.startswith("Average ")]
+    return ([" · ".join(averages)] if averages else []) + rest
+
+
+def _group_row(call, lines: list[str]) -> str:
+    r = call.result if isinstance(call.result, dict) else {}
+    name = r.get("name") or step_subject(call.name, call.arguments, r)
+    short = _short(lines, r)
+    work = ("<br>".join(_bold_result(html.escape(line)) for line in short) if short else
+            f"Result: <b>{html.escape(str(r.get('display')))}</b>" if r.get("status") == "ok" and r.get("display")
+            else html.escape(step_subject(call.name, call.arguments, r)))
+    return f"<div class='g'><span class='c'>{html.escape(str(name))}</span><span class='v'>{work}</span></div>"
+
+
 def thought_html(text: str) -> str:
     """Gemini's own summary of its thinking: short paragraphs, its **headings** in bold."""
     paras = [p.strip() for p in re.split(r"\n\s*\n", text or "") if p.strip()]
@@ -211,16 +250,25 @@ def process_html(ans: Answer, steps: list) -> str:
             rows.append("<div class='s think'><span class='n'>✦</span><div class='b'><div class='h'>Gemini's "
                         f"thinking</div>{thought_html(thoughts.pop(0).get('text', ''))}</div></div>")
 
-    for i, (call, lines) in enumerate(steps):
-        think(i)
+    number = 0
+    for start, group in _groups(steps):
+        think(start)
+        number += 1
+        call = group[0][0]
         label = SEARCH_LABEL if call.name == SEARCH else TOOL_NAMES.get(call.name, call.name)
-        subject = step_subject(call.name, call.arguments, call.result)
-        lines = _without_subject(lines, call.result)
-        body = (calculation_html(lines) if lines else
-                f"<div class='r'>Result: <b>{html.escape(str(call.result.get('display')))}</b></div>"
-                if call.result.get("status") == "ok" and call.result.get("display") else "")
-        rows.append(f"<div class='s'><span class='n'>{i + 1}</span><div class='b'><div class='h'>Gemini called "
-                    f"<span class='fn'>{html.escape(call.name)}</span></div><div class='w'>{html.escape(label)}"
+        if len(group) == 1:
+            lines = _without_subject(group[0][1], call.result)
+            subject = step_subject(call.name, call.arguments, call.result)
+            times = ""
+            body = (calculation_html(lines) if lines else
+                    f"<div class='r'>Result: <b>{html.escape(str(call.result.get('display')))}</b></div>"
+                    if call.result.get("status") == "ok" and call.result.get("display") else "")
+        else:                                     # the same tool for many categories: one step, one row each
+            subject = f"once for each of {len(group)} categories"
+            times = f" <span class='x'>× {len(group)}</span>"
+            body = "<div class='pl-group'>" + "".join(_group_row(c, lines) for c, lines in group) + "</div>"
+        rows.append(f"<div class='s'><span class='n'>{number}</span><div class='b'><div class='h'>Gemini called "
+                    f"<span class='fn'>{html.escape(call.name)}</span>{times}</div><div class='w'>{html.escape(label)}"
                     + (f": {html.escape(subject)}" if subject else "") + f"</div>{body}</div></div>")
     think(len(steps) + 1)
     if ans.status != ERROR:
@@ -248,7 +296,7 @@ def _show_answer(ans: Answer, cpi=None, turn: int = 0) -> None:
         # feedback of 6 December 2026), then Gemini writing the answer and the number check. It opens by
         # itself when there is thinking or a calculation to show.
         steps = [(call, workings.calculation_lines(call.name, call.result, cpi)) for call in ans.tool_calls]
-        n = len(steps) + len(thoughts) + (ans.status != ERROR)
+        n = len(_groups(steps)) + len(thoughts) + (ans.status != ERROR)
         with st.expander(f"How Gemini got this answer · {n} step{'s' if n != 1 else ''}",
                          expanded=ans.status != DECLINED and (bool(thoughts) or any(lines for _, lines in steps))):
             st.markdown(process_html(ans, steps), unsafe_allow_html=True)
