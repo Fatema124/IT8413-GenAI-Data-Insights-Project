@@ -39,7 +39,7 @@
 
 <div align="center">
   <a href="https://pricelens-bh.streamlit.app">
-    <img src="docs/images/dashboard-framed.png" alt="PriceLens BH dashboard: white filter panel in four steps, navy header with a chart of overall prices, key-number cards with small trend charts" width="96%">
+    <img src="docs/images/dashboard-framed.png" alt="PriceLens BH dashboard: white filter panel in four steps, navy header with a chart of overall prices, key-number cards with bar, column and line charts" width="96%">
   </a>
   <br>
   <sub>The live dashboard on Streamlit Community Cloud. Click the picture to open it.</sub>
@@ -67,7 +67,7 @@ Every question is recorded with the settings that produced its answer (F10) in a
     </td>
     <td width="33%" valign="top">
       <h3>🧮 Numbers in plain words</h3>
-      Every key number has a one-line explanation and a small trend chart; an "In plain words" summary is generated
+      Every key number has a one-line explanation and a small bar, column or line chart with its values written on it; an "In plain words" summary is generated
       from the data.
     </td>
   </tr>
@@ -194,7 +194,7 @@ Needed by the question-answering features (F4 – F8); the dashboard runs withou
   ```
 
 A key pasted into the box is used before the saved one. On Streamlit Community Cloud, the same line under
-**App settings → Secrets** gives the live app a key of its own; without it, every visitor pastes her own.
+**App settings → Secrets** gives the live app a key of its own; without it, every visitor pastes their own.
 
 **No credential is in the repository or its history.** Keys and the database address are read only from `.streamlit/secrets.toml`, environment variables or the live app's Secrets. The history holds one made-up connection string, in a test that checks the app never shows a database password (commit e5943fa, 2 December 2026; replaced on 3 December by a reserved `example.invalid` address). It never belonged to a real database.
 
