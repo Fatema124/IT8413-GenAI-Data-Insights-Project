@@ -171,7 +171,11 @@ CSS = """
   div[data-testid="stColumn"]:has(.pl-card) [data-testid="stVerticalBlock"],
   div[data-testid="stColumn"]:has(.pl-card) [data-testid="stElementContainer"],
   div[data-testid="stColumn"]:has(.pl-card) [data-testid="stMarkdown"],
+  div[data-testid="stColumn"]:has(.pl-card) [data-testid="stMarkdown"] > div,
   div[data-testid="stColumn"]:has(.pl-card) [data-testid="stMarkdownContainer"] { height: 100%; }
+  /* Streamlit pulls each text block up by 16px (margin-bottom: -1rem); without that, a card's column is as tall
+     as its card, so the tallest card sets the height of all four (checked on the live app, 18 December 2026) */
+  div[data-testid="stColumn"]:has(.pl-card) [data-testid="stMarkdownContainer"] { margin-bottom: 0; }
   .pl-card .pl-tag { margin-top: auto; align-self: flex-start; }
   .pl-tag { display: inline-block; background: #eef1f5; color: #4a5468; border-radius: 6px;
       padding: 0.08rem 0.45rem; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.01em; }
