@@ -540,6 +540,38 @@ def test_sparklines_keep_gaps_and_colours():
     assert V.spark_line([None, 1.0], "#000") == ""                          # too little data: nothing drawn
 
 
+def test_card_charts_are_ordinary_charts_people_can_check():
+    # Spec of 17 December 2026 (Mr. Ghassan: standard charts everyone can read): no shaded area, fixed
+    # proportions, a reference line with its value, same-strength columns, each month's value on hover.
+    from src.dashboard import visuals as V
+    months = list(pd.date_range("2025-09-01", periods=4, freq="MS"))
+    svg = V.spark_line([101.3, 102.0, 103.1, 104.2], "#1f5fae", ref=100.0, months=months, fmt=lambda v: f"{v:.1f}",
+                       ref_label="100")
+    assert "<polygon" not in svg and "preserveAspectRatio" not in svg and "stroke-dasharray='3 3'" in svg
+    assert ">100</text>" in svg and "<title>Sep 2025: 101.3</title>" in svg and "<title>Dec 2025: 104.2</title>" in svg
+    assert "pl-kstart" in svg and "pl-sdot" in svg                         # first and last month marked
+    bars = V.spark_bars([0.5, -0.2, 0.1], months=months[:3], fmt=lambda v: f"{v:+.1f}%")
+    assert "preserveAspectRatio" not in bars and "opacity" not in bars    # every column the same strength
+    assert "<title>Oct 2025: -0.2%</title>" in bars
+
+
+def test_card_series_follow_the_period_and_card_4_ends_on_the_card_number(data):
+    from src.dashboard import chart_data as cd
+    for start in ("2025-09", "2023-09", "2019-04"):                      # last 12 months, last 3 years, since April 2019
+        for pop in ("National", "Bahraini"):
+            f = A.Filters(start=start, end="2026-08", codes=["0"], population=pop)
+            s = cd.card_series(data.cpi, f, "0")
+            fig = A.summary_figures(data.cpi, f, "0")
+            first = s["index"].dropna().index[0]
+            assert first >= pd.Timestamp(start) and s["index"].index[-1] == pd.Timestamp("2026-08-01")
+            assert s["since"].loc[first] == 0 and len(s["mom"]) <= cd.CARD_BARS
+            assert round(s["since"].iloc[-1], 6) == round(fig["over_range_pct"], 6)   # the line ends on the number
+            if pop == "Bahraini" and start == "2019-04":
+                assert first == pd.Timestamp("2019-05-01")                 # starts with the data, not in a blank
+    src = (config.REPO_ROOT / "src" / "dashboard" / "page.py").read_text(encoding="utf-8")
+    assert "recent(" not in src and "cd.card_series(data.cpi, f, focus)" in src
+
+
 def test_header_chart_follows_households_and_period(data):
     from src.dashboard import visuals as V
     h = data.cpi[(data.cpi["code"] == "0") & (data.cpi["population"] == "Bahraini")].set_index("period")

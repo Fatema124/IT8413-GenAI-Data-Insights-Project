@@ -76,6 +76,37 @@ def basket(cpi: pd.DataFrame, weights: pd.DataFrame, f: A.Filters) -> pd.DataFra
     return comp
 
 
+CARD_BARS = 12      # the monthly-change card shows the last 12 months of the period, so the columns stay readable
+
+
+def card_series(cpi: pd.DataFrame, f: A.Filters, code: str) -> dict[str, pd.Series]:
+    """The four key-number cards' charts, month by month over the selected period (spec of 17 December 2026).
+
+    Each series runs from its first month with a value (Bahraini and non-Bahraini series start in May 2019) to
+    its last, inside the period; gaps inside it stay as missing values, never filled in.
+      index: the price level (card 1); mom: month-on-month %, the last CARD_BARS months (card 2);
+      yoy: year-on-year % (card 3); since: % change since the first month with a value (card 4). The last
+      `since` value is the same sum as summary_figures' over_range_pct, so the line ends on the card's number.
+    """
+    start, end = _m(f.start), _m(f.end)
+
+    def in_period(measure: str) -> pd.Series:
+        try:
+            ser = A.change_series(cpi, code, measure, f.population)
+        except A.DataUnavailable:
+            return pd.Series(dtype=float)
+        ser = ser[(ser.index >= start) & (ser.index <= end)]
+        have = ser.dropna()
+        return ser.loc[have.index[0]:have.index[-1]] if len(have) else ser.iloc[0:0]
+
+    idx = in_period("index")
+    have = idx.dropna()
+    since = (idx / float(have.iloc[0]) - 1) * 100 if len(have) else idx.copy()
+    if len(have):
+        since.loc[have.index[0]] = 0.0            # exactly 0% at the start
+    return {"index": idx, "mom": in_period("mom").iloc[-CARD_BARS:], "yoy": in_period("yoy"), "since": since}
+
+
 def heatmap(cpi: pd.DataFrame, f: A.Filters) -> pd.DataFrame:
     """Chart 4 - distribution of the measure across categories and months."""
     t = trend(cpi, f)

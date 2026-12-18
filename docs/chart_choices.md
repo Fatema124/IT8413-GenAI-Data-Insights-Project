@@ -18,6 +18,30 @@ Other views, all in the Overview tab except the last: four key-number cards (eac
 an "In plain words" summary generated from the data, a table of every selected category with a CSV
 download, and the monitoring-priorities table with a plain reason for each spending group.
 
+## Key-number cards (17 December 2026)
+
+The tutor asked for standard chart types that everyone can read on all four key-number cards. The cards used
+sparklines: tiny charts with no values, no dates and a shaded area down to an arbitrary floor; three of them
+ignored the start of the selected period (brief F2), and card 4 plotted the price level under a % change.
+Each card now has an ordinary small chart of its own measure over the selected period:
+
+| Card | Chart | What it plots | Reference line | Under the chart |
+|---|---|---|---|---|
+| Price level | Line | The index, month by month | Dashed, at 100 (April 2019), labelled | First and last month with their values |
+| Monthly change | Columns | Month-on-month %, the last 12 months of the period (the whole period if shorter), so the columns stay readable | Solid, at 0%; red columns above (rose), blue below (fell), all the same strength | First month; last month with its value |
+| Yearly change | Line | Year-on-year %, month by month | Dashed, at 0%, labelled | First and last month with their values |
+| Change over your period | Line | % change since the first month with a value: (index ÷ index in that month − 1) × 100. It starts at 0% and ends exactly on the card's number | Dashed, at 0%, labelled | First month at 0%; last month with the card's number |
+
+For all four: no shaded area (it suggested a baseline that is not there); fixed proportions (a chart never
+stretches or squashes with the card's width); each starts at its first month with a value (Bahraini and
+non-Bahraini series start in May 2019), and a missing month inside the period stays a gap; hovering a point or
+column shows its month and value; a caption gives the period and the reference line. The line above the cards
+reads, for example, "Overall prices · All households · Sep 2023 – Aug 2026" (on screen only: the name the model's
+tools use is unchanged). The cards are summary figures (brief F3), not one of the three F3 charts, and only how
+they look changed: no figure, prompt, tool or setting changed, so v1 and v2 remain the evaluated versions.
+Code: `card_series` in [`src/dashboard/chart_data.py`](../src/dashboard/chart_data.py) (tested: card 4 ends on
+its number for every period), `spark_line` and `spark_bars` in [`src/dashboard/visuals.py`](../src/dashboard/visuals.py).
+
 ## Layout and readability (16 December 2026)
 
 The chart types stay as above: each is the standard type for its job, and the brief's three kinds (change over
@@ -45,7 +69,7 @@ evaluated versions.
 | Where | What moves | Why |
 |---|---|---|
 | Header | Colours drift slowly; a light sweeps across once; a pulsing dot beside "Latest month" | Shows at once that the data is current |
-| Key-number cards | Each value counts up from zero and stops on the exact figure; the arrow appears after it; the small chart draws itself; the cards rise in one after another | Draws the eye to the four numbers first, in reading order |
+| Key-number cards | Each value counts up from zero and stops on the exact figure; the arrow appears after it; each card's line draws from its first month to its last (a hollow dot at the start, a filled dot at the end that pulses twice), or its columns grow one after another; the first and last values appear under the chart; the cards rise in one after another | Draws the eye to the four numbers first, in reading order |
 | Findings, panels, charts, tables | Fade in and rise slightly, one after another | The page builds in the order it is read |
 | Tabs | An icon for each tab; the chosen tab is tinted and underlined; the content fades in | Each tab is recognisable at a glance |
 | Ask a question | Questions and answers appear as bubbles; while the model works, the waiting line shimmers with moving dots | Shows the app is working, so a wait of a few seconds does not look like a freeze |

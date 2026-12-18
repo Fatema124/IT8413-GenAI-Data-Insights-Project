@@ -1,10 +1,11 @@
-"""Small inline SVG graphics for the dashboard: the header chart and the card sparklines.
+"""Small inline SVG graphics for the dashboard: the header chart and the key-number cards' charts.
 
 They are drawn from the real data (no decoration without meaning) and returned
 as SVG strings, so they can sit inside the HTML cards. Pure Python, unit-tested.
 """
 from __future__ import annotations
 
+import html
 import itertools
 import math
 
@@ -32,70 +33,100 @@ def _segments(points: list[tuple[float, float | None]]) -> list[list[tuple[float
     return segs
 
 
-def spark_line(values: list, colour: str, width: int = 150, height: int = 40, ref: float | None = None) -> str:
-    """A small line with a soft area underneath and a dot on the latest value."""
+def _title(month, text: str) -> str:
+    """A hover label for one point: the month and its value (the browser shows it as a tooltip)."""
+    m = f"{pd.Timestamp(month):%b %Y}" if month is not None else ""
+    return f"<title>{html.escape(f'{m}: {text}' if m else text)}</title>"
+
+
+def spark_line(values: list, colour: str, width: int = 240, height: int = 84, ref: float | None = None,
+               months: list | None = None, fmt=None, ref_label: str = "") -> str:
+    """A small, ordinary line chart for a key-number card (17 December 2026, spec from the group).
+
+    One point per month over the period, with no shading (it would suggest a baseline that is not there) and
+    fixed proportions (the chart never stretches with the card). A dashed reference line (100 or 0%) with its
+    value written at its end; a hollow dot at the first month and a filled dot at the last, matching the labels
+    under the chart; a missing month leaves a gap, never a joined line. Hovering a month shows its value.
+    """
     vals = [float(v) if _ok(v) else None for v in values]
     have = [v for v in vals if v is not None]
     if len(have) < 2:
         return ""
     lo, hi = min(have + ([ref] if ref is not None else [])), max(have + ([ref] if ref is not None else []))
     span = (hi - lo) or 1.0
-    pad = 3
+    lo, hi = lo - span * 0.12, hi + span * 0.12
+    left, right, top, bottom = 4, 26, 8, 8              # room on the right for the reference line's value
     n = len(vals)
 
     def xy(i, v):
-        return (pad + (width - 2 * pad) * i / (n - 1), pad + (height - 2 * pad) * (1 - (v - lo) / span))
+        x = left + (width - left - right) * (i / (n - 1) if n > 1 else 0.5)
+        return x, (None if v is None else top + (height - top - bottom) * (1 - (v - lo) / (hi - lo)))
 
-    pts = [(xy(i, v) if v is not None else (pad + (width - 2 * pad) * i / (n - 1), None)) for i, v in enumerate(vals)]
-    segs = _segments([(x, y) for x, y in pts])
-    gid = f"plg{next(_ids)}"
-    out = [f"<svg class='pl-spark' viewBox='0 0 {width} {height}' preserveAspectRatio='none' "
-           f"xmlns='http://www.w3.org/2000/svg'><defs><linearGradient id='{gid}' x1='0' y1='0' x2='0' y2='1'>"
-           f"<stop offset='0' stop-color='{colour}' stop-opacity='0.22'/>"
-           f"<stop offset='1' stop-color='{colour}' stop-opacity='0'/></linearGradient></defs>"]
-    if ref is not None and lo <= ref <= hi:
-        ry = pad + (height - 2 * pad) * (1 - (ref - lo) / span)
-        out.append(f"<line x1='0' y1='{ry:.1f}' x2='{width}' y2='{ry:.1f}' stroke='#c5ccd6' "
-                   "stroke-width='1' stroke-dasharray='3 3'/>")
+    pts = [xy(i, v) for i, v in enumerate(vals)]
+    segs = _segments(pts)
+    out = [f"<svg class='pl-spark pl-kc' viewBox='0 0 {width} {height}' role='img' "
+           f"xmlns='http://www.w3.org/2000/svg'>"]
+    if ref is not None:
+        ry = xy(0, ref)[1]
+        out.append(f"<line class='pl-kref' x1='{left}' y1='{ry:.1f}' x2='{width - right + 3}' y2='{ry:.1f}' "
+                   "stroke='#aab4c3' stroke-width='1' stroke-dasharray='3 3'/>")
+        if ref_label:
+            out.append(f"<text class='pl-kreft' x='{width - 1}' y='{ry + 3.2:.1f}' text-anchor='end'>"
+                       f"{html.escape(ref_label)}</text>")
     for seg in segs:
         if len(seg) < 2:
             continue
         line = " ".join(f"{x:.1f},{y:.1f}" for x, y in seg)
-        area = f"{seg[0][0]:.1f},{height} " + line + f" {seg[-1][0]:.1f},{height}"
-        out.append(f"<polygon class='pl-sarea' points='{area}' fill='url(#{gid})'/>")
         out.append(f"<polyline class='pl-sline' pathLength='1' points='{line}' fill='none' stroke='{colour}' "
-                   "stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/>")
-    lx, ly = next((p for p in reversed(pts) if p[1] is not None))
-    out.append(f"<circle class='pl-sdot' cx='{lx:.1f}' cy='{ly:.1f}' r='3' fill='{colour}' stroke='#ffffff' "
-               "stroke-width='1.5'/>")
+                   "stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>")
+    fx, fy = next(p for p in pts if p[1] is not None)
+    lx, ly = next(p for p in reversed(pts) if p[1] is not None)
+    out.append(f"<circle class='pl-kstart' cx='{fx:.1f}' cy='{fy:.1f}' r='3' fill='#ffffff' stroke='{colour}' "
+               "stroke-width='1.6'/>")
+    out.append(f"<circle class='pl-kpulse' cx='{lx:.1f}' cy='{ly:.1f}' r='3.4' fill='{colour}'/>")
+    out.append(f"<circle class='pl-sdot' cx='{lx:.1f}' cy='{ly:.1f}' r='3.6' fill='{colour}' stroke='#ffffff' "
+               "stroke-width='1.6'/>")
+    if months is not None and fmt is not None:          # hover targets, one per month with a value
+        for (x, y), v, m in zip(pts, vals, months):
+            if y is not None:
+                out.append(f"<circle class='pl-kh' cx='{x:.1f}' cy='{y:.1f}' r='3.4' fill='{colour}'>"
+                           f"{_title(m, fmt(v))}</circle>")
     out.append("</svg>")
     return "".join(out)
 
 
-def spark_bars(values: list, width: int = 150, height: int = 40, up: str = "#e34948", down: str = "#2a78d6") -> str:
-    """Small bars around zero: red above (prices rose), blue below (prices fell)."""
+def spark_bars(values: list, width: int = 240, height: int = 84, up: str = "#e34948", down: str = "#2a78d6",
+               months: list | None = None, fmt=None) -> str:
+    """A small column chart around a solid 0% line: red columns above (prices rose), blue below (prices fell).
+
+    Every column has the same colour strength; fixed proportions; hovering a column shows its month and value.
+    """
     vals = [float(v) if _ok(v) else None for v in values]
     have = [v for v in vals if v is not None]
     if not have:
         return ""
-    top = max(max(have), 0.0)
-    bottom = min(min(have), 0.0)
-    span = (top - bottom) or 1.0
+    top_v, bottom_v = max(max(have), 0.0), min(min(have), 0.0)
+    span = (top_v - bottom_v) or 1.0
+    top_v, bottom_v = top_v + span * 0.1 * (top_v > 0), bottom_v - span * 0.1 * (bottom_v < 0)
+    span = top_v - bottom_v
+    left, right, top, bottom = 4, 4, 6, 6
     n = len(vals)
-    gap = 2
-    bw = max(2.0, (width - gap * (n - 1)) / n)
-    zero = height * top / span
-    out = [f"<svg class='pl-spark' viewBox='0 0 {width} {height}' preserveAspectRatio='none' "
-           "xmlns='http://www.w3.org/2000/svg'>",
-           f"<line x1='0' y1='{zero:.1f}' x2='{width}' y2='{zero:.1f}' stroke='#c5ccd6' stroke-width='1'/>"]
+    slot = (width - left - right) / n
+    bw = max(2.0, slot * 0.68)
+    zero = top + (height - top - bottom) * top_v / span
+    out = [f"<svg class='pl-spark pl-kc' viewBox='0 0 {width} {height}' role='img' "
+           "xmlns='http://www.w3.org/2000/svg'>"]
     for i, v in enumerate(vals):
         if v is None:
             continue
-        h = max(1.0, abs(v) / span * height)
+        h = max(1.2, abs(v) / span * (height - top - bottom))
         y = zero - h if v >= 0 else zero
-        out.append(f"<rect class='pl-sb {'up' if v >= 0 else 'down'}' style='--i:{i}' x='{i * (bw + gap):.1f}' "
-                   f"y='{y:.1f}' width='{bw:.1f}' height='{h:.1f}' rx='1' "
-                   f"fill='{up if v >= 0 else down}' opacity='{1 if i == n - 1 else 0.6}'/>")
+        x = left + slot * i + (slot - bw) / 2
+        tip = _title(months[i], fmt(v)) if months is not None and fmt is not None else ""
+        out.append(f"<rect class='pl-sb {'up' if v >= 0 else 'down'}' style='--i:{i}' x='{x:.1f}' y='{y:.1f}' "
+                   f"width='{bw:.1f}' height='{h:.1f}' rx='1.5' fill='{up if v >= 0 else down}'>{tip}</rect>")
+    out.append(f"<line x1='{left}' y1='{zero:.1f}' x2='{width - right}' y2='{zero:.1f}' stroke='#7d8798' "
+               "stroke-width='1'/>")
     out.append("</svg>")
     return "".join(out)
 

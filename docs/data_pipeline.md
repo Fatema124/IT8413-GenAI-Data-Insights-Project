@@ -170,8 +170,9 @@ in a small label beside its title; why each type was chosen is in `docs/chart_ch
 
 The header shows overall prices for the selected households across every available month, with the
 selected period highlighted, so the user sees where the period sits in the longer history. Each key-number
-card carries a small chart of the same measure (3 years, 12 months and 2 years up to the end of the period,
-then the selected period); gaps stay gaps. Every chart states the question it answers and how to read it in
+card carries a small line or column chart of the same measure over the selected period (the monthly change:
+its last 12 months), from the first month with a value, with the first and last month and their values written
+under it; gaps stay gaps (see [chart_choices.md](chart_choices.md), "Key-number cards"). Every chart states the question it answers and how to read it in
 one line, worded for the measure on screen. Time axes label only months inside the data (never after
 August 2026). Lines carry an end label only when there are four or fewer, and those labels are spaced so
 they never overlap; with more lines the legend names them. When a period has no figures for the measure (e.g. Bahraini households before May 2019, or a yearly change before its first year), one note at the top says why and what to choose, and each empty chart says why in one line, for its own measure filter; contributions and the watch list say from which month they exist (January 2018 nationally; May 2020 for the watch list by nationality). The CSV download opens cleanly in Excel. Spending weights and contributions are
