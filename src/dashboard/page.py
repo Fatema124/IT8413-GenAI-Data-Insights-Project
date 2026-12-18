@@ -775,7 +775,7 @@ def data_notes(data: PreparedData, f: A.Filters, by_nat: bool) -> None:
     if len(flagged):
         pops = " and ".join(sorted(flagged["population"].unique())).replace("Non-", "non-")
         _note("caution", f"{len(flagged)} {pops} value{'s' if len(flagged) > 1 else ''} for "
-                         f"{cd.month_span(flagged['period'])} used here differ from iGA's own published table by "
+                         f"{cd.month_span(flagged['period'])} used here {'differ' if len(flagged) > 1 else 'differs'} from iGA's own published table by "
                          f"up to {flagged['difference'].abs().max():.1f} points, so figures built on them may be "
                          "inaccurate. Affected rows are marked ⚠ below. Details: <b>Data &amp; sources</b>.")
     _, dropped = cd.usable_codes(data.cpi, f)
@@ -1322,7 +1322,7 @@ def sources_section(data: PreparedData) -> None:
                                for c in ["Dataset 2", "iGA Table 3", "Difference"]})
     with st.expander("Data preparation checks"):
         st.caption("Every check made in code when the data was prepared. Full write-up: docs/data_pipeline.md.")
-        _show(st.dataframe, data.quality, hide_index=True)
+        _show(st.dataframe, data.quality.astype({"result": str}), hide_index=True)   # mixed numbers and text
 
 
 # --------------------------------------------------------------------------

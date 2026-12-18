@@ -310,6 +310,8 @@ def test_tool_sources_add_the_datasets_to_the_two_tools_that_had_none():
     from src.pipeline.run import build
     from src.pipeline.tools import Toolbox
     data = build()
+    if data.weights is None or len(data.weights) == 0:
+        pytest.skip("needs Dataset 3 (data/raw/CPI-Tables-_Jan2020-Oct_2023.xlsx) for get_contributions")
     as_measured, with_sources = Toolbox(data), Toolbox(data, sources_everywhere=True)
     for name, args in [("compare_households", {"category": "09", "month": "2026-08"}),
                        ("get_contributions", {"month": "2026-08"})]:

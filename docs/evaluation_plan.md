@@ -86,7 +86,7 @@ rates per run, separately for development and held-out questions.
 
 **Partly declined answers.** An answer that declines one part of an answerable question and answers the rest
 is scored *Declined an answerable question*, because the sources answer the part it refused. This includes an
-answer that says a part the question asks for is not in the sources when it is. It applies to Control Q14,
+answer that says a part the question asks for is not in the sources when it is. It applies to Control Q10 and Q14,
 Baseline Q04, Q12 and Q14, v1 Q03, Q05, Q07 and Q12, and v2 Q12. Its accuracy and completeness are scored on the
 whole question as usual.
 
