@@ -6,6 +6,8 @@ how "every analytical display responds to the active filters" is guaranteed.
 """
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import pandas as pd
 
@@ -79,32 +81,69 @@ def basket(cpi: pd.DataFrame, weights: pd.DataFrame, f: A.Filters) -> pd.DataFra
 CARD_BARS = 12      # the monthly-change card shows the last 12 months of the period, so the columns stay readable
 
 
-def card_series(cpi: pd.DataFrame, f: A.Filters, code: str) -> dict[str, pd.Series]:
-    """The four key-number cards' charts, month by month over the selected period (spec of 17 December 2026).
+def card_series(cpi: pd.DataFrame, f: A.Filters, code: str) -> dict:
+    """What the four key-number cards draw, for one category and household group (spec of 18 December 2026).
 
-    Each series runs from its first month with a value (Bahraini and non-Bahraini series start in May 2019) to
-    its last, inside the period; gaps inside it stay as missing values, never filled in.
-      index: the price level (card 1); mom: month-on-month %, the last CARD_BARS months (card 2);
-      yoy: year-on-year % (card 3); since: % change since the first month with a value (card 4). The last
-      `since` value is the same sum as summary_figures' over_range_pct, so the line ends on the card's number.
+      year_ago, end:  (month, price level) 12 months before the end month, and at the end month (card 1);
+                      the base, April 2019 = 100, is 100 by definition, so it is not looked up;
+      mom:            month-on-month %, the last CARD_BARS months of the period (card 2);
+      yoy:            year-on-year % over the period (card 3);
+      first:          (month, price level) at the first month of the period with a value (card 4; Bahraini and
+                      non-Bahraini series start in May 2019);
+      change:         % change from `first` to `end`: the same sum as summary_figures' over_range_pct (card 4);
+      derived:        months whose index iGA did not publish (2010, source "D3-derived"), to mark "(derived)".
+    Series run from their first month with a value to their last, inside the period; gaps stay missing values.
     """
     start, end = _m(f.start), _m(f.end)
 
-    def in_period(measure: str) -> pd.Series:
+    def series(measure: str) -> pd.Series:
         try:
-            ser = A.change_series(cpi, code, measure, f.population)
+            return A.change_series(cpi, code, measure, f.population)
         except A.DataUnavailable:
             return pd.Series(dtype=float)
+
+    def in_period(ser: pd.Series) -> pd.Series:
         ser = ser[(ser.index >= start) & (ser.index <= end)]
         have = ser.dropna()
         return ser.loc[have.index[0]:have.index[-1]] if len(have) else ser.iloc[0:0]
 
-    idx = in_period("index")
-    have = idx.dropna()
-    since = (idx / float(have.iloc[0]) - 1) * 100 if len(have) else idx.copy()
-    if len(have):
-        since.loc[have.index[0]] = 0.0            # exactly 0% at the start
-    return {"index": idx, "mom": in_period("mom").iloc[-CARD_BARS:], "yoy": in_period("yoy"), "since": since}
+    def at(ser: pd.Series, month: pd.Timestamp) -> float | None:
+        v = ser.get(month)
+        return None if v is None or pd.isna(v) else float(v)
+
+    index = series("index")
+    level = in_period(index)
+    have = level.dropna()
+    first = (have.index[0], float(have.iloc[0])) if len(have) else (None, None)
+    year_ago_month = end - pd.DateOffset(months=12)
+    last = at(index, end)
+    rows = cpi[(cpi["code"] == code) & (cpi["population"] == f.population) & (cpi["source"] == "D3-derived")]
+    return {
+        "year_ago": (year_ago_month, at(index, year_ago_month)),
+        "end": (end, last),
+        "mom": in_period(series("mom")).iloc[-CARD_BARS:],
+        "yoy": in_period(series("yoy")),
+        "first": first,
+        "change": (last / first[1] - 1) * 100 if last is not None and first[1] else None,
+        "derived": {_m(p) for p in rows["period"]},
+    }
+
+
+def card_month_ticks(months) -> list[dict]:
+    """Dates along the bottom of a card's line chart: month_ticks' months, thinned so they fit a card.
+
+    Over 18 months: Januaries, written as the year ("2024"; at most 4); otherwise "Oct 25" (at most 4).
+    """
+    months = [_m(m) for m in months]
+    if len(months) < 2:
+        return []
+    n = len(months)
+    fmt, most = ("%Y", 4) if n > 18 else ("%b %y", 4)
+    ticks = month_ticks(months[0], months[-1])
+    if n > 18 and n <= 48:
+        ticks = [t for t in ticks if t.month == 1] or ticks      # Januaries read best over a few years
+    step = max(1, math.ceil(len(ticks) / most))
+    return [{"month": t, "text": f"{t:{fmt}}"} for t in ticks[::step]]
 
 
 def heatmap(cpi: pd.DataFrame, f: A.Filters) -> pd.DataFrame:

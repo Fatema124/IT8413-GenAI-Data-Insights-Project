@@ -125,35 +125,53 @@ CSS = """
   [data-testid="stMarkdownContainer"] p.pl-section-sub, .pl-section-sub { color: #5b6475; font-size: 0.88rem; margin: 0.2rem 0 0.7rem; }
   /* key number cards */
   .pl-card { background: #ffffff; border: 1px solid #e1e6ee; border-top: 4px solid var(--c, #1f5fae);
-      border-radius: 10px; padding: 0.85rem 1rem 0.85rem; min-height: 21rem; display: flex; flex-direction: column;
+      border-radius: 10px; padding: 0.85rem 1rem 0.85rem; height: 100%; box-sizing: border-box; display: flex;
+      flex-direction: column;
       box-shadow: 0 1px 2px rgba(16,24,40,0.05); transition: box-shadow .2s ease, transform .2s ease;
       animation: plUp .45s ease both; animation-delay: var(--d, 0s); }
   .pl-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(16,24,40,0.08); }
-  /* the card's chart: fixed proportions (it never stretches with the card), then its first and last month */
-  .pl-spark { width: 100%; height: auto; display: block; margin: 0.35rem 0 0.15rem; overflow: visible; }
-  .pl-kc .pl-kreft { font-size: 9px; fill: #6b7486; font-weight: 600; font-family: inherit; }
+  /* the cards' charts: standard bar, column and line charts with their numbers on them (18 December 2026).
+     Every chart is the same height and its text is in real pixels, so it never shrinks with the card. */
+  .pl-kchart { position: relative; margin: 0.45rem 0 0.2rem; }
+  .pl-kchart.axis { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); }
+  .pl-kchart svg { display: block; overflow: visible; font-family: inherit; font-variant-numeric: tabular-nums; }
+  .pl-kchart .yax { position: relative; }
+  .pl-kchart .yax span { position: absolute; right: 0.4rem; transform: translateY(-50%); font-size: 11.5px;
+      line-height: 1; color: #6b7486; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .pl-kc .pl-kh { opacity: 0; transition: opacity .12s ease; cursor: default; }
   .pl-kc .pl-kh:hover { opacity: 1; }
-  .pl-kc .pl-sb { transition: filter .15s ease; }
-  .pl-kc .pl-sb:hover { filter: brightness(1.15) saturate(1.1); }
-  .pl-kfoot { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem;
-      padding-top: 0.3rem; border-top: 1px solid #edf0f4; margin: 0.1rem 0 0.15rem; }
-  .pl-kfoot span { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
-  .pl-kfoot .z { text-align: right; align-items: flex-end; }
-  .pl-kfoot i { font-style: normal; font-size: 0.68rem; color: #6b7486; text-transform: uppercase;
-      letter-spacing: 0.04em; font-weight: 600; }
-  .pl-kfoot b { font-size: 0.86rem; color: #3b4456; font-weight: 650; font-variant-numeric: tabular-nums; }
-  .pl-kfoot .z b { color: var(--c, #1f5fae); }
+  .pl-kc .pl-sb, .pl-kc .pl-zero { transition: filter .15s ease; }
+  .pl-kc .pl-sb:hover { filter: brightness(1.12) saturate(1.1); }
+  .pl-kc text { paint-order: stroke; stroke: #ffffff; stroke-width: 3px; stroke-linejoin: round; }
+  .pl-kc .n { display: none; }
+  .pl-card { container-type: inline-size; }
+  @container (max-width: 210px) {              /* a narrow card: short labels, every second date and letter */
+    .pl-kc .w, .pl-kc .alt { display: none; }
+    .pl-kc .n { display: inline; }
+    .pl-kchart.axis { grid-template-columns: 2.15rem minmax(0, 1fr); }
+    .pl-kc text.pl-kchg { font-size: 12px; }
+  }
   [data-testid="stMarkdownContainer"] p.pl-spark-cap, .pl-spark-cap { font-size: 0.72rem; line-height: 1.3; color: #5b6475; margin: 0 0 0.2rem; }
   .pl-card .top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-  .pl-card .lbl { color: #3b4456; font-size: 0.84rem; font-weight: 650; margin: 0; }
+  .pl-card .lbl { color: #3b4456; font-size: 0.84rem; font-weight: 650; margin: 0; min-width: 0;
+      word-break: normal; overflow-wrap: normal; hyphens: manual; }   /* wrap between words, never inside one */
   .pl-ico { width: 2.1rem; height: 2.1rem; border-radius: 50%; display: flex; align-items: center;
       justify-content: center; background: var(--bg, #e8f0fa); flex: none; }
   .pl-ico svg { width: 1.15rem; height: 1.15rem; stroke: var(--c, #1f5fae); fill: none; stroke-width: 2;
       stroke-linecap: round; stroke-linejoin: round; }
   .pl-card .val { font-size: 2rem; font-weight: 650; color: #1b2433; margin: 0.15rem 0 0.25rem;
       letter-spacing: -0.02em; line-height: 1.15; }
-  .pl-card .say { color: #3b4456; font-size: 0.86rem; margin: 0.35rem 0 0.5rem; line-height: 1.35; }
+  .pl-card .say { color: #3b4456; font-size: 0.86rem; margin: 0.35rem 0 0.5rem; line-height: 1.35;
+      min-height: 4.05em; }                       /* three lines, so the four cards line up */
+  .pl-card .top { min-height: 2.5rem; }
+  .pl-card .pl-spark-cap { min-height: 2.6em; }
+  /* the four key-number cards are the same height: their columns stretch and each card fills its column */
+  div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"] .pl-card) { align-items: stretch; }
+  div[data-testid="stColumn"]:has(.pl-card) > div,
+  div[data-testid="stColumn"]:has(.pl-card) [data-testid="stVerticalBlock"],
+  div[data-testid="stColumn"]:has(.pl-card) [data-testid="stElementContainer"],
+  div[data-testid="stColumn"]:has(.pl-card) [data-testid="stMarkdown"],
+  div[data-testid="stColumn"]:has(.pl-card) [data-testid="stMarkdownContainer"] { height: 100%; }
   .pl-card .pl-tag { margin-top: auto; align-self: flex-start; }
   .pl-tag { display: inline-block; background: #eef1f5; color: #4a5468; border-radius: 6px;
       padding: 0.08rem 0.45rem; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.01em; }
@@ -328,16 +346,18 @@ CSS = """
   .pl-ico { transition: transform .3s ease; }
   .pl-card:hover .pl-ico { transform: scale(1.1) rotate(-8deg); }
   .pl-card .pl-dir { animation: plPop .45s cubic-bezier(.3,1.5,.5,1) calc(var(--d, 0s) + .85s) both; }
-  /* the small charts in the cards draw themselves */
-  .pl-sline { stroke-dasharray: 1; animation: plDraw 1.3s cubic-bezier(.45,0,.2,1) calc(var(--d, 0s) + .25s) both; }
   .pl-kstart { transform-box: fill-box; transform-origin: center;
       animation: plPop .35s cubic-bezier(.3,1.6,.5,1) calc(var(--d, 0s) + .2s) both; }
   .pl-sdot { transform-box: fill-box; transform-origin: center;
       animation: plPop .4s cubic-bezier(.3,1.6,.5,1) calc(var(--d, 0s) + 1.35s) both; }
   .pl-kpulse { transform-box: fill-box; transform-origin: center; opacity: 0;
       animation: plPulse 2.4s ease-out calc(var(--d, 0s) + 1.6s) 2; }
-  .pl-kref, .pl-kreft { animation: plFade .5s ease calc(var(--d, 0s) + .15s) both; }
-  .pl-kfoot { animation: plFade .5s ease calc(var(--d, 0s) + 1.3s) both; }
+  .pl-kseg { stroke-dasharray: 1; animation: plDraw calc(1.1s / var(--n, 30) + 40ms) linear both;
+      animation-delay: calc(var(--d, 0s) + .25s + var(--i, 0) * 1.1s / var(--n, 30)); }
+  .pl-kseg-d, .pl-zero { animation: plFade .5s ease calc(var(--d, 0s) + .3s) both; }
+  .pl-kv { animation: plFade .45s ease calc(var(--d, 0s) + .75s) both; }
+  .pl-kchg { transform-box: fill-box; transform-origin: center;
+      animation: plPop .45s cubic-bezier(.3,1.5,.5,1) calc(var(--d, 0s) + 1s) both; }
   .pl-sb { transform-box: fill-box; animation: plGrow .5s cubic-bezier(.2,.8,.3,1) both;
       animation-delay: calc(var(--d, 0s) + var(--i, 0) * 35ms); }
   .pl-sb.up { transform-origin: 50% 100%; }
@@ -779,9 +799,15 @@ def _count_up(text: str) -> str:
             f"{tenths}</span>")
 
 
+def _tint(colour: str, amount: float) -> str:
+    """The colour mixed with white: amount 0 is white, 1 is the colour (for a lighter bar of the same hue)."""
+    r, g, b = (int(colour[i:i + 2], 16) for i in (1, 3, 5))
+    return "#" + "".join(f"{round(255 - (255 - c) * amount):02x}" for c in (r, g, b))
+
+
 def _card(label: str, fig: A.Figure | None, measure: str, say: str, tag: str, value_text: str | None = None,
           value: float | None = None, icon: str = "tag", spark: str = "", spark_cap: str = "",
-          delay: float = 0.0, ends: tuple | None = None) -> str:
+          delay: float = 0.0) -> str:
     v = fig.value if fig is not None else value
     shown = value_text if value_text is not None else E.fmt_value(v, measure)
     kind, arrow = E.direction(v, measure)
@@ -791,13 +817,7 @@ def _card(label: str, fig: A.Figure | None, measure: str, say: str, tag: str, va
     chip = f"<span class='pl-dir {kind}'>{arrow} {word}</span>" if kind != "na" else ""
     c, bg = CARD_COLOURS[icon]
     ico = f"<span class='pl-ico'><svg viewBox='0 0 24 24'>{ICONS[icon]}</svg></span>"
-    foot = ""
-    if spark and ends:                     # the first and last month under the chart, each with its value
-        (m0, v0), (m1, v1) = ends
-        foot = ("<div class='pl-kfoot'><span class='a'><i>" + _esc(f"{m0:%b %Y}") + "</i>"
-                + (f"<b>{_esc(v0)}</b>" if v0 else "") + "</span><span class='z'><i>" + _esc(f"{m1:%b %Y}")
-                + f"</i><b>{_esc(v1)}</b></span></div>")
-    sp = f"{spark}{foot}<p class='pl-spark-cap'>{_esc(spark_cap)}</p>" if spark else ""
+    sp = f"{spark}<p class='pl-spark-cap'>{_esc(spark_cap)}</p>" if spark else ""
     return (f"<div class='pl-card' style='--c:{c};--bg:{bg};--d:{delay:.2f}s'><div class='top'>"
             f"<p class='lbl'>{_esc(label)}</p>{ico}</div>"
             f"<p class='val'>{_count_up(shown)} {chip}</p>{sp}<p class='say'>{_esc(say)}</p>"
@@ -815,53 +835,68 @@ def key_numbers(data: PreparedData, f: A.Filters) -> None:
                             label_visibility="collapsed")
     s = A.summary_figures(data.cpi, f, focus)
     end = pd.Timestamp(f.end)
-    period = f"{pd.Timestamp(f.start):%b %Y} – {end:%b %Y}"
+    start = s["range_start"]                             # the first month with data, e.g. "2019-05"
+    first = pd.Timestamp(start) if start else pd.Timestamp(f.start)
+    period = f"{first:%b %Y} – {end:%b %Y}"
     # On screen only: config.HEADLINE_NAME stays as it is, because the model's tools use it.
     what = "Overall prices" if focus == config.HEADLINE_CODE else E.display_name(s["name"])
     who = HOUSEHOLD_LABELS[f.population].replace(" (national)", "")
     _html(f"<p class='pl-section-sub'>{_esc(what)} · {_esc(who)} · {_esc(period)}</p>")
-    start = s["range_start"]
-
-    def ends(ser: pd.Series, fmt, first_value: bool = True) -> tuple | None:
-        have = ser.dropna()
-        if len(have) < 2:
-            return None
-        return ((have.index[0], fmt(have.iloc[0]) if first_value else ""), (have.index[-1], fmt(have.iloc[-1])))
 
     def span(ser: pd.Series) -> str:
         have = ser.dropna()
         return f"{have.index[0]:%b %Y} – {have.index[-1]:%b %Y}" if len(have) else period
 
-    def pct(v) -> str:
-        return "0%" if v == 0 else E.fmt_value(v, "yoy")
-
     def level(v) -> str:
         return E.fmt_value(v, "index")
 
-    # Each card's chart covers the selected period, from its first month with a value to the end month; gaps
-    # inside it stay gaps; under it, the first and last month with their values (spec of 17 December 2026).
-    series = cd.card_series(data.cpi, f, focus)
-    idx, mom, yoy, since = series["index"], series["mom"], series["yoy"], series["since"]
-    accent = {k: v[0] for k, v in CARD_COLOURS.items()}         # each line in its card's own colour
+    # Standard charts with their numbers written on them (spec of 18 December 2026): card 1 bars of the price
+    # level (base, a year ago, now), card 2 columns of the monthly change, card 3 a line of the yearly change,
+    # card 4 bars of the price level at the start and end of the period, with the change between them.
+    k = cd.card_series(data.cpi, f, focus)
+    derived = k["derived"]
+
+    def month(m) -> str:                                 # a month iGA did not publish (2010) is marked
+        return f"{m:%b %Y}" + (" (derived)" if m in derived else "")
+
+    def bar(v, m, role: str, fill: str, strong: bool = False) -> dict:
+        lines = [f"{m:%b %Y}", "(derived)" if m in derived else role]
+        short = [f"{m:%b}", f"{m:%Y}" + ("*" if m in derived else "")]      # a narrow card: "Aug" / "2025"
+        return {"value": v, "text": level(v) if v is not None else "", "lines": lines, "short": short,
+                "fill": fill, "strong": strong, "tip": f"{month(m)}: {level(v)}" if v is not None else ""}
+
+    accent = {key: v[0] for key, v in CARD_COLOURS.items()}     # each chart in its card's own colour
+    (ya_m, ya_v), (end_m, end_v) = k["year_ago"], k["end"]
+    card1 = V.level_bars([
+        {"value": 100.0, "text": "100", "lines": ["Base", "(Apr 2019)"], "short": ["Base", "Apr 19"],
+         "fill": "#c9d1dc", "tip": "Base: April 2019 = 100, by definition"},
+        bar(ya_v, ya_m, "year ago", _tint(accent["tag"], 0.45)),
+        bar(end_v, end_m, "now", accent["tag"], strong=True)])
+    mom, yoy = k["mom"], k["yoy"]
+    card2 = V.change_columns(mom.tolist(), list(mom.index))
+    last_yoy = yoy.dropna()
+    card3 = V.trend_line(yoy.tolist(), list(yoy.index), accent["trend"], cd.card_month_ticks(yoy.index),
+                         end_text=E.fmt_value(float(last_yoy.iloc[-1]), "yoy") if len(last_yoy) else "",
+                         derived=derived)
+    over = s["over_range_pct"]
+    (f_m, f_v) = k["first"]
+    card4 = V.level_bars([bar(f_v, f_m, "start", _tint(accent["range"], 0.45)),
+                          bar(end_v, end_m, "end", accent["range"], strong=True)],
+                         change={"text": E.fmt_value(over, "yoy"), "kind": E.direction(over, "yoy")[0]}
+                         if over is not None else None) if f_m is not None else ""
+    dotted = " · dotted = derived (2010)" if any(m in derived for m in last_yoy.index) else ""
     cards = [
         _card("Price level", s["index"], "index", E.sentence(s["index"], "index"), "Index · April 2019 = 100",
-              icon="tag", spark=V.spark_line(idx.tolist(), accent["tag"], ref=100.0, months=list(idx.index),
-                                             fmt=level, ref_label="100"),
-              spark_cap=f"{span(idx)} · dashed line = 100", delay=0.0, ends=ends(idx, level)),
+              icon="tag", spark=card1, spark_cap="The index at the base, a year ago and now", delay=0.0),
         _card("Monthly change", s["mom"], "mom", E.sentence(s["mom"], "mom"), "Month-on-month", icon="calendar",
-              spark=V.spark_bars(mom.tolist(), months=list(mom.index), fmt=pct),
-              spark_cap=f"{span(mom)} · red = rose, blue = fell", delay=0.08, ends=ends(mom, pct, False)),
-        _card("Yearly change (inflation)", s["yoy"], "yoy", E.sentence(s["yoy"], "yoy"),
-              "Year-on-year", icon="trend", spark=V.spark_line(yoy.tolist(), accent["trend"], ref=0.0,
-                                                                  months=list(yoy.index), fmt=pct, ref_label="0%"),
-              spark_cap=f"{span(yoy)} · dashed line = 0%", delay=0.16, ends=ends(yoy, pct)),
-        _card("Change over your period", None, "base",
-              E.period_sentence(s["over_range_pct"], start, f.end),
+              spark=card2, spark_cap=f"{span(mom)} · red = rose, blue = fell, grey = no change", delay=0.08),
+        _card("Yearly change (inflation)", s["yoy"], "yoy", E.sentence(s["yoy"], "yoy"), "Year-on-year",
+              icon="trend", spark=card3, spark_cap=f"{span(yoy)} · dashed line = 0%{dotted}", delay=0.16),
+        _card("Change over your period", None, "base", E.period_sentence(over, start, f.end),
               f"From {pd.Timestamp(start):%b %Y}" if start else "Period change",
-              value_text=E.fmt_value(s["over_range_pct"], "yoy"), value=s["over_range_pct"], icon="range",
-              spark=V.spark_line(since.tolist(), accent["range"], ref=0.0, months=list(since.index), fmt=pct,
-                                 ref_label="0%"),
-              spark_cap=f"{span(since)} · dashed line = 0%", delay=0.24, ends=ends(since, pct)),
+              value_text=E.fmt_value(over, "yoy"), value=over, icon="range", spark=card4,
+              spark_cap="The index at the start and end of your period"
+              + (f" · {f_m:%b %Y}: derived, not published by iGA" if f_m in derived else ""), delay=0.24),
     ]
     for col, card in zip(st.columns(4), cards, strict=True):
         with col:

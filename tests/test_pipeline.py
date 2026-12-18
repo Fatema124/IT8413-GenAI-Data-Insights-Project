@@ -531,45 +531,66 @@ def test_priority_reasons_in_plain_words(data):
 
 
 # ---------------------------------------------------------------- inline graphics (header chart, card sparklines)
-def test_sparklines_keep_gaps_and_colours():
+def test_card_charts_are_standard_charts_with_their_numbers_on_them():
+    # Spec of 18 December 2026: bars, columns with a % axis, a line with a % axis and dates; every number on
+    # the chart in real pixels (no viewBox, so text never shrinks with the card), at least 11 px; same height.
+    import re
     from src.dashboard import visuals as V
-    svg = V.spark_line([100, 101, None, 103, 104], "#2a78d6", ref=100)
-    assert svg.startswith("<svg") and svg.count("<polyline") == 2          # gap -> two segments, never joined
-    bars = V.spark_bars([0.5, -0.2, 0.1])
-    assert bars.count("#e34948") == 2 and bars.count("#2a78d6") == 1       # red = rose, blue = fell
-    assert V.spark_line([None, 1.0], "#000") == ""                          # too little data: nothing drawn
+    months = list(pd.date_range("2025-09-01", periods=12, freq="MS"))
+    sizes = []
+    bars = V.level_bars([{"value": 100.0, "text": "100", "lines": ["Base", "(Apr 2019)"], "fill": "#ccc"},
+                         {"value": 101.2, "text": "101.2", "lines": ["Aug 2025", "year ago"], "fill": "#99f"},
+                         {"value": 104.2, "text": "104.2", "lines": ["Aug 2026", "now"], "fill": "#00f",
+                          "strong": True}])
+    assert bars.count("<rect") == 3 and all(f">{v}</text>" in bars for v in ("100", "101.2", "104.2"))
+    assert ">Base</text>" in bars and ">(Apr 2019)</text>" in bars and ">Aug 2025</text>" in bars
+    mom = [0.3, 0.0, 0.5, 0.89, -0.68, 0.0, -0.4, 0.2, 0.1, 0.6, 0.3, 0.2]
+    cols = V.change_columns(mom, months)
+    assert re.findall(r"<span[^>]*>([^<]+)</span>", cols) == ["−1%", "0%", "+1%"]   # −0.68..+0.89 fits
+    letters = re.findall(r">([A-Z])<title>", cols)
+    assert "".join(letters) == "SONDJFMAMJJA"
+    assert cols.count("class='pl-zero'") == 2 and cols.count("pl-sb up") == 8 and cols.count("pl-sb down") == 2
+    assert "0.0% (no change)" in cols                                       # 0.0% months grey, not "rose"
+    yoy = [1.0, 1.5, None, 2.0, 2.5, 2.9]
+    line = V.trend_line(yoy, months[:6], "#0a0", [{"month": months[0], "text": "Sep 25"},
+                                                   {"month": months[3], "text": "Dec 25"}], end_text="+2.9%")
+    assert "stroke-dasharray='4 3'" in line and ">+2.9%</text>" in line and ">Sep 25</text>" in line
+    assert line.count("class='pl-kseg'") == 3                               # the gap stays a gap
+    assert "0%" in re.findall(r"<span[^>]*>([^<]+)</span>", line)
+    for svg in (bars, cols, line):
+        assert "viewBox" not in svg and "preserveAspectRatio" not in svg
+        assert f"height='{V.CARD_H}'" in svg                                # every card chart the same height
+        sizes += [float(x) for x in re.findall(r"font-size='([0-9.]+)'", svg)]
+        assert "<polygon" not in svg and ">100</text></svg>" not in svg      # no shading, no "100"/"0%" line labels
+    assert min(sizes) >= 11
+    assert V.nice_ticks([-0.68, 0.89]) == [-1, 0, 1] and V.pct_tick(-0.5) == "−0.5%" and V.pct_tick(0) == "0%"
+    change = V.level_bars([{"value": 101.3, "text": "101.3", "lines": ["Sep 2023", "start"], "fill": "#ccc"},
+                           {"value": 104.2, "text": "104.2", "lines": ["Aug 2026", "end"], "fill": "#00f"}],
+                          change={"text": "+2.9%", "kind": "up"})
+    assert ">+2.9%</text>" in change and ">change</text>" in change
 
 
-def test_card_charts_are_ordinary_charts_people_can_check():
-    # Spec of 17 December 2026 (Mr. Ghassan: standard charts everyone can read): no shaded area, fixed
-    # proportions, a reference line with its value, same-strength columns, each month's value on hover.
-    from src.dashboard import visuals as V
-    months = list(pd.date_range("2025-09-01", periods=4, freq="MS"))
-    svg = V.spark_line([101.3, 102.0, 103.1, 104.2], "#1f5fae", ref=100.0, months=months, fmt=lambda v: f"{v:.1f}",
-                       ref_label="100")
-    assert "<polygon" not in svg and "preserveAspectRatio" not in svg and "stroke-dasharray='3 3'" in svg
-    assert ">100</text>" in svg and "<title>Sep 2025: 101.3</title>" in svg and "<title>Dec 2025: 104.2</title>" in svg
-    assert "pl-kstart" in svg and "pl-sdot" in svg                         # first and last month marked
-    bars = V.spark_bars([0.5, -0.2, 0.1], months=months[:3], fmt=lambda v: f"{v:+.1f}%")
-    assert "preserveAspectRatio" not in bars and "opacity" not in bars    # every column the same strength
-    assert "<title>Oct 2025: -0.2%</title>" in bars
-
-
-def test_card_series_follow_the_period_and_card_4_ends_on_the_card_number(data):
+def test_card_series_follow_the_period_and_card_4_matches_its_number(data):
     from src.dashboard import chart_data as cd
     for start in ("2025-09", "2023-09", "2019-04"):                      # last 12 months, last 3 years, since April 2019
         for pop in ("National", "Bahraini"):
             f = A.Filters(start=start, end="2026-08", codes=["0"], population=pop)
-            s = cd.card_series(data.cpi, f, "0")
+            k = cd.card_series(data.cpi, f, "0")
             fig = A.summary_figures(data.cpi, f, "0")
-            first = s["index"].dropna().index[0]
-            assert first >= pd.Timestamp(start) and s["index"].index[-1] == pd.Timestamp("2026-08-01")
-            assert s["since"].loc[first] == 0 and len(s["mom"]) <= cd.CARD_BARS
-            assert round(s["since"].iloc[-1], 6) == round(fig["over_range_pct"], 6)   # the line ends on the number
+            assert k["end"] == (pd.Timestamp("2026-08-01"), fig["index"].value)          # card 1 "now"
+            assert k["year_ago"][0] == pd.Timestamp("2025-08-01")                        # card 1 "a year ago"
+            assert k["first"][0] >= pd.Timestamp(start) and len(k["mom"]) <= cd.CARD_BARS
+            assert round(k["change"], 6) == round(fig["over_range_pct"], 6)              # card 4 = its number
+            assert str(k["first"][0])[:7] == fig["range_start"]
             if pop == "Bahraini" and start == "2019-04":
-                assert first == pd.Timestamp("2019-05-01")                 # starts with the data, not in a blank
+                assert k["first"][0] == pd.Timestamp("2019-05-01")         # starts with the data, not in a blank
+    ticks = cd.card_month_ticks(pd.date_range("2023-09-01", "2026-08-01", freq="MS"))
+    assert [t["text"] for t in ticks] == ["2024", "2025", "2026"]
+    short = cd.card_month_ticks(pd.date_range("2025-09-01", "2026-08-01", freq="MS"))
+    assert len(short) <= 4 and short[0]["text"] == "Oct 25"
     src = (config.REPO_ROOT / "src" / "dashboard" / "page.py").read_text(encoding="utf-8")
-    assert "recent(" not in src and "cd.card_series(data.cpi, f, focus)" in src
+    assert "pd.Timestamp(start) if start else pd.Timestamp(f.start)" in src       # the line above: first month with data
+    assert "word-break: normal; overflow-wrap: normal" in src                    # titles never split inside a word
 
 
 def test_header_chart_follows_households_and_period(data):

@@ -18,19 +18,14 @@ def _ok(v) -> bool:
     return v is not None and not (isinstance(v, float) and math.isnan(v))
 
 
-def _segments(points: list[tuple[float, float | None]]) -> list[list[tuple[float, float]]]:
-    """Split a line where values are missing, so gaps stay gaps (never interpolated)."""
-    segs, cur = [], []
-    for x, y in points:
-        if y is None:
-            if cur:
-                segs.append(cur)
-            cur = []
-        else:
-            cur.append((x, y))
-    if cur:
-        segs.append(cur)
-    return segs
+# Key-number cards (spec of 18 December 2026): standard bar, column and line charts with their numbers written on
+# them. The SVGs have no viewBox: x positions are percentages of the card's width and everything else is in
+# pixels, so text never shrinks or stretches with the card (every number is TEXT px on any screen) and every
+# chart is CARD_H px tall, so the four cards line up.
+CARD_H = 150
+TEXT = 11.5
+INK, INK_2, MUTED, GRID, ZERO, GREY = "#1b2433", "#3b4456", "#6b7486", "#edf0f4", "#7d8798", "#9aa3b2"
+UP_TEXT, DOWN_TEXT = "#c0392b", "#1f5fae"
 
 
 def _title(month, text: str) -> str:
@@ -39,95 +34,193 @@ def _title(month, text: str) -> str:
     return f"<title>{html.escape(f'{m}: {text}' if m else text)}</title>"
 
 
-def spark_line(values: list, colour: str, width: int = 240, height: int = 84, ref: float | None = None,
-               months: list | None = None, fmt=None, ref_label: str = "") -> str:
-    """A small, ordinary line chart for a key-number card (17 December 2026, spec from the group).
+def _p(x: float) -> str:
+    return f"{x:.3f}%"
 
-    One point per month over the period, with no shading (it would suggest a baseline that is not there) and
-    fixed proportions (the chart never stretches with the card). A dashed reference line (100 or 0%) with its
-    value written at its end; a hollow dot at the first month and a filled dot at the last, matching the labels
-    under the chart; a missing month leaves a gap, never a joined line. Hovering a month shows its value.
+
+def nice_ticks(values, n: int = 3) -> list[float]:
+    """Round axis values (steps of 1, 2, 2.5 or 5 × a power of ten) covering the values and 0, about n steps."""
+    have = [float(v) for v in values if _ok(v)] + [0.0]
+    lo, hi = min(have), max(have)
+    raw = (hi - lo) / n or 1.0
+    power = 10 ** math.floor(math.log10(raw))
+    step = next(m * power for m in (1, 2, 2.5, 5, 10) if m * power >= raw - 1e-12)
+    first, last = math.floor(lo / step + 1e-9), math.ceil(hi / step - 1e-9)
+    return [round(k * step, 6) for k in range(first, last + 1)]
+
+
+def pct_tick(v: float) -> str:
+    """An axis value as a % change: 0%, +1%, −0.5% (a true minus sign)."""
+    if abs(v) < 1e-9:
+        return "0%"
+    return f"{'+' if v > 0 else '−'}{abs(v):g}%"
+
+
+def _axis(ticks: list[float], y) -> str:
+    """The values up the left side of a chart, at the same heights as its grid lines."""
+    return ("<div class='yax'>" + "".join(f"<span style='top:{y(v):.1f}px'>{pct_tick(v)}</span>" for v in ticks)
+            + "</div>")
+
+
+def level_bars(bars: list[dict], change: dict | None = None, height: int = CARD_H) -> str:
+    """Cards 1 and 4: the price level as columns from 0, each value written above its column and its month under it.
+
+    bars: {"value": float or None, "text": "104.2", "lines": ["Aug 2026", "now"], "short": ["Aug", "2026"],
+           "fill": colour, "strong": bool (value in the card's colour), "tip": hover text}.
+           "short" is shown instead of "lines" when the card is narrow (CSS container query), so labels never
+           run into each other.
+    change: {"text": "+2.9%", "kind": "up" | "down" | "flat"}, written between the two columns (card 4).
     """
+    if not bars or not any(_ok(b.get("value")) for b in bars):
+        return ""
+    y0, y1 = 24, height - 34                       # room for the values above and two label lines below
+    top = max(float(b["value"]) for b in bars if _ok(b.get("value")))
+    n = len(bars)
+    slot = 100 / n
+    centres = [22.0, 78.0] if n == 2 else [slot * (i + 0.5) for i in range(n)]   # two columns: room between
+    width = 24.0 if n == 2 else slot * 0.46
+    out = [f"<div class='pl-kchart'><svg class='pl-kc' width='100%' height='{height}' role='img' "
+           "xmlns='http://www.w3.org/2000/svg'>",
+           f"<line x1='0%' y1='{y1}' x2='100%' y2='{y1}' stroke='{ZERO}' stroke-width='1'/>"]
+    for i, b in enumerate(bars):
+        cx = centres[i]
+        lines = b.get("lines") or []
+        if _ok(b.get("value")):
+            h = max(2.0, float(b["value"]) / top * (y1 - y0))
+            tip = f"<title>{html.escape(b.get('tip', ''))}</title>" if b.get("tip") else ""
+            out.append(f"<rect class='pl-sb up' style='--i:{i * 3}' x='{_p(cx - width / 2)}' y='{y1 - h:.1f}' "
+                       f"width='{_p(width)}' height='{h:.1f}' rx='3' fill='{b['fill']}'>{tip}</rect>")
+            colour = b["fill"] if b.get("strong") else INK
+            out.append(f"<text class='pl-kv' x='{_p(cx)}' y='{y1 - h - 7:.1f}' text-anchor='middle' "
+                       f"font-size='{TEXT + 1.5}' font-weight='700' fill='{colour}'>{html.escape(b['text'])}</text>")
+        else:
+            out.append(f"<text class='pl-kv' x='{_p(cx)}' y='{y1 - 7}' text-anchor='middle' font-size='{TEXT}' "
+                       f"fill='{MUTED}'>no data</text>")
+        for variant, texts in (("w", lines), ("n", b.get("short") or lines)):
+            for k, line in enumerate(texts[:2]):
+                out.append(f"<text class='{variant}' x='{_p(cx)}' y='{y1 + 15 + 14 * k}' text-anchor='middle' "
+                           f"font-size='{TEXT}' font-weight='{650 if k == 0 else 400}' "
+                           f"fill='{INK_2 if k == 0 else MUTED}'>{html.escape(line)}</text>")
+    if change and n == 2:                          # the change between the two columns: the card's number
+        colour = {"up": UP_TEXT, "down": DOWN_TEXT}.get(change.get("kind"), MUTED)
+        mid = y0 + (y1 - y0) * 0.45
+        out.append(f"<line class='pl-kchg' x1='{_p(centres[0] + width / 2 + 3)}' y1='{mid + 6:.1f}' "
+                   f"x2='{_p(centres[1] - width / 2 - 3)}' y2='{mid + 6:.1f}' stroke='{colour}' stroke-width='1.4' "
+                   "stroke-dasharray='3 3' opacity='0.55'/>")
+        out.append(f"<text class='pl-kchg' x='50%' y='{mid:.1f}' text-anchor='middle' font-size='{TEXT + 2}' "
+                   f"font-weight='750' fill='{colour}'>{html.escape(change['text'])}</text>")
+        out.append(f"<text class='pl-kchg' x='50%' y='{mid + 20:.1f}' text-anchor='middle' "
+                   f"font-size='{TEXT}' fill='{MUTED}'>change</text>")
+    out.append("</svg></div>")
+    return "".join(out)
+
+
+def change_columns(values: list, months: list, height: int = CARD_H, up: str = "#e34948",
+                   down: str = "#2a78d6") -> str:
+    """Card 2: month-on-month % as columns, red above a solid 0% line (rose), blue below (fell), grey when the
+    change is 0.0% (no change); % values up the left side and each month's initial under its column."""
+    vals = [float(v) if _ok(v) else None for v in values]
+    if not any(v is not None for v in vals):
+        return ""
+    ticks = nice_ticks(vals)
+    lo, hi = ticks[0], ticks[-1]
+    y0, y1 = 8, height - 22
+
+    def y(v):
+        return y0 + (hi - v) / ((hi - lo) or 1) * (y1 - y0)
+
+    n = len(vals)
+    slot = 100 / n
+    width = slot * 0.62
+    out = [f"<div class='pl-kchart axis'>{_axis(ticks, y)}<svg class='pl-kc' width='100%' height='{height}' "
+           "role='img' xmlns='http://www.w3.org/2000/svg'>"]
+    out += [f"<line x1='0%' y1='{y(t):.1f}' x2='100%' y2='{y(t):.1f}' stroke='{GRID}' stroke-width='1'/>"
+            for t in ticks if abs(t) > 1e-9]
+    for i, (v, m) in enumerate(zip(vals, months)):
+        x = slot * i + (slot - width) / 2
+        if v is None:
+            continue
+        if round(v, 1) == 0:                      # 0.0%: neither rose nor fell
+            out.append(f"<rect class='pl-zero' x='{_p(x)}' y='{y(0) - 1.5:.1f}' width='{_p(width)}' height='3' "
+                       f"rx='1.5' fill='{GREY}'>{_title(m, '0.0% (no change)')}</rect>")
+            continue
+        top, bottom = (y(v), y(0)) if v > 0 else (y(0), y(v))
+        kind = "up" if v > 0 else "down"
+        out.append(f"<rect class='pl-sb {kind}' style='--i:{i}' x='{_p(x)}' y='{top:.1f}' width='{_p(width)}' "
+                   f"height='{max(1.5, bottom - top):.1f}' rx='1.5' fill='{up if v > 0 else down}'>"
+                   f"{_title(m, f'{v:+.1f}%')}</rect>")
+    out.append(f"<line x1='0%' y1='{y(0):.1f}' x2='100%' y2='{y(0):.1f}' stroke='{ZERO}' stroke-width='1.2'/>")
+    for i, m in enumerate(months):
+        letter = f"{pd.Timestamp(m):%b}"[0]                # S O N D J F M A M J J A
+        alt = " class='alt'" if (n - 1 - i) % 2 else ""   # on a narrow card every second letter, ending on the last
+        out.append(f"<text{alt} x='{_p(slot * (i + 0.5))}' y='{height - 6}' text-anchor='middle' "
+                   f"font-size='{TEXT}' font-weight='600' fill='{MUTED}'>{letter}"
+                   f"<title>{pd.Timestamp(m):%B %Y}</title></text>")
+    out.append("</svg></div>")
+    return "".join(out)
+
+
+def trend_line(values: list, months: list, colour: str, ticks_at: list, end_text: str = "",
+               derived: set | None = None, height: int = CARD_H) -> str:
+    """Card 3: year-on-year % as a line, with % values up the left side, faint grid lines, a dashed 0% line,
+    dates along the bottom (ticks_at) and the last value written by the last point. Derived months (2010) are
+    dotted and marked "(derived)" on hover; a missing month leaves a gap."""
     vals = [float(v) if _ok(v) else None for v in values]
     have = [v for v in vals if v is not None]
     if len(have) < 2:
         return ""
-    lo, hi = min(have + ([ref] if ref is not None else [])), max(have + ([ref] if ref is not None else []))
-    span = (hi - lo) or 1.0
-    lo, hi = lo - span * 0.12, hi + span * 0.12
-    left, right, top, bottom = 4, 26, 8, 8              # room on the right for the reference line's value
+    derived = derived or set()
+    ticks = nice_ticks(vals)
+    lo, hi = ticks[0], ticks[-1]
+    y0, y1 = 16, height - 22
     n = len(vals)
 
-    def xy(i, v):
-        x = left + (width - left - right) * (i / (n - 1) if n > 1 else 0.5)
-        return x, (None if v is None else top + (height - top - bottom) * (1 - (v - lo) / (hi - lo)))
+    def y(v):
+        return y0 + (hi - v) / ((hi - lo) or 1) * (y1 - y0)
 
-    pts = [xy(i, v) for i, v in enumerate(vals)]
-    segs = _segments(pts)
-    out = [f"<svg class='pl-spark pl-kc' viewBox='0 0 {width} {height}' role='img' "
-           f"xmlns='http://www.w3.org/2000/svg'>"]
-    if ref is not None:
-        ry = xy(0, ref)[1]
-        out.append(f"<line class='pl-kref' x1='{left}' y1='{ry:.1f}' x2='{width - right + 3}' y2='{ry:.1f}' "
-                   "stroke='#aab4c3' stroke-width='1' stroke-dasharray='3 3'/>")
-        if ref_label:
-            out.append(f"<text class='pl-kreft' x='{width - 1}' y='{ry + 3.2:.1f}' text-anchor='end'>"
-                       f"{html.escape(ref_label)}</text>")
-    for seg in segs:
-        if len(seg) < 2:
+    def x(i):
+        return 2 + 96 * i / (n - 1)
+
+    out = [f"<div class='pl-kchart axis'>{_axis(ticks, y)}<svg class='pl-kc' width='100%' height='{height}' "
+           f"role='img' xmlns='http://www.w3.org/2000/svg' style='--n:{n}'>"]
+    out += [f"<line x1='0%' y1='{y(t):.1f}' x2='100%' y2='{y(t):.1f}' stroke='{GRID}' stroke-width='1'/>"
+            for t in ticks if abs(t) > 1e-9]
+    out.append(f"<line x1='0%' y1='{y(0):.1f}' x2='100%' y2='{y(0):.1f}' stroke='{ZERO}' stroke-width='1' "
+               "stroke-dasharray='4 3'/>")
+    for i in range(n - 1):
+        a, b = vals[i], vals[i + 1]
+        if a is None or b is None:
             continue
-        line = " ".join(f"{x:.1f},{y:.1f}" for x, y in seg)
-        out.append(f"<polyline class='pl-sline' pathLength='1' points='{line}' fill='none' stroke='{colour}' "
-                   "stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/>")
-    fx, fy = next(p for p in pts if p[1] is not None)
-    lx, ly = next(p for p in reversed(pts) if p[1] is not None)
-    out.append(f"<circle class='pl-kstart' cx='{fx:.1f}' cy='{fy:.1f}' r='3' fill='#ffffff' stroke='{colour}' "
-               "stroke-width='1.6'/>")
-    out.append(f"<circle class='pl-kpulse' cx='{lx:.1f}' cy='{ly:.1f}' r='3.4' fill='{colour}'/>")
-    out.append(f"<circle class='pl-sdot' cx='{lx:.1f}' cy='{ly:.1f}' r='3.6' fill='{colour}' stroke='#ffffff' "
-               "stroke-width='1.6'/>")
-    if months is not None and fmt is not None:          # hover targets, one per month with a value
-        for (x, y), v, m in zip(pts, vals, months):
-            if y is not None:
-                out.append(f"<circle class='pl-kh' cx='{x:.1f}' cy='{y:.1f}' r='3.4' fill='{colour}'>"
-                           f"{_title(m, fmt(v))}</circle>")
-    out.append("</svg>")
-    return "".join(out)
-
-
-def spark_bars(values: list, width: int = 240, height: int = 84, up: str = "#e34948", down: str = "#2a78d6",
-               months: list | None = None, fmt=None) -> str:
-    """A small column chart around a solid 0% line: red columns above (prices rose), blue below (prices fell).
-
-    Every column has the same colour strength; fixed proportions; hovering a column shows its month and value.
-    """
-    vals = [float(v) if _ok(v) else None for v in values]
-    have = [v for v in vals if v is not None]
-    if not have:
-        return ""
-    top_v, bottom_v = max(max(have), 0.0), min(min(have), 0.0)
-    span = (top_v - bottom_v) or 1.0
-    top_v, bottom_v = top_v + span * 0.1 * (top_v > 0), bottom_v - span * 0.1 * (bottom_v < 0)
-    span = top_v - bottom_v
-    left, right, top, bottom = 4, 4, 6, 6
-    n = len(vals)
-    slot = (width - left - right) / n
-    bw = max(2.0, slot * 0.68)
-    zero = top + (height - top - bottom) * top_v / span
-    out = [f"<svg class='pl-spark pl-kc' viewBox='0 0 {width} {height}' role='img' "
-           "xmlns='http://www.w3.org/2000/svg'>"]
-    for i, v in enumerate(vals):
-        if v is None:
-            continue
-        h = max(1.2, abs(v) / span * (height - top - bottom))
-        y = zero - h if v >= 0 else zero
-        x = left + slot * i + (slot - bw) / 2
-        tip = _title(months[i], fmt(v)) if months is not None and fmt is not None else ""
-        out.append(f"<rect class='pl-sb {'up' if v >= 0 else 'down'}' style='--i:{i}' x='{x:.1f}' y='{y:.1f}' "
-                   f"width='{bw:.1f}' height='{h:.1f}' rx='1.5' fill='{up if v >= 0 else down}'>{tip}</rect>")
-    out.append(f"<line x1='{left}' y1='{zero:.1f}' x2='{width - right}' y2='{zero:.1f}' stroke='#7d8798' "
-               "stroke-width='1'/>")
-    out.append("</svg>")
+        dotted = months[i] in derived or months[i + 1] in derived
+        style = ("class='pl-kseg-d' stroke-dasharray='2 3'" if dotted else
+                 f"class='pl-kseg' pathLength='1' style='--i:{i}'")
+        out.append(f"<line {style} x1='{_p(x(i))}' y1='{y(a):.1f}' x2='{_p(x(i + 1))}' y2='{y(b):.1f}' "
+                   f"stroke='{colour}' stroke-width='2.2' stroke-linecap='round'/>")
+    first = next(i for i, v in enumerate(vals) if v is not None)
+    last = max(i for i, v in enumerate(vals) if v is not None)
+    out.append(f"<circle class='pl-kstart' cx='{_p(x(first))}' cy='{y(vals[first]):.1f}' r='3' fill='#ffffff' "
+               f"stroke='{colour}' stroke-width='1.6'/>")
+    ly = y(vals[last])
+    out.append(f"<circle class='pl-kpulse' cx='{_p(x(last))}' cy='{ly:.1f}' r='3.4' fill='{colour}'/>")
+    out.append(f"<circle class='pl-sdot' cx='{_p(x(last))}' cy='{ly:.1f}' r='3.8' fill='{colour}' "
+               "stroke='#ffffff' stroke-width='1.6'/>")
+    if end_text:                                   # the last value, by the last point
+        ty = ly - 9 if ly - 9 > TEXT + 1 else ly + TEXT + 7
+        out.append(f"<text class='pl-kv' x='{_p(x(last))}' y='{ty:.1f}' text-anchor='end' font-size='{TEXT + 1.5}' "
+                   f"font-weight='700' fill='{colour}'>{html.escape(end_text)}</text>")
+    for i, (v, m) in enumerate(zip(vals, months)):  # hover: each month's value
+        if v is not None:
+            tip = f"{v:+.1f}%" + (" (derived)" if m in derived else "")
+            out.append(f"<circle class='pl-kh' cx='{_p(x(i))}' cy='{y(v):.1f}' r='3.4' fill='{colour}'>"
+                       f"{_title(m, tip)}</circle>")
+    pos = {pd.Timestamp(m): i for i, m in enumerate(months)}
+    shown = [(pos[pd.Timestamp(t["month"])], t["text"]) for t in ticks_at if pd.Timestamp(t["month"]) in pos]
+    for k, (i, text) in enumerate(shown):
+        anchor = "start" if x(i) < 10 else "end" if x(i) > 90 else "middle"
+        alt = " class='alt'" if k % 2 and len(shown) > 2 else ""    # on a narrow card every second date
+        out.append(f"<text{alt} x='{_p(x(i))}' y='{height - 6}' text-anchor='{anchor}' font-size='{TEXT}' "
+                   f"font-weight='600' fill='{MUTED}'>{html.escape(text)}</text>")
+    out.append("</svg></div>")
     return "".join(out)
 
 
