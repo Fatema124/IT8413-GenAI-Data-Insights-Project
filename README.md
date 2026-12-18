@@ -112,7 +112,7 @@ Every question is recorded with the settings that produced its answer (F10) in a
 |---|---|
 | Development questions that use the data | **33 / 33** checks pass (12 questions; for 3 of them the checks confirm the data cannot answer, so the tool must decline) |
 | Dataset 1 vs iGA's own Table 2.01 | **5,574 / 5,574** values match |
-| Our year-on-year and month-on-month % vs iGA's published % (Tables 2.02 and 2.03) | **4,744 / 4,746** and **4,777 / 4,779** (the exceptions are typos in iGA's tables) |
+| Our year-on-year and month-on-month % vs iGA's published % (Tables 2.02 and 2.03) | **4,744 / 4,746** and **4,777 / 4,779** (the 4 exceptions are errors in iGA's tables: iGA's own index numbers in Table 2.01 give our figure) |
 | Dataset 2 vs iGA's Table 3 | **179** inconsistent values found in 2022, kept as published and flagged in the dashboard |
 | 2010 headline, derived from iGA's 12-month changes | December 2010 computed two ways agrees to **0.000** points |
 | Dataset 3 version | SHA-256 fingerprint matches the group's copy on every build |
